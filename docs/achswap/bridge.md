@@ -68,7 +68,7 @@ You pay:
 
 - the bridge's and any DEX's own fees, shown in the route;
 - gas on the source chain, and on the destination if the route needs a transaction there;
-- AchSwap's fee of **0.50%** on bridge transfers.
+- AchSwap's fee of **0.25%** on bridge transfers.
 
 The amount you're shown as receiving already has these taken off. See [fees](/technical/fee-structure#lifi).
 

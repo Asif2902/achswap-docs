@@ -33,7 +33,7 @@ Native USDC and `0x3600…` are **one balance at two scales**. 1 USDC is `100000
 
 | Fee | Rate | Paid in | To |
 | --- | --- | --- | --- |
-| AchSwap fee | 0.25% today, reported in every response | the output token | AchSwap |
+| AchSwap fee | 0.12% today, reported in every response | the output token | AchSwap |
 | Your fee | `feeBps`, 0 to 100 (up to 1%) | the output token, in the same transaction | your `feeRecipient` |
 
 Both fees are taken from the route's actual output:

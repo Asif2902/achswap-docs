@@ -29,7 +29,7 @@ Quotes normally take a fraction of a second. The first quote for a token the rou
 An AchSwap route executes in **one transaction** on the `AchRouteExecutorV2` contract:
 
 - Every split and hop runs atomically. If any part fails, the whole swap reverts and you keep your tokens.
-- The AchSwap fee is **0.25% of the final output, charged once**, not per hop or per split. It goes straight to the AchSwap treasury Safe in the same transaction.
+- The AchSwap fee is **0.12% of the final output, charged once**, not per hop or per split. It goes straight to the AchSwap treasury Safe in the same transaction.
 - You receive at least the minimum set by your slippage tolerance, measured on your actual balance, or the swap reverts.
 - USDC can be paid directly from your balance, with no approval transaction.
 - Gasless swaps work on AchSwap routes too, for USDC, EURC and cirBTC inputs. See [gasless](/achswap/gasless).
@@ -101,7 +101,7 @@ flowchart TD
   C --> R["Route you see and sign,<br/>with its minimum received"]
 ```
 
-1. **Start from the quote.** Each provider's quoted output already has the pool fees and the AchSwap fee (0.25%) taken off.
+1. **Start from the quote.** Each provider's quoted output already has the pool fees and the AchSwap fee (0.12%) taken off.
 2. **Take off the network cost.** On Arc, gas is paid in USDC from the same wallet, so a route that needs more gas leaves you with less. Each route's own gas estimate is priced at Arc's current gas price, converted into the token you receive, and subtracted from its quote.
 3. **Take 0.12 bp off KyberSwap's quote.** AchSwap's quote is exact for the moment it was made: before it is shown, its route is simulated against the live contracts, and the quote is what that simulation paid out. KyberSwap's quote comes from KyberSwap's own model. When AchSwap simulated KyberSwap's own transactions in October 2026, they delivered a median 0.12 bp less than KyberSwap had quoted (39 trades; most routes 0.10–0.15 bp less, a few exactly the quote), while AchSwap's delivered exactly its quotes, so 0.12 bp is taken off KyberSwap's quote to compare like with like. LI.FI's quote is used as it is.
 4. **The highest wins.** The route expected to deliver the most is used.

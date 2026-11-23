@@ -64,7 +64,7 @@ The gas permission lets the relayer take back at most **1 USDC a day**, about 40
 
 ## Fees
 
-Automatic mode adds no fee. The trade's normal fees apply, as in the app: AchSwap's 0.25% on its swap routes, and on bridges AchSwap's 0.5% with LI.FI's and the bridge's fees. See [fees](/technical/fee-structure#automatic-mode).
+Automatic mode adds no fee. The trade's normal fees apply, as in the app: AchSwap's 0.12% on its swap routes, and on bridges AchSwap's 0.25% with LI.FI's and the bridge's fees. See [fees](/technical/fee-structure#automatic-mode).
 
 ## Stop it
 
