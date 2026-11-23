@@ -52,7 +52,7 @@ Every AchSwap route executes on **AchRouteExecutorV2**, which uses six execution
 
 | Setting | Value |
 | --- | --- |
-| Protocol fee | 25 bps (0.25%) of the output, charged once per swap |
+| Protocol fee | 12 bps (0.12%) of the output, charged once per swap |
 | Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0), paid directly on every swap |
 | Fee configuration version | 1 |
 | Owner | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |

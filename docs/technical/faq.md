@@ -57,7 +57,7 @@ The route executor requires every transfer to move exactly the requested amount.
 
 ### What is the AchSwap fee, and where does it go?
 
-AchSwap routes charge 0.25% of the final output, once per swap, however many hops or splits the route uses. It is paid in the same transaction to the AchSwap treasury Safe. See [fees](/technical/fee-structure).
+Swaps charge 0.12% and bridges charge 0.25%. On AchSwap routes the 0.12% is taken from the final output, once per swap, however many hops or splits the route uses, and paid in the same transaction to the AchSwap treasury Safe. See [fees](/technical/fee-structure).
 
 ### How does exact output work?
 

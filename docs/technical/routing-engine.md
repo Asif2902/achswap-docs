@@ -34,7 +34,7 @@ On 4 November 2026, all seven pools enumerated by Aero CL's newer factory were r
   - the current fee of Slipstream and Lunya pools;
   - fees taken by V4 hooks during swaps.
 - **Splits.** The input can be split across up to eight branches, over different pools and DEXs, when the split pays more after gas. When branches share a pool, the router prices it in the order the executor will trade it.
-- **Fee.** The quoted amount is net of the 0.25% AchSwap fee.
+- **Fee.** The quoted amount is net of the 0.12% AchSwap fee.
 - **Against KyberSwap and LI.FI.** The swap page then compares this quote with KyberSwap's and LI.FI's on what each route is expected to deliver: its quote less its network cost, and KyberSwap's also less the 0.12 bp its transactions were measured to deliver below its quotes. See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen).
 
 ## Verification

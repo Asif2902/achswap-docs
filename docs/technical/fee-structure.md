@@ -1,17 +1,17 @@
 ---
 sidebar_position: 6
 title: Fees
-description: "Every fee on AchSwap: the 0.25% route executor fee, LI.FI and KyberSwap integrator fees, partner fees, pool fees and gas paid in USDC."
+description: "Every fee on AchSwap: the 0.12% route executor fee, LI.FI and KyberSwap integrator fees, partner fees, pool fees and gas paid in USDC."
 ---
 
 # Fees
 
 ## AchSwap routes
 
-A route from AchSwap's router executes on `AchRouteExecutorV2`, which charges **0.25% of the final output, once per swap**, however many splits and hops the route uses. The fee is paid in the same transaction to the AchSwap treasury Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault and nothing accrues in the contract.
+A route from AchSwap's router executes on `AchRouteExecutorV2`, which charges **0.12% of the final output, once per swap**, however many splits and hops the route uses. The fee is paid in the same transaction to the AchSwap treasury Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault and nothing accrues in the contract.
 
 ```text
-protocolFee = grossOut × 25 / 10000      (rounded down)
+protocolFee = grossOut × 12 / 10000      (rounded down)
 you receive = grossOut − protocolFee
 ```
 
@@ -27,11 +27,11 @@ Integrators who call the executor directly may add their own **partner fee** of 
 
 ## LI.FI
 
-LI.FI is a separate provider. The app adds an **AchSwap integrator fee of 0.25% on LI.FI same-chain swaps** and **0.50% on LI.FI bridge transfers**, on top of the route's own costs shown by LI.FI. Review the live quote, because the provider and route determine the total.
+LI.FI is a separate provider. The app adds an **AchSwap integrator fee of 0.12% on LI.FI same-chain swaps** and **0.25% on LI.FI bridge transfers**, on top of the route's own costs shown by LI.FI. Review the live quote, because the provider and route determine the total.
 
 ## KyberSwap
 
-KyberSwap is a separate provider. The app adds an **AchSwap integrator fee of 0.25% on KyberSwap swaps**, on top of the route's own costs shown by KyberSwap.
+KyberSwap is a separate provider. The app adds an **AchSwap integrator fee of 0.12% on KyberSwap swaps**, on top of the route's own costs shown by KyberSwap.
 
 ## Comparing providers
 

@@ -23,7 +23,7 @@ For an AchSwap route, the [route executor](/technical/swap-execution) guarantees
 
 - **It only spends your input.** It pulls tokens from the address that calls it, and only the input amount of that call.
 - **Your minimum is enforced on what you actually receive.** The executor measures the recipient's balance before and after, after all fees. Below your minimum, the whole transaction reverts.
-- **One fee, capped.** 0.25% of the final output, paid straight to the AchSwap treasury Safe in the same transaction. The contract caps it at 1%. An increase waits two days, and a transaction built under the old fee reverts instead of paying the new one.
+- **One fee, capped.** 0.12% of the final output, paid straight to the AchSwap treasury Safe in the same transaction. The contract caps it at 1%. An increase waits two days, and a transaction built under the old fee reverts instead of paying the new one.
 - **Nothing is held.** There is no vault and no balance between transactions; leftovers of a call are refunded in that call.
 - **Changes are delayed.** New adapters and fee increases take effect two days after they are scheduled, so they are visible on chain before they apply. The owner can pause execution or disable an adapter immediately.
 
