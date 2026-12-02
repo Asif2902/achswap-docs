@@ -43,7 +43,7 @@ When a swap will be gasless, a small **Gasless** label appears next to the excha
 
 ## Fees
 
-Gasless mode adds no fee of its own. The route's normal fees still apply, as on a regular swap: AchSwap's 0.12% on AchSwap routes, or the LI.FI and KyberSwap integrator fees, plus pool fees. See [fees](/technical/fee-structure).
+Gasless swaps carry a **0.12% AchSwap fee** on the output (across AchSwap, KyberSwap and LI.FI routes) to cover relayer gas sponsorship, plus normal pool fees. Regular swaps where you pay your own gas carry **0%** AchSwap fee. See [fees](/technical/fee-structure).
 
 ## Cancelling and expiry
 

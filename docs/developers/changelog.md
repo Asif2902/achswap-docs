@@ -10,7 +10,7 @@ Changes to the [Developer API](/developers/developer-api) and to these developer
 
 ## Versioning
 
-The version is part of each API's path: trading uses `/api/v1`, and pool data uses `/api/pool-data/v1`. Each has its own key scope and contract.
+The version is part of the API path (`/api/v1`).
 
 AchSwap has not published a formal deprecation schedule. What you can rely on today:
 
@@ -21,18 +21,13 @@ AchSwap has not published a formal deprecation schedule. What you can rely on to
 
 If you depend on the API in production, email [support@achswap.app](mailto:support@achswap.app) so you can be told about changes directly.
 
-## 5 November 2026 — Pool datasets, filters and fee semantics
-
-The [pool data guide](/developers/pool-data) describes catalogue and activity reads, token metadata, custody observations, concentrated LP principal, nominal TVL and historical volume datasets. It distinguishes the REST response contract from custom exports and explains units, valuation methods and coverage.
-
-The [Pool Data API reference](/developers/pool-data-api) includes `/filters`, protocol/source/kind/fee selection, fixed and dynamic fee semantics, filter-bound cursors and optional compact indexed state. For dynamic pools, `fee` is the known indexed pool/LP fee; the original creation value is `feeInfo.metadataFee`.
-
-## 4 November 2026 — Pool Data API
-
-A separate [read-only partner API](/developers/pool-data-api) exposes the aggregated pool catalogue and historical swaps/adds/removals with explicit per-pool coverage. It requires a pool-data scoped key, separate from trading keys.
-
-
 ## API
+
+### 2026-12-03: 0% regular swap fee and AchSwap Developer Portal
+
+- **0% protocol fee on regular & API swaps:** `AchRouteExecutorV2` now runs with `protocolFeeBps = 0` on regular and Developer API swaps (`fees.protocolBps: 0`, `fees.protocolAmount: "0"`). Gasless swaps in the web app carry a 0.12% AchSwap fee to cover relayer gas, and bridges remain 0.25%.
+- **Self-service Developer Portal:** Create and manage a free API key (`60 calls/min`, 1 active key, live 30-day telemetry, partner fee tracking, and API playground) at [developer.achswap.app](https://developer.achswap.app).
+- **New endpoints & higher concurrency:** Added `GET /api/v1/tokens` and `GET /api/v1/volume`, and raised per-key concurrency from 2 to **10 requests in flight** (scaling up to 20 for higher custom limits).
 
 ### 2026-10-20: new route executor
 
@@ -49,6 +44,11 @@ A separate [read-only partner API](/developers/pool-data-api) exposes the aggreg
 - `/swap` transactions are simulated from the sender before they are returned.
 
 ## Documentation
+
+### 2026-12-03
+
+- Updated fees across the docs to reflect **0%** AchSwap fee on regular swaps (AchSwap, KyberSwap, LI.FI and Developer API), **0.12%** on gasless swaps, and **0.25%** on bridges.
+- Updated [Developer API](/developers/developer-api), [API reference](/developers/api-reference), and [errors and limits](/developers/errors-and-limits) for the [AchSwap Developer Portal](https://developer.achswap.app), `GET /tokens`, `GET /volume`, and 10 in-flight requests per key.
 
 ### 2026-10-20
 

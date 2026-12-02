@@ -12,15 +12,13 @@ The AchSwap Developer API gives your application AchSwap's best route on Arc Mai
 | | |
 | --- | --- |
 | Base URL | `https://trade.achswap.app/api/v1` |
-| Endpoints | [`POST /quote`](/developers/api-reference#post-quote) and [`POST /swap`](/developers/api-reference#post-swap) |
+| Endpoints | [`POST /quote`](/developers/api-reference#post-quote), [`POST /swap`](/developers/api-reference#post-swap), `GET /tokens`, and `GET /volume` |
 | Format | JSON in, JSON out |
 | Network | Arc Mainnet, chain ID `5042` |
 | Executes on | AchRouteExecutorV2 `0xF69036De0e32566CfF7C79c29229D441cdE3e48E` (since 20 October 2026) |
 | Trades | Exact input. The API doesn't offer exact-output or gasless swaps. |
 
 ## How a swap works
-
-For pool catalogues, historical activity and analytics datasets, start with [Pool data](/developers/pool-data). The separate [Pool Data API](/developers/pool-data-api) requires a **pool-data** key; the trading key described here cannot access it.
 
 Your server talks to the API. Your user's wallet signs and sends the transaction. The API only **prepares** transactions: it never submits anything to the chain, and AchSwap never holds your user's funds or keys.
 
@@ -49,20 +47,20 @@ flowchart TD
 
 ## Get an API key
 
-Email **[support@achswap.app](mailto:support@achswap.app)** with:
+Sign in to the **[AchSwap Developer Portal](https://developer.achswap.app)** (Google or GitHub) to create a free API key immediately (`60 calls/min`, 1 active key per account, with live usage telemetry, partner fee tracking, and an interactive API playground).
+
+Need higher rate limits? Email **[support@achswap.app](mailto:support@achswap.app)** with:
 
 - your project's name and website;
-- what you'll use the API for, and roughly how many requests a day;
-- a contact for technical and security notices.
-
-You receive one key, issued for your project with its own rate limit.
+- what you'll use the API for, and roughly how many requests per minute you need;
+- your portal account email and a contact for technical and security notices.
 
 ### Keeping your key safe
 
 - **Server only.** Call the API from your backend and keep the key in an environment variable or a secrets manager. Never put it in browser or mobile app code, a public repository, or a URL. Responses carry no CORS headers, so a browser on another site can't read them anyway.
 - **Your users' keys are not involved.** The API never needs a private key. Transactions are signed by your user's wallet, or by your own signer if you run a server-side wallet; keep that key out of client code too.
-- **Rotation.** AchSwap stores only a hash of your key, so a lost key can't be recovered. To rotate a key, or if you think it leaked, email support: you get a new key and the old one is revoked. Plan for a short switch-over, since there is no self-service rotation.
-- **One key per project.** Usage and limits are tracked per key.
+- **Rotation.** AchSwap stores only a hash of your key, so a lost key can't be recovered. You can revoke your key and create a new one at any time in the [AchSwap Developer Portal](https://developer.achswap.app).
+- **One active key per account.** Usage, volume and rate limits are tracked per key.
 
 ## Authentication
 

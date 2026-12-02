@@ -33,7 +33,7 @@ In **Automatic**, the page also shows your agent wallet and asks for a few more 
 ## What you can ask
 
 - "What's in my wallet?" — your balances on Arc, with their value.
-- "Swap 50 USDC to EURC." — a quote from AchSwap's router, then a transaction. The quote shows the pools' fees, AchSwap's 0.12% fee and the price impact separately, what selling straight back would cost, and on request the largest amount you can trade under a given price impact.
+- "Swap 50 USDC to EURC." — a quote from AchSwap's router, then a transaction. The quote shows the pools' fees, AchSwap's protocol fee (currently 0% on regular swaps) and the price impact separately, what selling straight back would cost, and on request the largest amount you can trade under a given price impact.
 - "Bridge 20 USDC from Base to Arc." — a LI.FI route to the same address on the other chain.
 - "Add 100 USDC to the USDC/EURC pool, ±5%." — V2 in the pool's ratio, or V3 in a price range; also removing a share of a position and collecting V3 fees.
 - "Show my positions." — your V2 shares and V3 positions, their range and uncollected fees.

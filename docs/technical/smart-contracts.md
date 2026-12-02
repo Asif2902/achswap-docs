@@ -38,7 +38,7 @@ AchSwap's own V4 contracts are not deployed on Arc Mainnet. Uniswap V4 is an ind
   - Uniswap V4 pools, including hooked pools;
   - Lunya pools;
   - Virtuals launch curves.
-- It measures what every step actually produced and charges **0.12%** once, on the final output. The fee goes straight to the AchSwap treasury Safe; there is no fee vault.
+- It measures what every step actually produced and applies the live protocol fee (currently **0% / 0 bps** on regular swaps; gasless swaps collect **0.12%** via the sponsored path) once, on the final output. Any fee goes straight to the AchSwap treasury Safe; there is no fee vault.
 - It pays the recipient and requires the recipient's real balance increase to reach their minimum. Otherwise the whole transaction reverts.
 - It holds nothing between transactions: each step spends exactly its input, and a native USDC remainder below one unit is refunded.
 
