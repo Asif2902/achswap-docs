@@ -94,8 +94,8 @@ module.exports = function llmsTxtPlugin(context) {
         'Key facts:',
         '',
         '- Network: Arc Mainnet, chain ID 5042. Gas is paid in USDC; USDC is one balance seen as an 18-decimal native currency and a 6-decimal ERC-20 at 0x3600000000000000000000000000000000000000.',
-        '- App: https://trade.achswap.app. Developer API base URL: https://trade.achswap.app/api/v1 (POST /quote, POST /swap; API key required).',
-        '- AchSwap routes execute on AchRouteExecutorV2 0xF69036De0e32566CfF7C79c29229D441cdE3e48E, which takes a 0.12% fee from the output.',
+        '- App: https://trade.achswap.app. Developer Portal: https://developer.achswap.app. Developer API base URL: https://trade.achswap.app/api/v1 (POST /quote, POST /swap, GET /tokens, GET /volume; API key required).',
+        '- AchSwap routes execute on AchRouteExecutorV2 0xF69036De0e32566CfF7C79c29229D441cdE3e48E with 0% AchSwap fee on regular & Developer API swaps (0.12% on gasless swaps to cover relayer gas; 0.25% on LI.FI bridges).',
         '- Each page below is also available as Markdown at the linked .md URL. All pages in one file: ' + SITE + '/llms-full.txt',
         '',
       ];

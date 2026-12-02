@@ -22,7 +22,7 @@ AchSwap's router finds the route, and the [route executor](/technical/swap-execu
 
 The exact factory list is under [configured factories](/technical/contract-addresses#configured-factories). A source only contributes when it has a pool for the pair with usable liquidity.
 
-On 4 November 2026, all seven pools enumerated by Aero CL's newer factory were recognized by the production index. Indexed counts describe the catalogue; use the [Pool Data API's coverage](/developers/pool-data-api#pagination-and-coverage) to establish historical event availability.
+On 4 November 2026, all seven pools enumerated by Aero CL's newer factory were recognized by the production index.
 
 ## How a route is chosen
 
@@ -34,7 +34,7 @@ On 4 November 2026, all seven pools enumerated by Aero CL's newer factory were r
   - the current fee of Slipstream and Lunya pools;
   - fees taken by V4 hooks during swaps.
 - **Splits.** The input can be split across up to eight branches, over different pools and DEXs, when the split pays more after gas. When branches share a pool, the router prices it in the order the executor will trade it.
-- **Fee.** The quoted amount is net of the 0.12% AchSwap fee.
+- **Fee.** The quoted amount is net of any applicable AchSwap fee (0% on regular swaps, 0.12% on gasless swaps).
 - **Against KyberSwap and LI.FI.** The swap page then compares this quote with KyberSwap's and LI.FI's on what each route is expected to deliver: its quote less its network cost, and KyberSwap's also less the 0.12 bp its transactions were measured to deliver below its quotes. See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen).
 
 ## Verification
@@ -84,4 +84,4 @@ The same definition applies to every provider: KyberSwap's and LI.FI's outputs a
 
 ## API
 
-Applications can request AchSwap routes and ready-to-sign transactions through the [Developer API](/developers/developer-api). To get a key, email [support@achswap.app](mailto:support@achswap.app).
+Applications can request AchSwap routes and ready-to-sign transactions through the [Developer API](/developers/developer-api). Create a free API key in the [AchSwap Developer Portal](https://developer.achswap.app), or email [support@achswap.app](mailto:support@achswap.app) for higher limits.

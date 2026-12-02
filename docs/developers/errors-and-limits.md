@@ -31,9 +31,9 @@ Branch on `code`, not on `message`: messages may be reworded.
 | --- | --- | --- | --- |
 | 400 | `INVALID_REQUEST` | A field is missing or invalid, or the body isn't JSON. The message names the field. | Fix the request. Don't retry unchanged. |
 | 401 | `UNAUTHORIZED` | Missing, wrong or revoked API key. | Check the header. Ask for a new key if it was revoked. |
-| 404 | `NOT_FOUND` | Unknown path. | Use `POST /quote` or `POST /swap`. |
+| 404 | `NOT_FOUND` | Unknown path. | Use `POST /quote`, `POST /swap`, `GET /tokens` or `GET /volume`. |
 | 404 | `API_DISABLED` | The API is temporarily switched off. | Retry later. |
-| 405 | `METHOD_NOT_ALLOWED` | Not a POST. | Use POST with a JSON body. |
+| 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method. | Use `POST` with a JSON body for `/quote` and `/swap`, or `GET` for `/tokens` and `/volume`. |
 | 409 | `SIMULATION_FAILED` | The transaction would revert. See `reason` below. | Build a fresh `/swap`, or tell the user. |
 | 413 | `INVALID_REQUEST` | Body larger than 16 KB. | Send a smaller body. |
 | 422 | `NO_ROUTE` | No route for this pair and amount. | Try a smaller amount, or another pair. Tokens with transfer taxes or restrictions are never routable. |
@@ -81,8 +81,8 @@ Retry with exponential backoff (for example 0.5 s, 1 s, 2 s) and give up after a
 
 | Limit | Value |
 | --- | --- |
-| Requests per key | Set per key, 60 a minute unless agreed otherwise. |
-| Requests in flight per key | 2 at a time. |
+| Requests per key | Default 60 a minute via [AchSwap Developer Portal](https://developer.achswap.app); email [support@achswap.app](mailto:support@achswap.app) for higher custom limits. |
+| Requests in flight per key | 10 at a time (scales up to 20 for higher custom limits). |
 | Request body | 16 KB. |
 
 Responses to an authenticated request tell you where you stand:

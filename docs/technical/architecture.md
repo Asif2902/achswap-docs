@@ -38,12 +38,12 @@ The partner [Developer API](/developers/developer-api) uses the left-hand path w
 | Component | Where it runs | What it does |
 | --- | --- | --- |
 | **AchSwap app** | Your browser | Collects the trade, shows quotes and the route, checks allowances, asks your wallet to sign. |
-| **AchSwap API** | AchSwap servers | Takes quote and build requests, validates them, applies rate limits and attaches AchSwap's integrator fee to KyberSwap and LI.FI requests. Identical quotes requested within a few seconds share one result. |
+| **AchSwap API** | AchSwap servers | Takes quote and build requests, validates them, applies rate limits and configures KyberSwap and LI.FI requests (0% AchSwap fee on regular swaps, 0.12% on gasless swaps). Identical quotes requested within a few seconds share one result. |
 | **AchSwap router** | AchSwap servers | Keeps the state of every supported pool on Arc in memory, updated block by block from Arc's RPC. Searches direct, multi-hop and split routes, prices them with each pool's own integer maths, and executes the finished route as an `eth_call` before returning it. See [routing engine](/technical/routing-engine). |
 | **KyberSwap and LI.FI** | External services | Independent aggregators. AchSwap asks them for exact-input quotes and uses their transactions as they build them. |
 | **Route comparison** | The swap page | Ranks the providers' quotes by what each is expected to deliver after gas. See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen). |
 | **Gasless relay** | AchSwap servers | For [gasless swaps](/technical/gasless): checks a signed order, simulates it and submits it, paying the gas. |
-| **AchRouteExecutorV2** | Arc Mainnet | Executes an AchSwap route atomically through its [execution adapters](/technical/swap-execution#adapters), takes the 0.12% fee, and enforces your minimum. |
+| **AchRouteExecutorV2** | Arc Mainnet | Executes an AchSwap route atomically through its [execution adapters](/technical/swap-execution#adapters), applies the live protocol fee (0% on regular swaps; 0.12% on gasless swaps via the sponsored path), and enforces your minimum. |
 | **AchSponsoredExecutorV3** | Arc Mainnet | Executes a gasless swap exactly as signed, through Permit2. |
 
 ## Off chain versus on chain

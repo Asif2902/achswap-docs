@@ -57,7 +57,7 @@ The route executor requires every transfer to move exactly the requested amount.
 
 ### What is the AchSwap fee, and where does it go?
 
-Swaps charge 0.12% and bridges charge 0.25%. On AchSwap routes the 0.12% is taken from the final output, once per swap, however many hops or splits the route uses, and paid in the same transaction to the AchSwap treasury Safe. See [fees](/technical/fee-structure).
+Regular swaps charge **0%** AchSwap fee (across AchSwap, KyberSwap, LI.FI and the Developer API), gasless swaps charge **0.12%** (to cover relayer gas sponsorship), and bridges charge **0.25%**. When a fee applies on an AchSwap route, it is taken once from the final output — however many hops or splits the route uses — and paid in the same transaction to the AchSwap treasury Safe. See [fees](/technical/fee-structure).
 
 ### How does exact output work?
 
@@ -96,7 +96,7 @@ Swap, bridge, provide liquidity in USDC/EURC, USDC/Circle BTC, USDC/Gold or USDC
 
 ### Is there an API for developers?
 
-Yes: the [Developer API](/developers/developer-api) returns AchSwap quotes and ready-to-sign swap transactions on Arc, with an optional fee for your application. Email [support@achswap.app](mailto:support@achswap.app) for a key.
+Yes: the [Developer API](/developers/developer-api) returns AchSwap quotes and ready-to-sign swap transactions on Arc, with an optional partner fee for your application. Create a free API key (`60 calls/min`) in the [AchSwap Developer Portal](https://developer.achswap.app), or email [support@achswap.app](mailto:support@achswap.app) for higher rate limits.
 
 ### Can I use AchSwap from an AI assistant?
 

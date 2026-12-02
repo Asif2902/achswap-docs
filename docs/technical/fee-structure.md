@@ -1,21 +1,21 @@
 ---
 sidebar_position: 6
 title: Fees
-description: "Every fee on AchSwap: the 0.12% route executor fee, LI.FI and KyberSwap integrator fees, partner fees, pool fees and gas paid in USDC."
+description: "Every fee on AchSwap: 0% regular swaps, 0.12% gasless swaps, 0.25% bridges, partner fees, pool fees and gas paid in USDC."
 ---
 
 # Fees
 
 ## AchSwap routes
 
-A route from AchSwap's router executes on `AchRouteExecutorV2`, which charges **0.12% of the final output, once per swap**, however many splits and hops the route uses. The fee is paid in the same transaction to the AchSwap treasury Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault and nothing accrues in the contract.
+A route from AchSwap's router executes on `AchRouteExecutorV2`, which currently charges **0% (0 bps) on regular swaps** (including [Developer API](/developers/developer-api) swaps). The protocol fee rate is read live from `feeConfig()` on chain and reported in every quote. When non-zero, it is charged once on the final output — however many splits and hops the route uses — and paid in the same transaction to the AchSwap treasury Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault and nothing accrues in the contract.
 
 ```text
-protocolFee = grossOut × 12 / 10000      (rounded down)
+protocolFee = grossOut × protocolFeeBps / 10000      (rounded down; 0 today on regular swaps)
 you receive = grossOut − protocolFee
 ```
 
-`grossOut` is the output the route actually produced, measured on chain. The quoted amount already deducts the fee, and your minimum received applies after it.
+`grossOut` is the output the route actually produced, measured on chain. The quoted amount already deducts any applicable fee, and your minimum received applies after it.
 
 On-chain limits:
 
@@ -23,15 +23,15 @@ On-chain limits:
 - An increase only takes effect two days after it is scheduled. A decrease takes effect immediately.
 - Every fee or recipient change bumps the fee-configuration version. A transaction built under the old version reverts instead of paying the new fee, so you always pay the fee your quote showed.
 
-Integrators who call the executor directly may add their own **partner fee** of up to 1%, which is paid to their address in the same way. The AchSwap app does not add one.
+Integrators who call the executor directly (or through the Developer API) may add their own **partner fee** of up to 1%, which is paid to their address in the same transaction. The AchSwap app does not add a partner fee on regular swaps (on gasless swaps, it collects the 0.12% gasless fee to the AchSwap treasury Safe to cover relayer gas).
 
 ## LI.FI
 
-LI.FI is a separate provider. The app adds an **AchSwap integrator fee of 0.12% on LI.FI same-chain swaps** and **0.25% on LI.FI bridge transfers**, on top of the route's own costs shown by LI.FI. Review the live quote, because the provider and route determine the total.
+LI.FI is a separate provider. The app charges **0% AchSwap fee on regular LI.FI same-chain swaps**, **0.12% on gasless LI.FI swaps**, and **0.25% on LI.FI bridge transfers**, on top of the route's own costs shown by LI.FI. Review the live quote, because the provider and route determine the total.
 
 ## KyberSwap
 
-KyberSwap is a separate provider. The app adds an **AchSwap integrator fee of 0.12% on KyberSwap swaps**, on top of the route's own costs shown by KyberSwap.
+KyberSwap is a separate provider. The app charges **0% AchSwap fee on regular KyberSwap swaps** and **0.12% on gasless KyberSwap swaps**, on top of the route's own costs shown by KyberSwap.
 
 ## Comparing providers
 
@@ -39,11 +39,11 @@ The swap screen compares every provider by what its route is expected to deliver
 
 ## Gasless swaps
 
-Gasless mode adds no fee of its own. The route's normal fees apply, and the relayer pays the gas.
+Gasless swaps carry a **0.12% AchSwap fee** on the output (paid to the AchSwap treasury Safe across AchSwap, KyberSwap and LI.FI routes) to cover relayer gas sponsorship, while the relayer pays the network gas. Regular swaps where you pay your own gas carry **0%** AchSwap fee.
 
 ## Automatic mode
 
-Automatic mode adds no fee of its own. Each trade pays its route's normal fees, as in the app. The relayer pays the gas and takes back exactly what it paid from the agent wallet's USDC, at most 1 USDC a day. See [Automatic mode](/ai/automatic-mode#gas).
+Automatic mode adds no fee of its own. Each trade pays its route's regular fees: **0%** AchSwap fee on swaps and **0.25%** on bridges. The relayer pays the gas and takes back exactly what it paid from the agent wallet's USDC, at most 1 USDC a day. See [Automatic mode](/ai/automatic-mode#gas).
 
 ## Pool fees and gas
 

@@ -33,7 +33,7 @@ Native USDC and `0x3600…` are **one balance at two scales**. 1 USDC is `100000
 
 | Fee | Rate | Paid in | To |
 | --- | --- | --- | --- |
-| AchSwap fee | 0.12% today, reported in every response | the output token | AchSwap |
+| AchSwap fee | 0% (0 bps) today, read live from `AchRouteExecutorV2` and reported in every response | the output token (when non-zero) | AchSwap |
 | Your fee | `feeBps`, 0 to 100 (up to 1%) | the output token, in the same transaction | your `feeRecipient` |
 
 Both fees are taken from the route's actual output:
@@ -66,7 +66,7 @@ Prices a trade. Nothing is built or simulated for a particular sender.
 
 ### Response
 
-1000 USDC to EURC with a 30 bps fee and 1% slippage:
+1000 USDC to EURC with a 30 bps partner fee, 0 bps protocol fee, and 1% slippage:
 
 ```json
 {
@@ -74,14 +74,14 @@ Prices a trade. Nothing is built or simulated for a particular sender.
   "tokenIn": "0x3600000000000000000000000000000000000000",
   "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
   "amountIn": "1000000000",
-  "amountOut": "884689432",
-  "minAmountOut": "875842537",
+  "amountOut": "886913387",
+  "minAmountOut": "878044253",
   "slippageBps": 100,
   "grossAmountOut": "889582133",
   "fees": {
     "token": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
-    "protocolBps": 25,
-    "protocolAmount": "2223955",
+    "protocolBps": 0,
+    "protocolAmount": "0",
     "partnerBps": 30,
     "partnerAmount": "2668746",
     "partnerRecipient": "0x7Da3…4100"
@@ -118,7 +118,7 @@ Prices a trade. Nothing is built or simulated for a particular sender.
 | `route` | array | One entry per split: `shareBps` (integer, that split's share of the input, all adding up to 10000) and `hops` (array of `{ dex, pool, tokenIn, tokenOut }`, in order). `pool` is the pool address, a Uniswap V4 pool's 32-byte pool ID, or `null` if unknown. |
 | `requestId` | string | Quote it to support. Also in the `X-Request-Id` header. |
 
-To show amounts to a person, divide by 10 to the power of the token's decimals: `"884689432"` EURC (6 decimals) is 884.689432 EURC. Never do this conversion with floating-point numbers for amounts you send back to the API or to a contract; keep them as integers (`BigInt`).
+To show amounts to a person, divide by 10 to the power of the token's decimals: `"886913387"` EURC (6 decimals) is 886.913387 EURC. Never do this conversion with floating-point numbers for amounts you send back to the API or to a contract; keep them as integers (`BigInt`).
 
 Quotes are indicative: prices move. `/swap` prices the trade again.
 
