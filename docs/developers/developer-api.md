@@ -60,7 +60,7 @@ Need higher rate limits? Email **[support@achswap.app](mailto:support@achswap.ap
 - **Server only.** Call the API from your backend and keep the key in an environment variable or a secrets manager. Never put it in browser or mobile app code, a public repository, or a URL. Responses carry no CORS headers, so a browser on another site can't read them anyway.
 - **Your users' keys are not involved.** The API never needs a private key. Transactions are signed by your user's wallet, or by your own signer if you run a server-side wallet; keep that key out of client code too.
 - **Rotation.** AchSwap stores only a hash of your key, so a lost key can't be recovered. You can revoke your key and create a new one at any time in the [AchSwap Developer Portal](https://developer.achswap.app).
-- **One active key per account.** Usage, volume and rate limits are tracked per key.
+- **One active key per account.** Usage and rate limits are tracked per account across rotations. See the [Developer Dashboard](/developers/developer-dashboard) guide for details on keys, Quoted vs Routed volume charts, and the interactive Playground.
 
 ## Authentication
 
@@ -124,6 +124,7 @@ curl -s https://trade.achswap.app/api/v1/quote \
 
 ## Next
 
+- [Developer Dashboard](/developers/developer-dashboard): manage API keys, inspect Quoted vs Routed volume charts, and test endpoints in the Playground.
 - [API reference](/developers/api-reference): every field, token addresses and decimals, and how fees are calculated.
 - [Code examples](/developers/examples): a complete swap in TypeScript and Python.
 - [Errors and limits](/developers/errors-and-limits): what each error means, when to retry, and rate limits.
