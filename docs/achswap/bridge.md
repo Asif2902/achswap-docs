@@ -49,7 +49,7 @@ Most transfers take between a few seconds and a few minutes. The estimate in the
 
 ## Chains and wallets
 
-The Bridge supports Arc plus about two dozen other chains, including Ethereum, Base, Arbitrum, BNB Chain, Polygon and Solana. The list in the widget is the current one.
+The Bridge supports 65+ networks, including Arc, Ethereum, Base, Arbitrum, BNB Chain, Polygon and Solana. The list in the widget is the current one.
 
 - **EVM chains** use your connected EVM wallet. The widget asks your wallet to switch chains when it needs to.
 - **Solana** needs a Solana wallet such as Phantom, Backpack or Solflare. The app asks you to connect one when Solana is the source or destination.

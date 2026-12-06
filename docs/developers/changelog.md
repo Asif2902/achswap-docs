@@ -48,6 +48,9 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 ### 2026-12-06
 
 - Added the [Developer Dashboard](/developers/developer-dashboard) guide covering Overview metrics, a rolling 90-day window (`1D`, `3D`, `7D`, `30D`, `90D`), separate **Quoted volume (USD)** and **Routed volume (USD)** charts, API key management, and the interactive Playground.
+- Upgraded the [Analytics](/achswap/analytics) page and docs with a **Volume by routing source** breakdown (AchSwap, KyberSwap, LI.FI), Top traded tokens, Protocol insights, Today (UTC) live summary, and a **More → Analytics** navigation link.
+- Refreshed [Arc Mainnet contract addresses](/technical/contract-addresses) (`AchRouteExecutorV2` live `feeConfig` version `3`) and updated [Bridge](/achswap/bridge) docs to reflect 65+ supported networks.
+- Updated [API reference](/developers/api-reference) and [code examples](/developers/examples) (`GET /tokens`, `GET /volume`, self-service Developer Portal keys, and upgraded diagrams/code blocks), plus updated legal pages and link-preview metadata to reflect Quests & XP and current fees.
 
 ### 2026-12-03
 
