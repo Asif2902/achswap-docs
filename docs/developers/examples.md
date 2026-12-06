@@ -9,7 +9,7 @@ description: "Complete AchSwap API swap examples in TypeScript (viem) and Python
 
 This page has a complete, copyable swap for each language. Each one walks through the same steps:
 
-1. use your API key (from [support@achswap.app](mailto:support@achswap.app));
+1. use your API key (create a free key in the [AchSwap Developer Portal](https://developer.achswap.app));
 2. request a quote;
 3. read the response;
 4. prepare the swap transaction;
@@ -39,7 +39,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-// 1. Your API key, from support@achswap.app. Keep it on the server.
+// 1. Your API key, from https://developer.achswap.app. Keep it on the server.
 const API = process.env.ACHSWAP_API ?? "https://trade.achswap.app/api/v1";
 const API_KEY = process.env.ACHSWAP_KEY!;
 

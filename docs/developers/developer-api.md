@@ -12,7 +12,7 @@ The AchSwap Developer API gives your application AchSwap's best route on Arc Mai
 | | |
 | --- | --- |
 | Base URL | `https://trade.achswap.app/api/v1` |
-| Endpoints | [`POST /quote`](/developers/api-reference#post-quote), [`POST /swap`](/developers/api-reference#post-swap), `GET /tokens`, and `GET /volume` |
+| Endpoints | [`POST /quote`](/developers/api-reference#post-quote), [`POST /swap`](/developers/api-reference#post-swap), [`GET /tokens`](/developers/api-reference#get-tokens), and [`GET /volume`](/developers/api-reference#get-volume) |
 | Format | JSON in, JSON out |
 | Network | Arc Mainnet, chain ID `5042` |
 | Executes on | AchRouteExecutorV2 `0xF69036De0e32566CfF7C79c29229D441cdE3e48E` (since 20 October 2026) |
@@ -134,4 +134,4 @@ curl -s https://trade.achswap.app/api/v1/quote \
 
 ## Support
 
-Questions, a new key, higher limits or a security report: **[support@achswap.app](mailto:support@achswap.app)**. Include the `requestId` from the response when you ask about a specific request.
+Questions, higher rate limits or a security report: **[support@achswap.app](mailto:support@achswap.app)**. Include the `requestId` from the response when you ask about a specific request.
