@@ -74,6 +74,7 @@ const sidebars = {
       collapsed: true,
       items: [
         'developers/developer-api',
+        'developers/developer-dashboard',
         'developers/api-reference',
         'developers/examples',
         'developers/errors-and-limits',

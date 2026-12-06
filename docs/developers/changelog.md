@@ -45,6 +45,10 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## Documentation
 
+### 2026-12-06
+
+- Added the [Developer Dashboard](/developers/developer-dashboard) guide covering Overview metrics, a rolling 90-day window (`1D`, `3D`, `7D`, `30D`, `90D`), separate **Quoted volume (USD)** and **Routed volume (USD)** charts, API key management, and the interactive Playground.
+
 ### 2026-12-03
 
 - Updated fees across the docs to reflect **0%** AchSwap fee on regular swaps (AchSwap, KyberSwap, LI.FI and Developer API), **0.12%** on gasless swaps, and **0.25%** on bridges.
