@@ -695,19 +695,239 @@ tr:nth-child(even) td {
   }
 }
 
-/* Mermaid diagrams: keep the labels' line height to what the diagram measured them at, not the prose's. */
+/* Mermaid diagrams: AchSwap-branded framed cards and crisp SVG styling in light & dark mode. */
+:root {
+  --mm-canvas-bg: #ffffff;
+  --mm-grid-dot: rgba(0, 53, 121, 0.075);
+  --mm-node-bg: #f4f8fe;
+  --mm-node-border: #adc6e5;
+  --mm-node-text: #0d1117;
+  --mm-decision-bg: #e7f0fc;
+  --mm-decision-border: #003579;
+  --mm-cluster-bg: rgba(0, 53, 121, 0.032);
+  --mm-cluster-border: rgba(0, 53, 121, 0.22);
+  --mm-cluster-title: #003579;
+  --mm-edge: #4e73a3;
+  --mm-edge-label-bg: #ffffff;
+  --mm-edge-label-text: #274060;
+  --mm-actor-bg: #edf4fd;
+  --mm-actor-border: #003579;
+  --mm-actor-line: rgba(0, 53, 121, 0.28);
+  --mm-note-bg: #f8fafd;
+  --mm-note-border: #b7c4d4;
+  --mm-loop-bg: rgba(0, 53, 121, 0.03);
+  --mm-loop-border: rgba(0, 53, 121, 0.24);
+  --mm-loop-label-bg: #003579;
+  --mm-loop-label-text: #ffffff;
+}
+
+[data-theme='dark'] {
+  --mm-canvas-bg: #111824;
+  --mm-grid-dot: rgba(107, 163, 232, 0.08);
+  --mm-node-bg: #162236;
+  --mm-node-border: #2e4b7a;
+  --mm-node-text: #eef4fc;
+  --mm-decision-bg: #1a2c4b;
+  --mm-decision-border: #5a96e3;
+  --mm-cluster-bg: rgba(107, 163, 232, 0.055);
+  --mm-cluster-border: rgba(107, 163, 232, 0.28);
+  --mm-cluster-title: #8bb8ee;
+  --mm-edge: #6b96cc;
+  --mm-edge-label-bg: #111824;
+  --mm-edge-label-text: #c8dcf5;
+  --mm-actor-bg: #182741;
+  --mm-actor-border: #4d8fdc;
+  --mm-actor-line: rgba(107, 163, 232, 0.3);
+  --mm-note-bg: #172133;
+  --mm-note-border: #2c3f63;
+  --mm-loop-bg: rgba(107, 163, 232, 0.045);
+  --mm-loop-border: rgba(107, 163, 232, 0.28);
+  --mm-loop-label-bg: #23477d;
+  --mm-loop-label-text: #eef4fc;
+}
+
 .docusaurus-mermaid-container foreignObject p,
 .docusaurus-mermaid-container .nodeLabel {
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
-/* Diagrams: a diagram scrolls sideways on a narrow screen instead of shrinking its labels
-   below reading size. Sequence diagrams keep a minimum width; flowcharts are drawn top-down. */
 .docusaurus-mermaid-container {
-  margin: 1.25rem 0 1.5rem;
+  background-color: var(--mm-canvas-bg);
+  background-image: radial-gradient(var(--mm-grid-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 1px solid var(--site-border);
+  border-radius: 14px;
+  display: flex;
+  justify-content: center;
+  margin: 1.4rem 0 1.65rem;
   overflow-x: auto;
+  padding: 1.4rem 1.25rem;
   -webkit-overflow-scrolling: touch;
+}
+
+.docusaurus-mermaid-container svg {
+  display: block;
+  font-family: var(--ifm-font-family-base) !important;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Flowchart nodes */
+.docusaurus-mermaid-container svg .node rect,
+.docusaurus-mermaid-container svg .node circle,
+.docusaurus-mermaid-container svg .node ellipse,
+.docusaurus-mermaid-container svg .node path {
+  fill: var(--mm-node-bg) !important;
+  stroke: var(--mm-node-border) !important;
+  stroke-width: 1.5px !important;
+}
+
+/* Decision diamonds */
+.docusaurus-mermaid-container svg .node polygon {
+  fill: var(--mm-decision-bg) !important;
+  stroke: var(--mm-decision-border) !important;
+  stroke-width: 1.6px !important;
+}
+
+.docusaurus-mermaid-container svg .node text,
+.docusaurus-mermaid-container svg .node tspan,
+.docusaurus-mermaid-container svg .nodeLabel {
+  fill: var(--mm-node-text) !important;
+  color: var(--mm-node-text) !important;
+  font-weight: 500 !important;
+}
+
+/* Subgraphs / clusters */
+.docusaurus-mermaid-container svg .cluster rect {
+  fill: var(--mm-cluster-bg) !important;
+  stroke: var(--mm-cluster-border) !important;
+  stroke-width: 1.25px !important;
+  stroke-dasharray: 5 4;
+}
+
+.docusaurus-mermaid-container svg .cluster text,
+.docusaurus-mermaid-container svg .cluster tspan,
+.docusaurus-mermaid-container svg .cluster-label {
+  fill: var(--mm-cluster-title) !important;
+  color: var(--mm-cluster-title) !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.01em;
+}
+
+/* Flowchart edges & arrowheads */
+.docusaurus-mermaid-container svg .edgePath path,
+.docusaurus-mermaid-container svg .flowchart-link {
+  stroke: var(--mm-edge) !important;
+  stroke-width: 1.75px !important;
+}
+
+.docusaurus-mermaid-container svg marker path,
+.docusaurus-mermaid-container svg .arrowheadPath {
+  fill: var(--mm-edge) !important;
+  stroke: var(--mm-edge) !important;
+}
+
+.docusaurus-mermaid-container svg .edgeLabel rect,
+.docusaurus-mermaid-container svg .labelBkg {
+  fill: var(--mm-edge-label-bg) !important;
+  background-color: var(--mm-edge-label-bg) !important;
+  opacity: 0.96 !important;
+  rx: 5px;
+  ry: 5px;
+}
+
+.docusaurus-mermaid-container svg .edgeLabel text,
+.docusaurus-mermaid-container svg .edgeLabel tspan,
+.docusaurus-mermaid-container svg .edgeLabel span {
+  fill: var(--mm-edge-label-text) !important;
+  color: var(--mm-edge-label-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Sequence diagrams */
+.docusaurus-mermaid-container svg rect.actor {
+  fill: var(--mm-actor-bg) !important;
+  stroke: var(--mm-actor-border) !important;
+  stroke-width: 1.5px !important;
+}
+
+.docusaurus-mermaid-container svg text.actor,
+.docusaurus-mermaid-container svg text.actor > tspan {
+  fill: var(--mm-node-text) !important;
+  font-weight: 600 !important;
+}
+
+.docusaurus-mermaid-container svg line.actor-line {
+  stroke: var(--mm-actor-line) !important;
+  stroke-width: 1.25px !important;
+  stroke-dasharray: 4 4;
+}
+
+.docusaurus-mermaid-container svg .messageLine0,
+.docusaurus-mermaid-container svg .messageLine1 {
+  stroke: var(--mm-edge) !important;
+  stroke-width: 1.65px !important;
+}
+
+.docusaurus-mermaid-container svg #arrowhead path,
+.docusaurus-mermaid-container svg #filled-head path,
+.docusaurus-mermaid-container svg #sequencenumber {
+  fill: var(--mm-edge) !important;
+  stroke: var(--mm-edge) !important;
+}
+
+.docusaurus-mermaid-container svg .messageText {
+  fill: var(--mm-node-text) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.docusaurus-mermaid-container svg .note {
+  fill: var(--mm-note-bg) !important;
+  stroke: var(--mm-note-border) !important;
+  stroke-width: 1.25px !important;
+  rx: 8px;
+  ry: 8px;
+}
+
+.docusaurus-mermaid-container svg .noteText,
+.docusaurus-mermaid-container svg .noteText > tspan {
+  fill: var(--mm-node-text) !important;
+  font-size: 12.5px !important;
+}
+
+.docusaurus-mermaid-container svg .loopLine {
+  stroke: var(--mm-loop-border) !important;
+  stroke-width: 1.25px !important;
+}
+
+.docusaurus-mermaid-container svg .labelBox {
+  fill: var(--mm-loop-label-bg) !important;
+  stroke: var(--mm-loop-label-bg) !important;
+}
+
+.docusaurus-mermaid-container svg .labelText,
+.docusaurus-mermaid-container svg .labelText > tspan {
+  fill: var(--mm-loop-label-text) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+}
+
+.docusaurus-mermaid-container svg .loopText,
+.docusaurus-mermaid-container svg .loopText > tspan {
+  fill: var(--mm-cluster-title) !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+}
+
+@media (max-width: 640px) {
+  .docusaurus-mermaid-container {
+    justify-content: flex-start;
+    padding: 1rem 0.85rem;
+  }
 }
 
 
@@ -769,8 +989,6 @@ tr:nth-child(even) td {
 }
 
 .diagram svg .d-liquidity {
-  fill: var(--ifm-color-primary);
-  fill-opacity: 0.28;
   stroke: var(--ifm-color-primary);
   stroke-width: 1.5;
 }
@@ -785,8 +1003,16 @@ tr:nth-child(even) td {
   stroke-width: 2;
 }
 
+.diagram svg .d-price-dot {
+  fill: #d9453b;
+}
+
 [data-theme='dark'] .diagram svg .d-price {
   stroke: #ef5a4f;
+}
+
+[data-theme='dark'] .diagram svg .d-price-dot {
+  fill: #ef5a4f;
 }
 
 .diagram svg .d-strong {

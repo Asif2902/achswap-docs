@@ -1,14 +1,29 @@
-// Keeps Mermaid diagrams readable on narrow screens. Mermaid draws each diagram at its natural width
-// and lets it shrink to fit the column; past a point the labels become unreadable. This gives each
-// diagram a minimum width of 60% of its natural size, so on a phone a wide diagram scrolls sideways
-// inside its container (overflow-x: auto in custom.css) instead of shrinking further.
+// Keeps Mermaid diagrams crisp and readable across viewports.
+// - On narrow screens, gives wide diagrams a minimum width of 72% of their natural size so labels
+//   stay legible and scroll horizontally inside the framed container instead of shrinking to microscopic text.
+// - Rounds flowchart node and cluster rectangles consistently so diagrams match the site's card radius.
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 
-const MIN_SCALE = 0.6;
+const MIN_SCALE = 0.72;
 
 function fit(svg) {
   const width = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal.width : 0;
-  if (width > 0) svg.style.minWidth = `${Math.round(width * MIN_SCALE)}px`;
+  if (width > 0) {
+    svg.style.minWidth = `${Math.round(Math.min(width, Math.max(width * MIN_SCALE, 300)))}px`;
+    svg.style.maxWidth = `${Math.round(Math.max(width, 640))}px`;
+  }
+  svg.querySelectorAll('.node rect').forEach((rect) => {
+    rect.setAttribute('rx', '10');
+    rect.setAttribute('ry', '10');
+  });
+  svg.querySelectorAll('.cluster rect').forEach((rect) => {
+    rect.setAttribute('rx', '12');
+    rect.setAttribute('ry', '12');
+  });
+  svg.querySelectorAll('rect.actor').forEach((rect) => {
+    rect.setAttribute('rx', '8');
+    rect.setAttribute('ry', '8');
+  });
 }
 
 function scan(root) {

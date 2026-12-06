@@ -23,19 +23,36 @@ function Axis({ label = 'Price' }: { label?: string }) {
 function PriceLine({ x, label = 'Current price' }: { x: number; label?: string }) {
   return (
     <>
-      <line className="d-price" x1={x} y1={22} x2={x} y2={AXIS_Y} />
+      <line className="d-price" x1={x} y1={24} x2={x} y2={AXIS_Y} />
+      <circle className="d-price-dot" cx={x} cy={AXIS_Y} r={3.5} />
       <text className="d-strong" x={x} y={16} textAnchor="middle">{label}</text>
     </>
   );
 }
 
 function Panel({ title, text, children, label }: { title: string; text: string; label: string; children: React.ReactNode }) {
+  const gradId = React.useId().replace(/:/g, '');
   return (
     <div className="diagram__panel">
       <p className="diagram__title">{title}</p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         <title>{label}</title>
-        {children}
+        <defs>
+          <linearGradient id={`liq-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--ifm-color-primary)" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="var(--ifm-color-primary)" stopOpacity="0.1" />
+          </linearGradient>
+        </defs>
+        {React.Children.map(children, (child) => {
+          if (React.isValidElement(child) && (child.props as { className?: string }).className === 'd-liquidity') {
+            return React.cloneElement(child as React.ReactElement<React.SVGProps<SVGRectElement>>, {
+              fill: `url(#liq-${gradId})`,
+              rx: 4,
+              ry: 4,
+            });
+          }
+          return child;
+        })}
       </svg>
       <p>{text}</p>
     </div>
