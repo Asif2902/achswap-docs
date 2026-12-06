@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
 :root {
   --achswap-blue: #003579;
@@ -14,8 +14,9 @@
   --ifm-color-primary-light: #1a4d8f;
   --ifm-color-primary-lighter: #3366a8;
   --ifm-color-primary-lightest: #8fb3d9;
-  --ifm-code-font-size: 92%;
+  --ifm-code-font-size: 90%;
   --ifm-font-family-base: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ifm-font-family-monospace: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --ifm-heading-font-weight: 700;
   --ifm-navbar-height: 4.25rem;
   --ifm-global-radius: 10px;
@@ -546,10 +547,12 @@ a {
 }
 
 .markdown pre {
-  background: var(--site-surface-raised) !important;
-  border: 1px solid var(--site-border);
-  border-radius: 10px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 0.855rem;
+  line-height: 1.65;
+  margin: 0;
 }
 
 .markdown pre code {
@@ -557,6 +560,86 @@ a {
   border: 0;
   color: inherit;
   padding: 0;
+}
+
+/* Framed AchSwap code blocks (light & dark) */
+.theme-code-block {
+  border: 1px solid var(--site-border);
+  border-radius: 14px !important;
+  box-shadow: 0 8px 24px rgba(0, 20, 50, 0.06);
+  margin: 1.25rem 0 1.5rem !important;
+  overflow: hidden;
+}
+
+[data-theme='dark'] .theme-code-block {
+  border-color: #1e2d47;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+
+.theme-code-block [class*='codeBlockTitle'] {
+  background: #eaf1fb !important;
+  border-bottom: 1px solid var(--site-border) !important;
+  color: #1e3a5f !important;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  padding: 0.6rem 1rem !important;
+}
+
+[data-theme='dark'] .theme-code-block [class*='codeBlockTitle'] {
+  background: #121c2e !important;
+  border-bottom-color: #1e2d47 !important;
+  color: #a9c3e8 !important;
+}
+
+.theme-code-block [class*='codeBlockLines'] {
+  padding: 1.05rem 1.2rem !important;
+}
+
+.theme-code-block [class*='buttonGroup'] {
+  gap: 0.35rem;
+  right: 0.65rem;
+  top: 0.55rem;
+}
+
+.theme-code-block [class*='buttonGroup'] button {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid var(--site-border) !important;
+  border-radius: 8px !important;
+  color: #334155 !important;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+[data-theme='dark'] .theme-code-block [class*='buttonGroup'] button {
+  background: rgba(18, 28, 46, 0.92) !important;
+  border-color: #273a5c !important;
+  color: #9fb5d6 !important;
+}
+
+.theme-code-block [class*='buttonGroup'] button:hover {
+  border-color: var(--ifm-color-primary) !important;
+  color: var(--ifm-color-primary) !important;
+  opacity: 1;
+}
+
+.theme-code-block pre::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+.theme-code-block pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.theme-code-block pre::-webkit-scrollbar-thumb {
+  background: rgba(107, 163, 232, 0.25);
+  border-radius: 999px;
+}
+
+.theme-code-block pre::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 163, 232, 0.45);
 }
 
 .admonition {

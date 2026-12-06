@@ -67,6 +67,39 @@ const config = {
 
   themeConfig: {
     image: 'img/og-image.png',
+    prism: {
+      additionalLanguages: ['bash', 'json', 'http', 'solidity', 'python', 'typescript'],
+      theme: {
+        plain: {
+          color: '#0f172a',
+          backgroundColor: '#f6f9fe',
+        },
+        styles: [
+          { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#64748b', fontStyle: 'italic' } },
+          { types: ['punctuation', 'operator'], style: { color: '#475569' } },
+          { types: ['property', 'tag', 'boolean', 'number', 'constant', 'symbol'], style: { color: '#b45309' } },
+          { types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'], style: { color: '#0f766e' } },
+          { types: ['atrule', 'attr-value', 'keyword'], style: { color: '#1d4ed8', fontWeight: '600' } },
+          { types: ['function', 'class-name'], style: { color: '#003579', fontWeight: '600' } },
+          { types: ['regex', 'important', 'variable'], style: { color: '#7c3aed' } },
+        ],
+      },
+      darkTheme: {
+        plain: {
+          color: '#e6edf7',
+          backgroundColor: '#0c1320',
+        },
+        styles: [
+          { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#7b8fa8', fontStyle: 'italic' } },
+          { types: ['punctuation', 'operator'], style: { color: '#8fa6c9' } },
+          { types: ['property', 'tag', 'boolean', 'number', 'constant', 'symbol'], style: { color: '#f9a875' } },
+          { types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'], style: { color: '#7ee2b8' } },
+          { types: ['atrule', 'attr-value', 'keyword'], style: { color: '#c4a5ff', fontWeight: '500' } },
+          { types: ['function', 'class-name'], style: { color: '#7fa8ff', fontWeight: '500' } },
+          { types: ['regex', 'important', 'variable'], style: { color: '#a5c8ff' } },
+        ],
+      },
+    },
     // Labels drawn as SVG text are measured in the font they render in, so multi-line
     // flowchart labels are never clipped when the site font loads after the diagram.
     mermaid: {
