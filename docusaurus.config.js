@@ -70,11 +70,33 @@ const config = {
     // Labels drawn as SVG text are measured in the font they render in, so multi-line
     // flowchart labels are never clipped when the site font loads after the diagram.
     mermaid: {
+      theme: { light: 'neutral', dark: 'dark' },
       options: {
         fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+        fontSize: 14,
         htmlLabels: false,
-        flowchart: { htmlLabels: false },
-        sequence: { wrap: true, width: 120, actorMargin: 30, messageMargin: 30, boxMargin: 6, noteMargin: 8 },
+        flowchart: {
+          htmlLabels: false,
+          curve: 'basis',
+          nodeSpacing: 44,
+          rankSpacing: 52,
+          padding: 16,
+          diagramPadding: 16,
+          subGraphTitleMargin: { top: 10, bottom: 14 },
+          useMaxWidth: true,
+        },
+        sequence: {
+          wrap: true,
+          width: 155,
+          height: 46,
+          actorMargin: 52,
+          messageMargin: 42,
+          boxMargin: 12,
+          boxTextMargin: 8,
+          noteMargin: 12,
+          mirrorActors: false,
+          useMaxWidth: true,
+        },
       },
     },
     colorMode: {
