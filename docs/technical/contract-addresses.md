@@ -7,7 +7,7 @@ description: "Every AchSwap contract address on Arc Mainnet with ArcScan links: 
 
 # Arc Mainnet contract addresses
 
-**Network:** Arc Mainnet, chain ID **5042**. Updated **10 October 2026**. Every address links to its page on [ArcScan](https://arc.etherscan.io), where verified source code is under the **Contract** tab.
+**Network:** Arc Mainnet, chain ID **5042**. Updated **6 December 2026**. Every address links to its page on [ArcScan](https://arc.etherscan.io), where verified source code is under the **Contract** tab.
 
 Every AchSwap contract on this page is source-verified on [ArcScan](https://arc.etherscan.io), the current executor and adapters and the previous ones alike (checked 20 October 2026). Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). You can read each verified contract's code and constructor arguments there. Before building a transaction yourself, check the live state, especially `feeConfig()` and the adapter list.
 
@@ -54,7 +54,7 @@ Every AchSwap route executes on **AchRouteExecutorV2**, which uses six execution
 | --- | --- |
 | Protocol fee | 0 bps (0%) on regular & Developer API swaps, read live from `feeConfig()` (gasless swaps collect 12 bps / 0.12% once on the output via the sponsored path) |
 | Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0), paid directly on every swap |
-| Fee configuration version | 1 |
+| Fee configuration version | 3 |
 | Owner | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |
 | Activation | [`0x5cdd…67f7`](https://arc.etherscan.io/tx/0x5cdd639e012b30265273c91763e010b7056ab3dbe6610245928d0151856c67f7) (block 26934087). Adapters 2 to 6 were registered before it, so all five were active from the first block. Adapter 7 was scheduled in [`0x78f3…33d9`](https://arc.etherscan.io/tx/0x78f355a7a2dfd43919623a405e79042825fe7bee4393c672ec1060842d9733d9) (block 28525091) and was confirmed active after the timelock on 4 November 2026 at block 29,464,065. |
 | Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
