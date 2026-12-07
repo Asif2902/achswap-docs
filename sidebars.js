@@ -21,6 +21,7 @@ const sidebars = {
         'achswap/swap',
         'achswap/smart-routing',
         'achswap/gasless',
+        'achswap/batch-transactions',
         'achswap/bridge',
         'achswap/explore',
         'achswap/analytics',
