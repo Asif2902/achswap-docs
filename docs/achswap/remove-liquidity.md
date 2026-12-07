@@ -37,7 +37,7 @@ flowchart TD
 
 1. Pick the position and choose how much to withdraw, up to 100%.
 2. Check the two token amounts you'll receive.
-3. Approve your LP tokens if asked, then confirm.
+3. Approve your LP tokens if asked, then confirm. (If allowance is already sufficient, approval is skipped; on EIP-5792-capable wallets, LP approval and withdrawal bundle into [one atomic batch](/achswap/batch-transactions).)
 
 You get back your share of the pool's current balances. Fees you earned are already included, because V2 adds them to the pool. The amounts can differ from what you deposited: if the price moved, you'll get back more of one token and less of the other.
 

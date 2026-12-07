@@ -36,6 +36,8 @@ Your wallet shows the token, the spender's address and the amount. Check the spe
 
 Some wallets are smart contracts, or ordinary wallets upgraded with EIP-7702. They check signatures with their own code, and a few reject valid signatures. On the Bridge, AchSwap detects these wallets and asks for an approval transaction instead of a signature, which works with every wallet.
 
+When a smart-contract or EIP-7702 wallet advertises EIP-5792 atomic batching on Arc (`5042`), AchSwap automatically combines approvals and swaps or liquidity actions into a single confirmation. See [batch transactions](/achswap/batch-transactions).
+
 ## Before you sign anything
 
 Make it a habit to check, in the wallet window itself:

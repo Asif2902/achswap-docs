@@ -45,6 +45,12 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## Documentation
 
+### 2026-12-07
+
+- Added the [Batch transactions (EIP-5792)](/achswap/batch-transactions) guide covering capability-gated 1-click atomic batching (`wallet_getCapabilities` → `wallet_sendCalls` → `wallet_getCallsStatus`) across regular swaps (AchSwap, KyberSwap, LI.FI, V2, V3, V4), V2/V3 add liquidity, V2 remove liquidity, V2 → V3 migration, and first-time Agent Wallet withdrawals, with automatic fail-closed fallback for standard EOAs and zero changes to Bridge or Gasless Permit2.
+- Cross-linked batch transactions from [Swap tokens](/achswap/swap), [Wallet setup](/getting-started/wallet-setup), [Add liquidity](/achswap/add-liquidity), and [Remove liquidity](/achswap/remove-liquidity) (noting that V2 withdrawals also skip redundant LP approvals when allowance is already sufficient).
+- **Developer Portal & platform polish:** Updated [developer.achswap.app](https://developer.achswap.app) to use standard `Authorization: Bearer` headers across the Playground and quick-start snippets, refined mobile header & API key cards, added custom favicons and OpenGraph link previews, and updated `robots.txt` so public landing pages are cleanly crawlable by search engines and AI assistants while `/dashboard` and `/api/` remain disallowed.
+
 ### 2026-12-06
 
 - Added the [Developer Dashboard](/developers/developer-dashboard) guide covering Overview metrics, a rolling 90-day window (`1D`, `3D`, `7D`, `30D`, `90D`), separate **Quoted volume (USD)** and **Routed volume (USD)** charts, API key management, and the interactive Playground.

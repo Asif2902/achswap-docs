@@ -23,6 +23,7 @@ AchSwap has two kinds of pool. Which one to use depends on how hands-on you want
 - In the Liquidity list, check the pool's volume and number of swaps: a pool nobody trades through earns nothing. The checks worth making before depositing are listed under [before adding liquidity](/achswap/pools#before-adding-liquidity).
 - Make sure both token addresses are the ones you mean to use.
 - Keep some USDC for gas. If one of your tokens is USDC, **MAX** leaves 0.05 USDC behind for fees.
+- On EIP-5792-capable wallets, token approvals and the liquidity deposit (or V2 → V3 migration) combine into one confirmation automatically. See [batch transactions](/achswap/batch-transactions).
 
 ## V2: deposit both tokens
 
