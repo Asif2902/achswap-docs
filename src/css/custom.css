@@ -646,47 +646,149 @@ a {
   border-radius: 10px;
 }
 
-table {
-  border: 1px solid var(--site-border);
-  border-radius: 10px;
-  display: table;
-  overflow: hidden;
-  width: 100%;
-}
-
-/* Every markdown table sits in this box (src/theme/MDXComponents.js): one wider than the content
-   column scrolls inside it instead of running under the table of contents. */
+/* Framed AchSwap tables (Stripe/Linear style — matches code blocks & Mermaid cards in light & dark) */
 .table-scroll {
-  margin-bottom: var(--ifm-spacing-vertical);
+  background: #ffffff;
+  border: 1px solid var(--site-border);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 20, 50, 0.055);
+  margin: 1.25rem 0 1.65rem;
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-theme='dark'] .table-scroll {
+  background: #101724;
+  border-color: #1e2d47;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+
+.table-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  background: rgba(107, 163, 232, 0.25);
+  border-radius: 999px;
+}
+
+.table-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 163, 232, 0.45);
+}
+
+table {
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-border-width: 0px;
+  background: transparent;
+  border: 0;
+  border-collapse: separate;
+  border-radius: 0;
+  border-spacing: 0;
+  display: table;
+  margin-bottom: var(--ifm-spacing-vertical);
+  width: 100%;
 }
 
 .table-scroll > table {
   margin-bottom: 0;
 }
 
-th {
-  background: var(--site-soft);
-  color: var(--site-text);
+.markdown table thead tr {
+  background: #f1f6fc;
+  border: 0;
+}
+
+[data-theme='dark'] .markdown table thead tr {
+  background: #142034;
+}
+
+.markdown table th {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #d8e2ef;
+  color: #3b5578;
+  font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.85rem 1.15rem;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
-td,
-th {
-  border-color: var(--site-border);
-  padding: 0.75rem 0.9rem;
+[data-theme='dark'] .markdown table th {
+  border-bottom-color: #223452;
+  color: #8eb2de;
 }
 
-tr:nth-child(even) td {
-  background: rgba(139, 148, 158, 0.06);
+.markdown table tbody tr {
+  background: transparent;
+  border: 0;
+  transition: background-color 140ms ease;
+}
+
+.markdown table tbody tr:nth-child(2n),
+.markdown table tbody tr:nth-child(2n) td {
+  background: transparent;
+}
+
+.markdown table tbody tr:hover td {
+  background: rgba(0, 53, 121, 0.032);
+}
+
+[data-theme='dark'] .markdown table tbody tr:hover td {
+  background: rgba(107, 163, 232, 0.065);
+}
+
+.markdown table td {
+  border: 0;
+  border-bottom: 1px solid #e6edf5;
+  color: #2c3a4b;
+  font-size: 0.935rem;
+  line-height: 1.62;
+  padding: 0.95rem 1.15rem;
+  vertical-align: top;
+}
+
+[data-theme='dark'] .markdown table td {
+  border-bottom-color: rgba(107, 163, 232, 0.12);
+  color: #cbd7e8;
+}
+
+.markdown table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Emphasize the leading key/label column so rows scan effortlessly */
+.markdown table tbody td:first-child {
+  color: var(--site-text);
+  font-weight: 600;
+}
+
+[data-theme='dark'] .markdown table tbody td:first-child {
+  color: #f0f6ff;
+}
+
+/* Keep 2-column tables balanced so short labels don't wrap into narrow towers */
+.markdown table:has(thead th:nth-child(2):last-child) td:first-child,
+.markdown table:has(thead th:nth-child(2):last-child) th:first-child {
+  min-width: 12.5rem;
+  width: 30%;
 }
 
 /* Addresses and hashes are one unbreakable word each. Addresses (middle columns) stay on one line;
    a full transaction hash (always in the last column: deployment, notes, value) wraps when the
    table would otherwise run past the content column and under the table of contents. */
 .markdown td code {
-  font-size: 0.88em;
+  font-size: 0.84em;
+  padding: 0.14rem 0.42rem;
 }
 
 .markdown td:last-child code {
@@ -762,15 +864,21 @@ tr:nth-child(even) td {
     font-size: 0.97rem;
   }
 
-  .markdown table {
-    display: block;
-    overflow-x: auto;
+  .table-scroll {
+    border-radius: 12px;
   }
 
   /* Wrap prose in cells, but keep each cell wide enough to read; addresses and code stay whole. */
   .markdown table th,
   .markdown table td {
     min-width: 7.5rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .markdown table:has(thead th:nth-child(2):last-child) td:first-child,
+  .markdown table:has(thead th:nth-child(2):last-child) th:first-child {
+    min-width: 9.5rem;
+    width: auto;
   }
 
   .markdown table td code {
