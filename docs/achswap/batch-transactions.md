@@ -21,10 +21,10 @@ flowchart TD
   B --> C{"atomic.status is<br/>'supported' or 'ready'?"}
   C -->|Yes| D["Submit wallet_sendCalls<br/>(version 2.0.0, atomicRequired: true)"]
   D --> E{"Submitted<br/>successfully?"}
-  E -->|Yes: batchId returned| F["Poll wallet_getCallsStatus<br/>until confirmed or reverted"]
-  E -->|User rejected (4001)| G["Cancel immediately<br/>(no second prompt)"]
-  E -->|Unsupported error before submit| H["Cache unsupported for session<br/>and fall back to sequential flow"]
-  C -->|No / error / timeout| I["Never call wallet_sendCalls;<br/>run standard sequential flow"]
+  E -->|"Yes: batchId returned"| F["Poll wallet_getCallsStatus<br/>until confirmed or reverted"]
+  E -->|"User rejected (4001)"| G["Cancel immediately<br/>(no second prompt)"]
+  E -->|"Unsupported error before submit"| H["Cache unsupported for session<br/>and fall back to sequential flow"]
+  C -->|"No / error / timeout"| I["Never call wallet_sendCalls;<br/>run standard sequential flow"]
 ```
 
 1. **Strict capability gating.** AchSwap queries `wallet_getCapabilities` directly on your connected wallet's provider for Arc Mainnet (`0x13b2`) and caches the result for the session per `(wallet, address, chain)`.
