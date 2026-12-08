@@ -8,6 +8,8 @@ description: "Fix common AchSwap problems: no route, failed or reverted transact
 
 Find your problem below. Each section says what you'll see, the likely causes, what to try, and when to contact support.
 
+If quotes, transactions, or pages are failing across the board, check **[status.achswap.app](https://status.achswap.app)** first for live service and Arc Mainnet contract status (see [System status](/help/status)).
+
 :::danger Never share these
 Nobody from AchSwap will ever ask for your **seed phrase**, **private key**, or for you to **sign a message** to "verify" or "unlock" your wallet. Anyone who asks is trying to take your funds. Support only needs public information: your wallet address and transaction hashes.
 :::

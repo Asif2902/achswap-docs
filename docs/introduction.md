@@ -23,6 +23,7 @@ AchSwap is a **DEX aggregator on Arc Mainnet** (chain ID 5042). For every swap i
 | [Quests and XP](/quests/overview) | Earn XP for swaps, bridges and liquidity; levels and a leaderboard. | Live |
 | [Pools](/achswap/pools) | A page per pool: price history, volume, liquidity, depth and trades. | Live |
 | [Analytics](/achswap/analytics) | Swap and bridge volume through AchSwap, day by day. | Live |
+| [System status](/help/status) | Live availability for trading, APIs, MCP and on-chain `AchRouteExecutorV2` fee and timelock state at [status.achswap.app](https://status.achswap.app). | Live |
 
 AchSwap's own V4 liquidity contracts are not deployed on Arc Mainnet; AchSwap routes through Uniswap V4 pools instead.
 

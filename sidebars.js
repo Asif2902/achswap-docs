@@ -65,6 +65,7 @@ const sidebars = {
       collapsed: false,
       items: [
         'help/troubleshooting',
+        'help/status',
         'technical/faq',
         'technical/glossary',
       ],

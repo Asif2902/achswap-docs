@@ -128,6 +128,7 @@ curl -s https://trade.achswap.app/api/v1/quote \
 - [API reference](/developers/api-reference): every field, token addresses and decimals, and how fees are calculated.
 - [Code examples](/developers/examples): a complete swap in TypeScript and Python.
 - [Errors and limits](/developers/errors-and-limits): what each error means, when to retry, and rate limits.
+- [System status](/help/status): live API, routing and on-chain `AchRouteExecutorV2` status at [status.achswap.app](https://status.achswap.app) (`GET /api/status`).
 - [Changelog](/developers/changelog): API changes and the versioning policy.
 - [Contract addresses](/technical/contract-addresses#swap-execution) and [network setup](/getting-started/network-setup): chain ID, RPC and the executor.
 - [Gasless swaps](/technical/gasless) are not part of this API; they are an app feature with their own signing flow.
