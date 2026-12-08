@@ -71,6 +71,8 @@ The ERC-20 USDC at `0x3600000000000000000000000000000000000000` has 6 decimals. 
 | Execution adapters | Deny a Uniswap V4 hook (adapter 4 only). | Change factories, fees, callback selectors or the PoolManager. Call an adapter at all: only the executor can. |
 | AchSponsoredExecutorV3 | Curate the input tokens, targets, spenders and relayers. Pause. | Change a signed swap, or pull more than the signed amount. |
 
+Live `AchRouteExecutorV2` state — including current `feeConfig()`, `paused()`, active adapters, and any scheduled 48-hour timelock updates — is published on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
+
 ## Verification
 
 All live contracts are verified on [ArcScan](https://arc.etherscan.io) with exact source matches and constructor arguments (checked 20 October 2026). The executor and its adapters were compiled with solc 0.8.24 (via-IR, optimizer 200 runs, EVM cancun). Their deployed runtime bytecode matches the verified sources.

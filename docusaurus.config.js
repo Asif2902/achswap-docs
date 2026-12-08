@@ -201,6 +201,7 @@ const config = {
         {
           title: 'Links',
           items: [
+            {label: 'Status', href: 'https://status.achswap.app'},
             {label: 'X @AchProtocol', href: 'https://x.com/AchProtocol'},
             {label: 'Telegram @AchProtocol', href: 'https://t.me/AchProtocol'},
             {label: 'support@achswap.app', href: 'mailto:support@achswap.app'},

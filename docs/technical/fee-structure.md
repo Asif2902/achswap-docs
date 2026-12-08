@@ -8,7 +8,7 @@ description: "Every fee on AchSwap: 0% regular swaps, 0.12% gasless swaps, 0.25%
 
 ## AchSwap routes
 
-A route from AchSwap's router executes on `AchRouteExecutorV2`, which currently charges **0% (0 bps) on regular swaps** (including [Developer API](/developers/developer-api) swaps). The protocol fee rate is read live from `feeConfig()` on chain and reported in every quote. When non-zero, it is charged once on the final output — however many splits and hops the route uses — and paid in the same transaction to the AchSwap treasury Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault and nothing accrues in the contract.
+A route from AchSwap's router executes on `AchRouteExecutorV2`, which currently charges a **0% (0 bps) promotional protocol fee on regular swaps** (including [Developer API](/developers/developer-api) swaps). This 0% promotional rate is not permanent: the active protocol fee is read live from `feeConfig()` on chain and reported in every quote. When non-zero, it is charged once on the final output — however many splits and hops the route uses — and paid in the same transaction to the AchSwap treasury Safe `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`. There is no fee vault and nothing accrues in the contract.
 
 ```text
 protocolFee = grossOut × protocolFeeBps / 10000      (rounded down; 0 today on regular swaps)
@@ -22,6 +22,7 @@ On-chain limits:
 - The contract caps the protocol fee at **1%**.
 - An increase only takes effect two days after it is scheduled. A decrease takes effect immediately.
 - Every fee or recipient change bumps the fee-configuration version. A transaction built under the old version reverts instead of paying the new fee, so you always pay the fee your quote showed.
+- You can verify the current live `feeConfig()` and any scheduled 48-hour timelocked fee or recipient changes at [status.achswap.app](https://status.achswap.app) (see [System status](/help/status)).
 
 Integrators who call the executor directly (or through the Developer API) may add their own **partner fee** of up to 1%, which is paid to their address in the same transaction. The AchSwap app does not add a partner fee on regular swaps (on gasless swaps, it collects the 0.12% gasless fee to the AchSwap treasury Safe to cover relayer gas).
 

@@ -23,6 +23,12 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-08: Live status page (`status.achswap.app`) and MCP server reliability
+
+- **Independent status page:** Launched **[status.achswap.app](https://status.achswap.app)** and the read-only JSON feed `GET https://status.achswap.app/api/status`, hosted separately from AchSwap's trading servers. Monitors 8 components every 5 minutes across Core Trading (including live authenticated `POST /api/v1/quote` checks), Developer & AI (Developer API, Developer Portal, MCP server), and On-Chain & Ecosystem (`AchRouteExecutorV2`, `achswap.app`, `docs.achswap.app`), with retry and confirmation checks before declaring incidents.
+- **Live on-chain contract transparency:** Reads `AchRouteExecutorV2` (`0xF69036De0e32566CfF7C79c29229D441cdE3e48E`) directly from Arc Mainnet RPC on every check cycle to surface the live `feeConfig()` rate, `paused()` state, active adapters, and any scheduled 48-hour timelocked updates (`pendingProtocolFeeBps`, `pendingProtocolFeeRecipient`, `pendingAdapters`, `pendingOwner`).
+- **MCP server (`v0.7.1`) stability:** Eliminated synchronous SQLite event-loop pauses in the MCP market index (`SwapIndex`), added RPC fallback and DexScreener 429 backoff with on-chain index fallback in market research tools, and exposed `uptimeSec` on `/mcp/health`.
+
 ### 2026-12-03: 0% regular swap fee and AchSwap Developer Portal
 
 - **0% protocol fee on regular & API swaps:** `AchRouteExecutorV2` now runs with `protocolFeeBps = 0` on regular and Developer API swaps (`fees.protocolBps: 0`, `fees.protocolAmount: "0"`). Gasless swaps in the web app carry a 0.12% AchSwap fee to cover relayer gas, and bridges remain 0.25%.
@@ -44,6 +50,12 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 - `/swap` transactions are simulated from the sender before they are returned.
 
 ## Documentation
+
+### 2026-12-08
+
+- Added the [System status](/help/status) guide documenting **[status.achswap.app](https://status.achswap.app)**, the 8 monitored components, retry and confirmation thresholds, live `AchRouteExecutorV2` fee/adapter/48-hour timelock reads, and the `GET https://status.achswap.app/api/status` JSON feed.
+- Added a **Status** link to the documentation footer and `llms.txt`, and cross-linked the status page from [Introduction](/introduction), [Troubleshooting](/help/troubleshooting), [Developer API](/developers/developer-api), [Errors and limits](/developers/errors-and-limits), [Fees](/technical/fee-structure), [Smart contracts](/technical/smart-contracts), and [Security](/technical/security).
+- Clarified in [Fees](/technical/fee-structure) that the current **0% (0 bps)** protocol fee on regular and Developer API swaps is a promotional rate (not permanent) read live from `feeConfig()` on chain, with any increase subject to the 48-hour timelock.
 
 ### 2026-12-07
 

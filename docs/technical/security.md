@@ -25,7 +25,7 @@ For an AchSwap route, the [route executor](/technical/swap-execution) guarantees
 - **Your minimum is enforced on what you actually receive.** The executor measures the recipient's balance before and after, after all fees. Below your minimum, the whole transaction reverts.
 - **One fee, capped.** Currently **0% (0 bps)** on regular swaps and **0.12%** on gasless swaps (via the sponsored path), paid straight to the AchSwap treasury Safe in the same transaction when non-zero. The contract caps the protocol fee at 1%. An increase waits two days, and a transaction built under the old fee reverts instead of paying the new one.
 - **Nothing is held.** There is no vault and no balance between transactions; leftovers of a call are refunded in that call.
-- **Changes are delayed.** New adapters and fee increases take effect two days after they are scheduled, so they are visible on chain before they apply. The owner can pause execution or disable an adapter immediately.
+- **Changes are delayed.** New adapters and fee increases take effect two days after they are scheduled, so they are visible on chain before they apply. The owner can pause execution or disable an adapter immediately. Live fee settings, active adapters, and any pending 48-hour timelocks are tracked on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
 
 KyberSwap and LI.FI routes execute on those providers' own contracts. Their minimums are enforced by their contracts, not AchSwap's.
 
