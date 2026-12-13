@@ -6,14 +6,14 @@ description: Trust assumptions, approvals, gasless authorization, verification s
 
 # Security
 
-This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It describes the contracts live on Arc Mainnet (chain ID `5042`). Addresses are in the [contract reference](/technical/contract-addresses).
+This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swap-only). Addresses are in the [contract reference](/technical/contract-addresses).
 
 ## Audit and verification status
 
 | | Status |
 | --- | --- |
-| Independent third-party audit | **None published.** AchSwap's contracts have had internal security reviews by the AchSwap team. An internal review is not an independent audit. |
-| Source verification | Every live AchSwap contract is source-verified on [ArcScan](https://arc.etherscan.io): you can read the code that runs and check it matches the deployed bytecode (checked 20 October 2026). |
+| Independent third-party audit | **None published yet.** All internal multi-pass security audit fixes (Batches 1–14 across Arc/Base routing, pricing, indexing, RPC, MCP/Agent Wallet, plus the Gasless V5 smart contract, relayer, and calldata validator hardening) have been completed and verified via Foundry unit/fuzz/fork suites and live mainnet read-only checks. An internal review is not an independent third-party audit. |
+| Source verification | Earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) are source-verified on [ArcScan](https://arc.etherscan.io) (checked 20 October 2026). The Arc V3 (`AchRouteExecutorV3`, 9 December 2026), Arc Gasless V5 (`AchSponsoredExecutorV5`, 14 December 2026), and unified Base (`AchRouteExecutorBase` `0x57F8…07e1` + 23 adapters, 11 December 2026) suites are live on chain and queued for source verification on ArcScan and [BaseScan](https://basescan.org). |
 
 Source verification shows you what the code is. It says nothing about whether the code is safe. Decide for yourself how much to trust any smart contract.
 
@@ -35,10 +35,11 @@ An approval lets a contract move a token from your wallet, up to an amount. On A
 
 | Action | Spender you approve | Amount the app asks for |
 | --- | --- | --- |
-| Swap on an AchSwap route | AchRouteExecutorV2 `0xF690…e48E` | The swap's input |
+| Swap on an AchSwap route (Arc) | `AchRouteExecutorV3` `0xC787…c1Cb` | The swap's input |
+| Swap on an AchSwap route (Base) | `AchRouteExecutorBase` `0x57F8…07e1` | The swap's input |
 | Swap on a KyberSwap route | KyberSwap's router | The swap's input |
 | Swap on a LI.FI route | LI.FI's contract | The swap's input |
-| First gasless swap with a token | Permit2 `0x0000…8BA3` | Unlimited (the largest amount Permit2 accepts), once per token |
+| Gasless swap (Arc) | None (on-chain) — exact-amount EIP-2612 permit to Permit2 `0x0000…8BA3` | Exact swap amount only; consumed atomically in the same transaction (`allowance == 0` afterward) |
 | Add liquidity | AchSwap's V2 router or V3 position manager | The deposit |
 
 The swap page has an **Enable unlimited approval** switch, off by default. With it on, swap approvals are for an unlimited amount, so later swaps of that token skip the approval step; the trade-off is that the spender can move any amount of that token while the approval stands.
@@ -49,15 +50,15 @@ An approval stays in place after the swap. Review and revoke approvals you no lo
 
 ## Gasless authorization
 
-A gasless swap is authorized by one Permit2 signature that covers the whole swap: token and amount in, the executor as spender, the target contract, the token out, your minimum, the recipient, any value, and a hash of the exact call. See [gasless architecture](/technical/gasless#the-signature) for the signed structure.
+A gasless swap on `AchSponsoredExecutorV5` (`0xc716…7643`) uses off-chain signatures with **zero approval transactions** and **zero standing allowance**:
 
-- **The relayer cannot change the trade.** The executor rebuilds the signed data from the order it receives. A changed field makes Permit2 reject the signature.
-- **One use only.** Each signature carries a Permit2 nonce that can be used once.
-- **Expiry.** The signature carries a deadline. The contract refuses an expired order, and AchSwap's relay refuses deadlines more than three hours ahead.
-- **Restricted reach.** The executor only pulls allowlisted input tokens and only calls allowlisted targets (KyberSwap, LI.FI, AchRouteExecutorV2) through allowlisted relayers.
-- **Your minimum on your balance.** The executor checks your actual balance increase against the signed minimum.
+- **Exact-amount EIP-2612 permit (when needed):** Hardcoded on chain to `spender = Permit2`, `value = order.amountIn` (never `MaxUint256`), and `deadline = order.deadline`. Consumed immediately in the same transaction by `Permit2.permitWitnessTransferFrom`, returning `allowance(user, Permit2)` to `0`. Wrapped in `try/catch` for mempool front-run DoS immunity, with canonical low-`s` ECDSA enforcement.
+- **Permit2 witness signature:** Covers token, exact `amountIn`, `AchSponsoredExecutorV5` as spender, single-use nonce, deadline, target contract, output token, minimum output, recipient, value, and `keccak256(callData)`. See [gasless architecture](/technical/gasless#the-signature).
+- **The relayer cannot change the trade.** The executor recomputes the witness on chain; any changed field causes Permit2 to reject with `InvalidSigner`.
+- **Hardened relay boundary.** `POST /api/relay` enforces a 64 KB HTTP body / 32 KB calldata cap, verifies both signatures off-chain against pinned Arc EIP-712 domains before any RPC call, blocks KyberSwap wash-swaps / extra fees and LI.FI hidden fees, simulates with live `feeOverrides`, and serializes nonces per relayer wallet.
+- **Restricted reach & actual receipt.** Only allowlisted input tokens (`USDC`, `EURC`, `cirBTC`), targets (`AchRouteExecutorV3`, KyberSwap, LI.FI), and relayers are permitted, and `minAmountOut` is enforced against the recipient's real balance delta.
 
-The relayer can choose **not** to submit a signed order. Until the deadline passes, a signed order could still be submitted. To cancel one, invalidate its nonce on Permit2 (`invalidateUnorderedNonces`), or wait for it to expire.
+The relayer can choose **not** to submit a signed order. Until the deadline passes, an unexecuted order could still be submitted on those exact terms. To cancel one early, invalidate its nonce on Permit2 (`invalidateUnorderedNonces`) or wait for its deadline to pass.
 
 ## Automatic mode
 
@@ -69,17 +70,17 @@ In Automatic mode an AI app trades from the user's agent wallet through AchSwap'
 
 The user's limits (per trade, per day, slippage, verified tokens) and the price checks are AchSwap's, not the chain's: a compromised relayer key or server could trade badly inside those fences, up to what the agent wallet holds. Users should deposit only what they want the assistant to trade. See [agent wallet permissions](/technical/agent-wallet).
 
-## What the owners can and cannot do
+## What the owners and operator can and cannot do
 
-| Contract | The owner can | The owner cannot |
-| --- | --- | --- |
-| AchRouteExecutorV2 | Pause. Disable an adapter. Add an adapter after a 2-day delay. Lower the fee at once, or raise it after a 2-day delay, up to 1%. Change the fee recipient after a 2-day delay, with the new recipient's acceptance. | Move user funds. Apply a new fee to a transaction built under the old one. Point an existing adapter id at different code. Renounce ownership. |
-| Execution adapters | Deny a Uniswap V4 hook (adapter 4). | Change factories, fees or callback settings. Call an adapter directly: only the executor can. |
-| AchSponsoredExecutorV3 | Curate input tokens, targets, spenders and relayers. Pause. Recover tokens or native USDC left in the contract. | Change a signed swap, or pull more than the signed amount. |
+`AchRouteExecutorV3` (Arc), `AchSponsoredExecutorV5` (Arc), and `AchRouteExecutorBase` (Base) use two-step ownership (`Ownable2Step`) held by the **AchSwap treasury Safe multisig** (`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`), paired with a restricted **Operator EOA** (`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`). `AchRouteExecutorV3` and `AchRouteExecutorBase` have permanently sealed one-shot bootstraps (`initialized = true`); `AchSponsoredExecutorV5` wired all allowlists atomically in its constructor with zero bootstrap window.
 
-The executors hold nothing between transactions, so the gasless executor's recovery functions only reach tokens sent to it by mistake.
+| Contract | Safe (`Owner`) can | Operator (EOA) can | Neither can |
+| --- | --- | --- | --- |
+| `AchRouteExecutorV3` & `AchRouteExecutorBase` | Unpause after a pause. Activate a scheduled adapter after the 48-hour timelock. Disable an adapter. Lower the fee immediately, or raise it after a 48-hour delay (max 1%). Change the fee recipient after a 48-hour delay with acceptance. Rotate `operator`. | Schedule a new adapter (48-hour timelock). Cancel a pending adapter. Pause immediately. | Move user funds. Apply a new fee to a transaction built under an older `feeConfigVersion`. Point an existing adapter ID at different code. Renounce ownership. |
+| Execution adapters | Clear a denied Uniswap V4 hook (adapter 4). | Deny a Uniswap V4 hook (adapter 4, deny-only). | Change factories, fees or callback settings. Call an adapter directly (only the executor can). |
+| `AchSponsoredExecutorV5` (Arc only) | Curate input tokens, targets, spenders and relayers. Unpause. Rescue tokens or native USDC left in the contract (sent to `owner()`). Rotate `operator`. | Emergency `pause()` and containment `remove*` (cannot add entries or unpause). | Change a signed swap, pull more than the signed amount, or leave a standing Permit2 allowance. |
 
-Contract ownership currently sits with AchSwap's deployer address, not a multisig. The fee recipient is the AchSwap treasury Safe.
+The executors hold nothing between transactions, so the gasless executor's rescue functions only reach tokens sent to it by mistake. Earlier Arc contracts (`AchRouteExecutorV2` and AchSwap V2/V3) remain documented under [contract addresses](/technical/contract-addresses).
 
 ## Simulation and its limits
 

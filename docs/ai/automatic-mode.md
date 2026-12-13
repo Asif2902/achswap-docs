@@ -7,6 +7,8 @@ description: "Automatic mode lets your AI assistant swap, add liquidity and brid
 
 In Automatic mode your AI assistant trades for you without asking each time: you ask, it does it and tells you the result. It trades from your **agent wallet**, a separate smart account that your own wallet owns, and only within the limits you sign for that AI app. AchSwap never holds a key to it: you can withdraw, stop an AI app or revoke everything at any time.
 
+> **Chain availability:** Automatic mode and Agent Wallets are live on **Arc Mainnet (`5042`)**. **Base Mainnet (`8453`) Agent Wallet support is next upcoming** (ahead of Base Developer Portal expansion, which is on hold pending full Base pool access).
+
 ## The agent wallet
 
 - **Yours.** It is a smart account (MetaMask's Delegation Framework) whose owner is your wallet. Its address is derived from your wallet's, so it is always the same one.

@@ -21,7 +21,7 @@ The **Overview** tab displays telemetry across your account over a selectable **
 - **Success rate & Failed requests:** Overall success percentage alongside error, no-route, and rate-limited counts.
 - **Quotes & latency:** Total quotes served with `p50` and `p95` response latency in milliseconds.
 - **Volume (Traded vs Quoted):** Both figures are always displayed side by side:
-  - **Traded:** Swaps generated with your API key that actually settled on chain via `AchRouteExecutorV2`, matched automatically by the route hash emitted on chain.
+  - **Traded:** Swaps generated with your API key that actually settled on chain via `AchRouteExecutorV3` (and prior `AchRouteExecutorV2` history), matched automatically by the route hash emitted on chain.
   - **Quoted:** Total USD value your key asked AchSwap to price. A quote is not a settled trade — it only counts toward **Traded** once a user signs and mines the transaction.
 - **Partner earnings:** Confirmed on-chain partner fees paid to your `feeRecipient` address (up to `1%` / `100 bps`), alongside estimated fees from recent quotes.
 
@@ -49,6 +49,10 @@ The **Playground** tab lets you test `POST /v1/quote`, `POST /v1/swap`, `GET /v1
 
 1. Pick an endpoint and enter your parameters (token pair, amount, optional `slippageBps`, `feeBps`, and `feeRecipient`).
 2. Run the request and inspect the live **Response**, ready-to-copy **Code** snippets, and **Headers** (`X-RateLimit-*`, `X-Request-Id`).
+
+## Base Mainnet & multi-chain status (On hold)
+
+The Developer Portal currently serves **Arc Mainnet (`5042`)** only. Extending the Developer Portal and `/api/v1` to **Base Mainnet (`8453`)** is a long-running process and is **on hold** until AchSwap completes onboarding and gains full access across all Base liquidity pools (including private and permissioned pools).
 
 ## Plans and support
 

@@ -15,8 +15,12 @@ The AchSwap Developer API gives your application AchSwap's best route on Arc Mai
 | Endpoints | [`POST /quote`](/developers/api-reference#post-quote), [`POST /swap`](/developers/api-reference#post-swap), [`GET /tokens`](/developers/api-reference#get-tokens), and [`GET /volume`](/developers/api-reference#get-volume) |
 | Format | JSON in, JSON out |
 | Network | Arc Mainnet, chain ID `5042` |
-| Executes on | AchRouteExecutorV2 `0xF69036De0e32566CfF7C79c29229D441cdE3e48E` (since 20 October 2026) |
+| Executes on | `AchRouteExecutorV3` `0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb` (since 9 December 2026) |
 | Trades | Exact input. The API doesn't offer exact-output or gasless swaps. |
+
+## Base Mainnet & Developer Portal expansion (On hold)
+
+The Developer API (`/api/v1`) and [Developer Portal](https://developer.achswap.app) are live on **Arc Mainnet (`5042`)** only. Expanding the Developer Portal and partner API to **Base Mainnet (`8453`)** is a long-running process and is currently **on hold** until AchSwap completes onboarding and obtains full access across all Base liquidity pools (including permissioned and private liquidity sources). In the meantime, **Agent Wallet (Automatic mode) on Base** is our next upcoming expansion milestone, while Arc Mainnet `/api/v1` remains fully supported.
 
 ## How a swap works
 
