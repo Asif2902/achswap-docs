@@ -12,11 +12,15 @@ The AchSwap Developer API gives your application AchSwap's best route on Arc Mai
 | | |
 | --- | --- |
 | Base URL | `https://trade.achswap.app/api/v1` |
-| Endpoints | [`POST /quote`](/developers/api-reference#post-quote) and [`POST /swap`](/developers/api-reference#post-swap) |
+| Endpoints | [`POST /quote`](/developers/api-reference#post-quote), [`POST /swap`](/developers/api-reference#post-swap), [`GET /tokens`](/developers/api-reference#get-tokens), and [`GET /volume`](/developers/api-reference#get-volume) |
 | Format | JSON in, JSON out |
 | Network | Arc Mainnet, chain ID `5042` |
-| Executes on | AchRouteExecutorV2 `0xF69036De0e32566CfF7C79c29229D441cdE3e48E` (since 20 October 2026) |
+| Executes on | `AchRouteExecutorV3` `0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb` (since 9 December 2026) |
 | Trades | Exact input. The API doesn't offer exact-output or gasless swaps. |
+
+## Base Mainnet & Developer Portal expansion (On hold)
+
+The Developer API (`/api/v1`) and [Developer Portal](https://developer.achswap.app) are live on **Arc Mainnet (`5042`)** only. Expanding the Developer Portal and partner API to **Base Mainnet (`8453`)** is a long-running process and is currently **on hold** until AchSwap completes onboarding and obtains full access across all Base liquidity pools (including permissioned and private liquidity sources). In the meantime, **Agent Wallet (Automatic mode) on Base** is our next upcoming expansion milestone, while Arc Mainnet `/api/v1` remains fully supported.
 
 ## How a swap works
 
@@ -47,20 +51,20 @@ flowchart TD
 
 ## Get an API key
 
-Email **[support@achswap.app](mailto:support@achswap.app)** with:
+Sign in to the **[AchSwap Developer Portal](https://developer.achswap.app)** (Google or GitHub) to create a free API key immediately (`60 calls/min`, 1 active key per account, with live usage telemetry, partner fee tracking, and an interactive API playground).
+
+Need higher rate limits? Email **[support@achswap.app](mailto:support@achswap.app)** with:
 
 - your project's name and website;
-- what you'll use the API for, and roughly how many requests a day;
-- a contact for technical and security notices.
-
-You receive one key, issued for your project with its own rate limit.
+- what you'll use the API for, and roughly how many requests per minute you need;
+- your portal account email and a contact for technical and security notices.
 
 ### Keeping your key safe
 
 - **Server only.** Call the API from your backend and keep the key in an environment variable or a secrets manager. Never put it in browser or mobile app code, a public repository, or a URL. Responses carry no CORS headers, so a browser on another site can't read them anyway.
 - **Your users' keys are not involved.** The API never needs a private key. Transactions are signed by your user's wallet, or by your own signer if you run a server-side wallet; keep that key out of client code too.
-- **Rotation.** AchSwap stores only a hash of your key, so a lost key can't be recovered. To rotate a key, or if you think it leaked, email support: you get a new key and the old one is revoked. Plan for a short switch-over, since there is no self-service rotation.
-- **One key per project.** Usage and limits are tracked per key.
+- **Rotation.** AchSwap stores only a hash of your key, so a lost key can't be recovered. You can revoke your key and create a new one at any time in the [AchSwap Developer Portal](https://developer.achswap.app).
+- **One active key per account.** Usage and rate limits are tracked per account across rotations. See the [Developer Dashboard](/developers/developer-dashboard) guide for details on keys, Quoted vs Routed volume charts, and the interactive Playground.
 
 ## Authentication
 
@@ -124,13 +128,15 @@ curl -s https://trade.achswap.app/api/v1/quote \
 
 ## Next
 
+- [Developer Dashboard](/developers/developer-dashboard): manage API keys, inspect Quoted vs Routed volume charts, and test endpoints in the Playground.
 - [API reference](/developers/api-reference): every field, token addresses and decimals, and how fees are calculated.
 - [Code examples](/developers/examples): a complete swap in TypeScript and Python.
 - [Errors and limits](/developers/errors-and-limits): what each error means, when to retry, and rate limits.
+- [System status](/help/status): live API, routing and on-chain `AchRouteExecutorV2` status at [status.achswap.app](https://status.achswap.app) (`GET /api/status`).
 - [Changelog](/developers/changelog): API changes and the versioning policy.
 - [Contract addresses](/technical/contract-addresses#swap-execution) and [network setup](/getting-started/network-setup): chain ID, RPC and the executor.
 - [Gasless swaps](/technical/gasless) are not part of this API; they are an app feature with their own signing flow.
 
 ## Support
 
-Questions, a new key, higher limits or a security report: **[support@achswap.app](mailto:support@achswap.app)**. Include the `requestId` from the response when you ask about a specific request.
+Questions, higher rate limits or a security report: **[support@achswap.app](mailto:support@achswap.app)**. Include the `requestId` from the response when you ask about a specific request.

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 
 :root {
   --achswap-blue: #003579;
@@ -14,8 +14,9 @@
   --ifm-color-primary-light: #1a4d8f;
   --ifm-color-primary-lighter: #3366a8;
   --ifm-color-primary-lightest: #8fb3d9;
-  --ifm-code-font-size: 92%;
+  --ifm-code-font-size: 90%;
   --ifm-font-family-base: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ifm-font-family-monospace: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --ifm-heading-font-weight: 700;
   --ifm-navbar-height: 4.25rem;
   --ifm-global-radius: 10px;
@@ -546,10 +547,12 @@ a {
 }
 
 .markdown pre {
-  background: var(--site-surface-raised) !important;
-  border: 1px solid var(--site-border);
-  border-radius: 10px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 0.855rem;
+  line-height: 1.65;
+  margin: 0;
 }
 
 .markdown pre code {
@@ -559,51 +562,233 @@ a {
   padding: 0;
 }
 
+/* Framed AchSwap code blocks (light & dark) */
+.theme-code-block {
+  border: 1px solid var(--site-border);
+  border-radius: 14px !important;
+  box-shadow: 0 8px 24px rgba(0, 20, 50, 0.06);
+  margin: 1.25rem 0 1.5rem !important;
+  overflow: hidden;
+}
+
+[data-theme='dark'] .theme-code-block {
+  border-color: #1e2d47;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+
+.theme-code-block [class*='codeBlockTitle'] {
+  background: #eaf1fb !important;
+  border-bottom: 1px solid var(--site-border) !important;
+  color: #1e3a5f !important;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+  padding: 0.6rem 1rem !important;
+}
+
+[data-theme='dark'] .theme-code-block [class*='codeBlockTitle'] {
+  background: #121c2e !important;
+  border-bottom-color: #1e2d47 !important;
+  color: #a9c3e8 !important;
+}
+
+.theme-code-block [class*='codeBlockLines'] {
+  padding: 1.05rem 1.2rem !important;
+}
+
+.theme-code-block [class*='buttonGroup'] {
+  gap: 0.35rem;
+  right: 0.65rem;
+  top: 0.55rem;
+}
+
+.theme-code-block [class*='buttonGroup'] button {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid var(--site-border) !important;
+  border-radius: 8px !important;
+  color: #334155 !important;
+  opacity: 0.85;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+[data-theme='dark'] .theme-code-block [class*='buttonGroup'] button {
+  background: rgba(18, 28, 46, 0.92) !important;
+  border-color: #273a5c !important;
+  color: #9fb5d6 !important;
+}
+
+.theme-code-block [class*='buttonGroup'] button:hover {
+  border-color: var(--ifm-color-primary) !important;
+  color: var(--ifm-color-primary) !important;
+  opacity: 1;
+}
+
+.theme-code-block pre::-webkit-scrollbar {
+  height: 7px;
+  width: 7px;
+}
+
+.theme-code-block pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.theme-code-block pre::-webkit-scrollbar-thumb {
+  background: rgba(107, 163, 232, 0.25);
+  border-radius: 999px;
+}
+
+.theme-code-block pre::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 163, 232, 0.45);
+}
+
 .admonition {
   border-radius: 10px;
 }
 
-table {
-  border: 1px solid var(--site-border);
-  border-radius: 10px;
-  display: table;
-  overflow: hidden;
-  width: 100%;
-}
-
-/* Every markdown table sits in this box (src/theme/MDXComponents.js): one wider than the content
-   column scrolls inside it instead of running under the table of contents. */
+/* Framed AchSwap tables (Stripe/Linear style — matches code blocks & Mermaid cards in light & dark) */
 .table-scroll {
-  margin-bottom: var(--ifm-spacing-vertical);
+  background: #ffffff;
+  border: 1px solid var(--site-border);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 20, 50, 0.055);
+  margin: 1.25rem 0 1.65rem;
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-theme='dark'] .table-scroll {
+  background: #101724;
+  border-color: #1e2d47;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+}
+
+.table-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+  background: rgba(107, 163, 232, 0.25);
+  border-radius: 999px;
+}
+
+.table-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 163, 232, 0.45);
+}
+
+table {
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-border-width: 0px;
+  background: transparent;
+  border: 0;
+  border-collapse: separate;
+  border-radius: 0;
+  border-spacing: 0;
+  display: table;
+  margin-bottom: var(--ifm-spacing-vertical);
+  width: 100%;
 }
 
 .table-scroll > table {
   margin-bottom: 0;
 }
 
-th {
-  background: var(--site-soft);
-  color: var(--site-text);
+.markdown table thead tr {
+  background: #f1f6fc;
+  border: 0;
+}
+
+[data-theme='dark'] .markdown table thead tr {
+  background: #142034;
+}
+
+.markdown table th {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #d8e2ef;
+  color: #3b5578;
+  font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 0.85rem 1.15rem;
+  text-align: left;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
 }
 
-td,
-th {
-  border-color: var(--site-border);
-  padding: 0.75rem 0.9rem;
+[data-theme='dark'] .markdown table th {
+  border-bottom-color: #223452;
+  color: #8eb2de;
 }
 
-tr:nth-child(even) td {
-  background: rgba(139, 148, 158, 0.06);
+.markdown table tbody tr {
+  background: transparent;
+  border: 0;
+  transition: background-color 140ms ease;
+}
+
+.markdown table tbody tr:nth-child(2n),
+.markdown table tbody tr:nth-child(2n) td {
+  background: transparent;
+}
+
+.markdown table tbody tr:hover td {
+  background: rgba(0, 53, 121, 0.032);
+}
+
+[data-theme='dark'] .markdown table tbody tr:hover td {
+  background: rgba(107, 163, 232, 0.065);
+}
+
+.markdown table td {
+  border: 0;
+  border-bottom: 1px solid #e6edf5;
+  color: #2c3a4b;
+  font-size: 0.935rem;
+  line-height: 1.62;
+  padding: 0.95rem 1.15rem;
+  vertical-align: top;
+}
+
+[data-theme='dark'] .markdown table td {
+  border-bottom-color: rgba(107, 163, 232, 0.12);
+  color: #cbd7e8;
+}
+
+.markdown table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Emphasize the leading key/label column so rows scan effortlessly */
+.markdown table tbody td:first-child {
+  color: var(--site-text);
+  font-weight: 600;
+}
+
+[data-theme='dark'] .markdown table tbody td:first-child {
+  color: #f0f6ff;
+}
+
+/* Keep 2-column tables balanced so short labels don't wrap into narrow towers */
+.markdown table:has(thead th:nth-child(2):last-child) td:first-child,
+.markdown table:has(thead th:nth-child(2):last-child) th:first-child {
+  min-width: 12.5rem;
+  width: 30%;
 }
 
 /* Addresses and hashes are one unbreakable word each. Addresses (middle columns) stay on one line;
    a full transaction hash (always in the last column: deployment, notes, value) wraps when the
    table would otherwise run past the content column and under the table of contents. */
 .markdown td code {
-  font-size: 0.88em;
+  font-size: 0.84em;
+  padding: 0.14rem 0.42rem;
 }
 
 .markdown td:last-child code {
@@ -679,15 +864,21 @@ tr:nth-child(even) td {
     font-size: 0.97rem;
   }
 
-  .markdown table {
-    display: block;
-    overflow-x: auto;
+  .table-scroll {
+    border-radius: 12px;
   }
 
   /* Wrap prose in cells, but keep each cell wide enough to read; addresses and code stay whole. */
   .markdown table th,
   .markdown table td {
     min-width: 7.5rem;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .markdown table:has(thead th:nth-child(2):last-child) td:first-child,
+  .markdown table:has(thead th:nth-child(2):last-child) th:first-child {
+    min-width: 9.5rem;
+    width: auto;
   }
 
   .markdown table td code {
@@ -695,19 +886,239 @@ tr:nth-child(even) td {
   }
 }
 
-/* Mermaid diagrams: keep the labels' line height to what the diagram measured them at, not the prose's. */
+/* Mermaid diagrams: AchSwap-branded framed cards and crisp SVG styling in light & dark mode. */
+:root {
+  --mm-canvas-bg: #ffffff;
+  --mm-grid-dot: rgba(0, 53, 121, 0.075);
+  --mm-node-bg: #f4f8fe;
+  --mm-node-border: #adc6e5;
+  --mm-node-text: #0d1117;
+  --mm-decision-bg: #e7f0fc;
+  --mm-decision-border: #003579;
+  --mm-cluster-bg: rgba(0, 53, 121, 0.032);
+  --mm-cluster-border: rgba(0, 53, 121, 0.22);
+  --mm-cluster-title: #003579;
+  --mm-edge: #4e73a3;
+  --mm-edge-label-bg: #ffffff;
+  --mm-edge-label-text: #274060;
+  --mm-actor-bg: #edf4fd;
+  --mm-actor-border: #003579;
+  --mm-actor-line: rgba(0, 53, 121, 0.28);
+  --mm-note-bg: #f8fafd;
+  --mm-note-border: #b7c4d4;
+  --mm-loop-bg: rgba(0, 53, 121, 0.03);
+  --mm-loop-border: rgba(0, 53, 121, 0.24);
+  --mm-loop-label-bg: #003579;
+  --mm-loop-label-text: #ffffff;
+}
+
+[data-theme='dark'] {
+  --mm-canvas-bg: #111824;
+  --mm-grid-dot: rgba(107, 163, 232, 0.08);
+  --mm-node-bg: #162236;
+  --mm-node-border: #2e4b7a;
+  --mm-node-text: #eef4fc;
+  --mm-decision-bg: #1a2c4b;
+  --mm-decision-border: #5a96e3;
+  --mm-cluster-bg: rgba(107, 163, 232, 0.055);
+  --mm-cluster-border: rgba(107, 163, 232, 0.28);
+  --mm-cluster-title: #8bb8ee;
+  --mm-edge: #6b96cc;
+  --mm-edge-label-bg: #111824;
+  --mm-edge-label-text: #c8dcf5;
+  --mm-actor-bg: #182741;
+  --mm-actor-border: #4d8fdc;
+  --mm-actor-line: rgba(107, 163, 232, 0.3);
+  --mm-note-bg: #172133;
+  --mm-note-border: #2c3f63;
+  --mm-loop-bg: rgba(107, 163, 232, 0.045);
+  --mm-loop-border: rgba(107, 163, 232, 0.28);
+  --mm-loop-label-bg: #23477d;
+  --mm-loop-label-text: #eef4fc;
+}
+
 .docusaurus-mermaid-container foreignObject p,
 .docusaurus-mermaid-container .nodeLabel {
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
-/* Diagrams: a diagram scrolls sideways on a narrow screen instead of shrinking its labels
-   below reading size. Sequence diagrams keep a minimum width; flowcharts are drawn top-down. */
 .docusaurus-mermaid-container {
-  margin: 1.25rem 0 1.5rem;
+  background-color: var(--mm-canvas-bg);
+  background-image: radial-gradient(var(--mm-grid-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 1px solid var(--site-border);
+  border-radius: 14px;
+  display: flex;
+  justify-content: center;
+  margin: 1.4rem 0 1.65rem;
   overflow-x: auto;
+  padding: 1.4rem 1.25rem;
   -webkit-overflow-scrolling: touch;
+}
+
+.docusaurus-mermaid-container svg {
+  display: block;
+  font-family: var(--ifm-font-family-base) !important;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Flowchart nodes */
+.docusaurus-mermaid-container svg .node rect,
+.docusaurus-mermaid-container svg .node circle,
+.docusaurus-mermaid-container svg .node ellipse,
+.docusaurus-mermaid-container svg .node path {
+  fill: var(--mm-node-bg) !important;
+  stroke: var(--mm-node-border) !important;
+  stroke-width: 1.5px !important;
+}
+
+/* Decision diamonds */
+.docusaurus-mermaid-container svg .node polygon {
+  fill: var(--mm-decision-bg) !important;
+  stroke: var(--mm-decision-border) !important;
+  stroke-width: 1.6px !important;
+}
+
+.docusaurus-mermaid-container svg .node text,
+.docusaurus-mermaid-container svg .node tspan,
+.docusaurus-mermaid-container svg .nodeLabel {
+  fill: var(--mm-node-text) !important;
+  color: var(--mm-node-text) !important;
+  font-weight: 500 !important;
+}
+
+/* Subgraphs / clusters */
+.docusaurus-mermaid-container svg .cluster rect {
+  fill: var(--mm-cluster-bg) !important;
+  stroke: var(--mm-cluster-border) !important;
+  stroke-width: 1.25px !important;
+  stroke-dasharray: 5 4;
+}
+
+.docusaurus-mermaid-container svg .cluster text,
+.docusaurus-mermaid-container svg .cluster tspan,
+.docusaurus-mermaid-container svg .cluster-label {
+  fill: var(--mm-cluster-title) !important;
+  color: var(--mm-cluster-title) !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  letter-spacing: 0.01em;
+}
+
+/* Flowchart edges & arrowheads */
+.docusaurus-mermaid-container svg .edgePath path,
+.docusaurus-mermaid-container svg .flowchart-link {
+  stroke: var(--mm-edge) !important;
+  stroke-width: 1.75px !important;
+}
+
+.docusaurus-mermaid-container svg marker path,
+.docusaurus-mermaid-container svg .arrowheadPath {
+  fill: var(--mm-edge) !important;
+  stroke: var(--mm-edge) !important;
+}
+
+.docusaurus-mermaid-container svg .edgeLabel rect,
+.docusaurus-mermaid-container svg .labelBkg {
+  fill: var(--mm-edge-label-bg) !important;
+  background-color: var(--mm-edge-label-bg) !important;
+  opacity: 0.96 !important;
+  rx: 5px;
+  ry: 5px;
+}
+
+.docusaurus-mermaid-container svg .edgeLabel text,
+.docusaurus-mermaid-container svg .edgeLabel tspan,
+.docusaurus-mermaid-container svg .edgeLabel span {
+  fill: var(--mm-edge-label-text) !important;
+  color: var(--mm-edge-label-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Sequence diagrams */
+.docusaurus-mermaid-container svg rect.actor {
+  fill: var(--mm-actor-bg) !important;
+  stroke: var(--mm-actor-border) !important;
+  stroke-width: 1.5px !important;
+}
+
+.docusaurus-mermaid-container svg text.actor,
+.docusaurus-mermaid-container svg text.actor > tspan {
+  fill: var(--mm-node-text) !important;
+  font-weight: 600 !important;
+}
+
+.docusaurus-mermaid-container svg line.actor-line {
+  stroke: var(--mm-actor-line) !important;
+  stroke-width: 1.25px !important;
+  stroke-dasharray: 4 4;
+}
+
+.docusaurus-mermaid-container svg .messageLine0,
+.docusaurus-mermaid-container svg .messageLine1 {
+  stroke: var(--mm-edge) !important;
+  stroke-width: 1.65px !important;
+}
+
+.docusaurus-mermaid-container svg #arrowhead path,
+.docusaurus-mermaid-container svg #filled-head path,
+.docusaurus-mermaid-container svg #sequencenumber {
+  fill: var(--mm-edge) !important;
+  stroke: var(--mm-edge) !important;
+}
+
+.docusaurus-mermaid-container svg .messageText {
+  fill: var(--mm-node-text) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+.docusaurus-mermaid-container svg .note {
+  fill: var(--mm-note-bg) !important;
+  stroke: var(--mm-note-border) !important;
+  stroke-width: 1.25px !important;
+  rx: 8px;
+  ry: 8px;
+}
+
+.docusaurus-mermaid-container svg .noteText,
+.docusaurus-mermaid-container svg .noteText > tspan {
+  fill: var(--mm-node-text) !important;
+  font-size: 12.5px !important;
+}
+
+.docusaurus-mermaid-container svg .loopLine {
+  stroke: var(--mm-loop-border) !important;
+  stroke-width: 1.25px !important;
+}
+
+.docusaurus-mermaid-container svg .labelBox {
+  fill: var(--mm-loop-label-bg) !important;
+  stroke: var(--mm-loop-label-bg) !important;
+}
+
+.docusaurus-mermaid-container svg .labelText,
+.docusaurus-mermaid-container svg .labelText > tspan {
+  fill: var(--mm-loop-label-text) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+}
+
+.docusaurus-mermaid-container svg .loopText,
+.docusaurus-mermaid-container svg .loopText > tspan {
+  fill: var(--mm-cluster-title) !important;
+  font-weight: 600 !important;
+  font-size: 12.5px !important;
+}
+
+@media (max-width: 640px) {
+  .docusaurus-mermaid-container {
+    justify-content: flex-start;
+    padding: 1rem 0.85rem;
+  }
 }
 
 
@@ -769,8 +1180,6 @@ tr:nth-child(even) td {
 }
 
 .diagram svg .d-liquidity {
-  fill: var(--ifm-color-primary);
-  fill-opacity: 0.28;
   stroke: var(--ifm-color-primary);
   stroke-width: 1.5;
 }
@@ -785,8 +1194,16 @@ tr:nth-child(even) td {
   stroke-width: 2;
 }
 
+.diagram svg .d-price-dot {
+  fill: #d9453b;
+}
+
 [data-theme='dark'] .diagram svg .d-price {
   stroke: #ef5a4f;
+}
+
+[data-theme='dark'] .diagram svg .d-price-dot {
+  fill: #ef5a4f;
 }
 
 .diagram svg .d-strong {

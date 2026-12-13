@@ -21,6 +21,7 @@ const sidebars = {
         'achswap/swap',
         'achswap/smart-routing',
         'achswap/gasless',
+        'achswap/batch-transactions',
         'achswap/bridge',
         'achswap/explore',
         'achswap/analytics',
@@ -64,6 +65,7 @@ const sidebars = {
       collapsed: false,
       items: [
         'help/troubleshooting',
+        'help/status',
         'technical/faq',
         'technical/glossary',
       ],
@@ -74,6 +76,7 @@ const sidebars = {
       collapsed: true,
       items: [
         'developers/developer-api',
+        'developers/developer-dashboard',
         'developers/api-reference',
         'developers/examples',
         'developers/errors-and-limits',

@@ -33,7 +33,7 @@ Native USDC and `0x3600…` are **one balance at two scales**. 1 USDC is `100000
 
 | Fee | Rate | Paid in | To |
 | --- | --- | --- | --- |
-| AchSwap fee | 0.25% today, reported in every response | the output token | AchSwap |
+| AchSwap fee | 0% (0 bps) today, read live from `AchRouteExecutorV2` and reported in every response | the output token (when non-zero) | AchSwap |
 | Your fee | `feeBps`, 0 to 100 (up to 1%) | the output token, in the same transaction | your `feeRecipient` |
 
 Both fees are taken from the route's actual output:
@@ -66,7 +66,7 @@ Prices a trade. Nothing is built or simulated for a particular sender.
 
 ### Response
 
-1000 USDC to EURC with a 30 bps fee and 1% slippage:
+1000 USDC to EURC with a 30 bps partner fee, 0 bps protocol fee, and 1% slippage:
 
 ```json
 {
@@ -74,14 +74,14 @@ Prices a trade. Nothing is built or simulated for a particular sender.
   "tokenIn": "0x3600000000000000000000000000000000000000",
   "tokenOut": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
   "amountIn": "1000000000",
-  "amountOut": "884689432",
-  "minAmountOut": "875842537",
+  "amountOut": "886913387",
+  "minAmountOut": "878044253",
   "slippageBps": 100,
   "grossAmountOut": "889582133",
   "fees": {
     "token": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
-    "protocolBps": 25,
-    "protocolAmount": "2223955",
+    "protocolBps": 0,
+    "protocolAmount": "0",
     "partnerBps": 30,
     "partnerAmount": "2668746",
     "partnerRecipient": "0x7Da3…4100"
@@ -118,7 +118,7 @@ Prices a trade. Nothing is built or simulated for a particular sender.
 | `route` | array | One entry per split: `shareBps` (integer, that split's share of the input, all adding up to 10000) and `hops` (array of `{ dex, pool, tokenIn, tokenOut }`, in order). `pool` is the pool address, a Uniswap V4 pool's 32-byte pool ID, or `null` if unknown. |
 | `requestId` | string | Quote it to support. Also in the `X-Request-Id` header. |
 
-To show amounts to a person, divide by 10 to the power of the token's decimals: `"884689432"` EURC (6 decimals) is 884.689432 EURC. Never do this conversion with floating-point numbers for amounts you send back to the API or to a contract; keep them as integers (`BigInt`).
+To show amounts to a person, divide by 10 to the power of the token's decimals: `"886913387"` EURC (6 decimals) is 886.913387 EURC. Never do this conversion with floating-point numbers for amounts you send back to the API or to a contract; keep them as integers (`BigInt`).
 
 Quotes are indicative: prices move. `/swap` prices the trade again.
 
@@ -182,6 +182,88 @@ The API simulates the transaction from the sender before returning it, filling i
 - A transaction that would revert isn't returned. You get `409 SIMULATION_FAILED` with a `reason` instead. See [errors](/developers/errors-and-limits).
 
 Call `/swap` right before your user signs, not when you first show a price. A transaction built minutes earlier is more likely to revert on price movement.
+
+## GET /tokens
+
+Lists curated and routable tokens on Arc Mainnet (`chainId: 5042`) with addresses, symbols, names, and decimals.
+
+```bash
+curl -s https://trade.achswap.app/api/v1/tokens \
+  -H "x-api-key: $ACHSWAP_KEY"
+```
+
+### Response
+
+```json
+{
+  "requestId": "req_9f3c...",
+  "chainId": 5042,
+  "tokens": [
+    {
+      "address": "0x3600000000000000000000000000000000000000",
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "decimals": 6,
+      "verified": true,
+      "priceUsd": 1
+    },
+    {
+      "address": "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
+      "symbol": "EURC",
+      "name": "EURC",
+      "decimals": 6,
+      "verified": true,
+      "priceUsd": 1.14
+    }
+  ]
+}
+```
+
+## GET /volume
+
+Returns request counts, latency percentiles, quoted vs settled on-chain volume, partner fee earnings, and top protocol/token/endpoint breakdowns attributed to your API key over a rolling 90-day retention window.
+
+### Query parameters
+
+| Parameter | Required | Default | Description |
+| --- | --- | --- | --- |
+| `range` | no | `7d` | Time window: `1d`, `3d`, `7d`, `30d`, or `90d`. |
+
+```bash
+curl -s "https://trade.achswap.app/api/v1/volume?range=30d" \
+  -H "x-api-key: $ACHSWAP_KEY"
+```
+
+### Response
+
+```json
+{
+  "requestId": "req_4a8b...",
+  "range": "30D",
+  "days": 30,
+  "retentionDays": 90,
+  "summary": {
+    "requests": 1420,
+    "succeeded": 1412,
+    "failed": 8,
+    "quotes": 1180,
+    "swaps": 210,
+    "successRatePct": 99.44,
+    "p50Ms": 145,
+    "p95Ms": 420,
+    "quotedVolumeUsd": 185400.5,
+    "realizedVolumeUsd": 42150.25,
+    "realizedSwaps": 184,
+    "partnerEarningsUsd": 105.38
+  },
+  "topProtocols": [{ "name": "Aero CL", "count": 640, "volumeUsd": 92400.0, "share": 0.48 }],
+  "topTokens": [{ "symbol": "USDC", "count": 1100, "volumeUsd": 140200.0, "share": 0.52 }],
+  "byEndpoint": [{ "endpoint": "/api/v1/quote", "count": 1180, "share": 0.83 }]
+}
+```
+
+- `quotedVolumeUsd` is the USD value your key asked AchSwap to price.
+- `realizedVolumeUsd` and `partnerEarningsUsd` count only swaps generated by your key that actually settled on chain via `AchRouteExecutorV2`.
 
 ## Contracts
 

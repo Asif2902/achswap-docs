@@ -52,7 +52,7 @@ Two things are worth knowing about this flow:
 - **Nothing is sent until you confirm in your wallet.** Quotes and transaction building happen off chain. The approval and the swap are the only transactions, and you sign both.
 - **The route's contract depends on the provider.** An AchSwap route executes on AchSwap's route executor; a KyberSwap or LI.FI route on that provider's contract. Each needs its own approval. See [architecture](/technical/architecture).
 
-With [gasless mode](/achswap/gasless) on, you sign a message instead of sending the swap, and a relayer submits it.
+With [gasless mode](/achswap/gasless) on, you sign a message instead of sending the swap, and a relayer submits it. On EIP-5792-capable wallets, approvals and swaps are bundled into a single confirmation automatically — see [batch transactions](/achswap/batch-transactions).
 
 ## Paying with USDC
 

@@ -10,7 +10,7 @@ Changes to the [Developer API](/developers/developer-api) and to these developer
 
 ## Versioning
 
-The API version is part of the path: every endpoint is under `/api/v1`. Version 1 is the only version.
+The version is part of the API path (`/api/v1`).
 
 AchSwap has not published a formal deprecation schedule. What you can rely on today:
 
@@ -22,6 +22,31 @@ AchSwap has not published a formal deprecation schedule. What you can rely on to
 If you depend on the API in production, email [support@achswap.app](mailto:support@achswap.app) so you can be told about changes directly.
 
 ## API
+
+### 2026-12-14 (`feat/base`): Truly gasless V5 (`AchSponsoredExecutorV5`), all security audit fixes completed, and Base roadmap
+
+- **Truly gasless swaps on Arc (`AchSponsoredExecutorV5`):** Deployed **`AchSponsoredExecutorV5`** (`0xc71698D0992749315BE73D23F23F1876A3997643`, atomic 1-tx deploy [`0x7120…be5d`](https://arc.etherscan.io/tx/0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d), block `36202636`), superseding `AchSponsoredExecutorV4` (`0xEA51…58d8A`, retained in the volume ledger for history). Adds `executeWithPermit(order, signature, permitSignature)` for **zero on-chain approval transactions, $0.00 gas required in the user's wallet, and zero standing allowance left after swap** across `USDC (0x3600)`, `EURC`, and `cirBTC` (EOAs and Circle User-Controlled Wallets). All allowlists and relayers were wired atomically in the constructor with Arc Safe (`0x0dbd…BCf0`) as `onlyOwner` from block 0 and containment-only Operator EOA (`0x5820…DC11`).
+- **All security audit fixes completed:** Completed and verified all pre-mainnet multi-pass security remediations (Batches 1–14 across Arc & Base routing, pricing, indexing, RPC, MCP/Agent Wallet revoke-loop fix, volume/XP) plus full Gasless V5 contract, relayer, and calldata hardening (anti-wash-swap Kyber `srcReceivers`/`flags`/`permit` checks, LI.FI third-party fee caps & verified `FeeForwarder`, 32 KB calldata / 64 KB `/api/relay` body limits, per-relayer nonce serialization, `feeOverrides` during `estimateGas`, `0x3600.safeTransfer` neutralizing EIP-7702 `receive()` gas bombs, pinned EIP-2612 off-chain permit verification, and live Arc Mainnet `eth_call` proof across all three sponsored tokens).
+- **Base Mainnet (`8453`) unified 23-adapter swap-only deployment:** Upgraded to standalone **`AchRouteExecutorBase`** (`0x57F8C5C1950E70162778EE9643A9455D830407e1`, blocks `69149018–69149315`, superseding the earlier 19-adapter `0x055F…a5e9` and 6-adapter `0xA518…6102`) with **23 active adapters** (IDs `2, 3, 4, 6, 8–26`) covering **88 verified Base DEX sources** (including iZiSwap, EulerSwap V2, Liquidity Book, and `MantaAMMV2`/`Syntropia` Prop-AMMs) at 0 bps protocol fee.
+- **Base Mainnet roadmap update:** **Agent Wallet (Automatic mode) on Base** is **next upcoming**. Expanding the **Developer Portal / Developer API (`/api/v1`)** to Base is a long-running process and is currently **on hold** until AchSwap completes onboarding and obtains full access across all Base liquidity pools.
+
+### 2026-12-10 (`feat/base` draft): Arc Mainnet V3 & Base Mainnet (`8453`) swap deployments
+
+- **Arc Mainnet (`5042`) V3 upgrade:** Deployed and sealed **`AchRouteExecutorV3`** (`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`, block `35529169`), **`AchSponsoredExecutorV4`** (`0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A`, block `35529173`), and 6 consolidated V3 adapters (IDs `2, 3, 4, 5, 6, 8`; all 13 V3/Slipstream factories including Aero CL `0x7F83` consolidated into adapter 3, and ACTFUN dropped from adapter 2). Both executors are owned by the AchSwap treasury Safe (`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`) with restricted Operator EOA (`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`) and use unified `v3` linear (`FLAG_SINGLE_PULL`) + `v4` topological DAG routes. Existing ERC-20 allowances given to `AchRouteExecutorV2` do not carry over; approve the new `tx.to` / `approval.spender` on first swap.
+- **Base Mainnet (`8453`) unified 19-adapter swap-only deployment:** Deployed and sealed standalone **`AchRouteExecutorBase`** (`0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9`, blocks `68535289–68535556`, replacing the initial 6-adapter `0xA518…6102`) with **19 active adapters** (IDs `2, 3, 4, 6, 8, 9, 10, 11–22`) covering **66 verified Base DEX sources** — expanded V2 (×11), V3/Slipstream (×17), Uniswap V4 (with swap-hooks), Virtuals Bonding (V1/V2/V4), PancakeSwap Infinity CL V2 (hooks + dynamic fees) & Infinity Bin, Solidly V2 (×6 incl. Mode 4), Algebra Integral (×6), Curve (all 5 factories), Fluid DEX T1 (ERC-20 + native ETH), WOOFi V2.2, DODO V2 (`DPP`/`DVM`/`DSP`), Maverick V2, Sky/Spark PSM3, Balancer V2 (+ Gyro ECLP), Balancer V3 + Frontier Finance, 7 allowlisted ERC-4626 vaults, Metric Prop-AMM, and Oracle AMMs (`ElfoMofi`, `LiquidFi`, `Spire`) — at 0 bps protocol fee. Liquidity, gasless execution, Developer API (`/api/v1`), and Agent Wallets remain Arc-only on Day 1.
+- **Historical indexing preserved:** `AchRouteExecutorV2` (`0xF690…e48E`) and `AchSponsoredExecutorV3` (`0x5D5B…ef0b`) remain registered in the volume ledger so prior Arc swaps and XP stay intact.
+
+### 2026-12-08: Live status page (`status.achswap.app`) and MCP server reliability
+
+- **Independent status page:** Launched **[status.achswap.app](https://status.achswap.app)** and the read-only JSON feed `GET https://status.achswap.app/api/status`, hosted separately from AchSwap's trading servers. Monitors 8 components every 5 minutes across Core Trading (including live authenticated `POST /api/v1/quote` checks), Developer & AI (Developer API, Developer Portal, MCP server), and On-Chain & Ecosystem (`AchRouteExecutorV2`, `achswap.app`, `docs.achswap.app`), with retry and confirmation checks before declaring incidents.
+- **Live on-chain contract transparency:** Reads `AchRouteExecutorV2` (`0xF69036De0e32566CfF7C79c29229D441cdE3e48E`) directly from Arc Mainnet RPC on every check cycle to surface the live `feeConfig()` rate, `paused()` state, active adapters, and any scheduled 48-hour timelocked updates (`pendingProtocolFeeBps`, `pendingProtocolFeeRecipient`, `pendingAdapters`, `pendingOwner`).
+- **MCP server (`v0.7.1`) stability:** Eliminated synchronous SQLite event-loop pauses in the MCP market index (`SwapIndex`), added RPC fallback and DexScreener 429 backoff with on-chain index fallback in market research tools, and exposed `uptimeSec` on `/mcp/health`.
+
+### 2026-12-03: 0% regular swap fee and AchSwap Developer Portal
+
+- **0% protocol fee on regular & API swaps:** `AchRouteExecutorV2` now runs with `protocolFeeBps = 0` on regular and Developer API swaps (`fees.protocolBps: 0`, `fees.protocolAmount: "0"`). Gasless swaps in the web app carry a 0.12% AchSwap fee to cover relayer gas, and bridges remain 0.25%.
+- **Self-service Developer Portal:** Create and manage a free API key (`60 calls/min`, 1 active key, live 30-day telemetry, partner fee tracking, and API playground) at [developer.achswap.app](https://developer.achswap.app).
+- **New endpoints & higher concurrency:** Added `GET /api/v1/tokens` and `GET /api/v1/volume`, and raised per-key concurrency from 2 to **10 requests in flight** (scaling up to 20 for higher custom limits).
 
 ### 2026-10-20: new route executor
 
@@ -37,9 +62,31 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 - Optional partner fee: `feeBps` (0 to 100) paid to `feeRecipient` in the output token, in the same transaction.
 - `/swap` transactions are simulated from the sender before they are returned.
 
-No changes to the API since release.
-
 ## Documentation
+
+### 2026-12-08
+
+- Added the [System status](/help/status) guide documenting **[status.achswap.app](https://status.achswap.app)**, the 8 monitored components, retry and confirmation thresholds, live `AchRouteExecutorV2` fee/adapter/48-hour timelock reads, and the `GET https://status.achswap.app/api/status` JSON feed.
+- Added a **Status** link to the documentation footer and `llms.txt`, and cross-linked the status page from [Introduction](/introduction), [Troubleshooting](/help/troubleshooting), [Developer API](/developers/developer-api), [Errors and limits](/developers/errors-and-limits), [Fees](/technical/fee-structure), [Smart contracts](/technical/smart-contracts), and [Security](/technical/security).
+- Clarified in [Fees](/technical/fee-structure) that the current **0% (0 bps)** protocol fee on regular and Developer API swaps is a promotional rate (not permanent) read live from `feeConfig()` on chain, with any increase subject to the 48-hour timelock.
+
+### 2026-12-07
+
+- Added the [Batch transactions (EIP-5792)](/achswap/batch-transactions) guide covering capability-gated 1-click atomic batching (`wallet_getCapabilities` → `wallet_sendCalls` → `wallet_getCallsStatus`) across regular swaps (AchSwap, KyberSwap, LI.FI, V2, V3, V4), V2/V3 add liquidity, V2 remove liquidity, V2 → V3 migration, and first-time Agent Wallet withdrawals, with automatic fail-closed fallback for standard EOAs and zero changes to Bridge or Gasless Permit2.
+- Cross-linked batch transactions from [Swap tokens](/achswap/swap), [Wallet setup](/getting-started/wallet-setup), [Add liquidity](/achswap/add-liquidity), and [Remove liquidity](/achswap/remove-liquidity) (noting that V2 withdrawals also skip redundant LP approvals when allowance is already sufficient).
+- **Developer Portal & platform polish:** Updated [developer.achswap.app](https://developer.achswap.app) to use standard `Authorization: Bearer` headers across the Playground and quick-start snippets, refined mobile header & API key cards, added custom favicons and OpenGraph link previews, and updated `robots.txt` so public landing pages are cleanly crawlable by search engines and AI assistants while `/dashboard` and `/api/` remain disallowed.
+
+### 2026-12-06
+
+- Added the [Developer Dashboard](/developers/developer-dashboard) guide covering Overview metrics, a rolling 90-day window (`1D`, `3D`, `7D`, `30D`, `90D`), separate **Quoted volume (USD)** and **Routed volume (USD)** charts, API key management, and the interactive Playground.
+- Upgraded the [Analytics](/achswap/analytics) page and docs with a **Volume by routing source** breakdown (AchSwap, KyberSwap, LI.FI), Top traded tokens, Protocol insights, Today (UTC) live summary, and a **More → Analytics** navigation link.
+- Refreshed [Arc Mainnet contract addresses](/technical/contract-addresses) (`AchRouteExecutorV2` live `feeConfig` version `3`) and updated [Bridge](/achswap/bridge) docs to reflect 65+ supported networks.
+- Updated [API reference](/developers/api-reference) and [code examples](/developers/examples) (`GET /tokens`, `GET /volume`, self-service Developer Portal keys, and upgraded diagrams/code blocks), plus updated legal pages and link-preview metadata to reflect Quests & XP and current fees.
+
+### 2026-12-03
+
+- Updated fees across the docs to reflect **0%** AchSwap fee on regular swaps (AchSwap, KyberSwap, LI.FI and Developer API), **0.12%** on gasless swaps, and **0.25%** on bridges.
+- Updated [Developer API](/developers/developer-api), [API reference](/developers/api-reference), and [errors and limits](/developers/errors-and-limits) for the [AchSwap Developer Portal](https://developer.achswap.app), `GET /tokens`, `GET /volume`, and 10 in-flight requests per key.
 
 ### 2026-10-20
 

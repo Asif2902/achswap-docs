@@ -1,17 +1,22 @@
 ---
 sidebar_position: 5
-title: Arc Mainnet contract addresses
+title: Contract addresses
 sidebar_label: Contract addresses
-description: "Every AchSwap contract address on Arc Mainnet with ArcScan links: tokens, V2 and V3, the route executor and adapters, the gasless executor and factories."
+description: "Every AchSwap contract address on Arc Mainnet (5042) and Base Mainnet (8453) with ArcScan and BaseScan links: route executors, adapters, gasless executor, tokens, and factories."
 ---
 
-# Arc Mainnet contract addresses
+# Contract addresses
 
-**Network:** Arc Mainnet, chain ID **5042**. Updated **10 October 2026**. Every address links to its page on [ArcScan](https://arc.etherscan.io), where verified source code is under the **Contract** tab.
+Updated **14 December 2026**. AchSwap contracts are deployed on **Arc Mainnet** (chain ID **5042**, links to [ArcScan](https://arc.etherscan.io)) and **Base Mainnet** (chain ID **8453**, swap-only, links to [BaseScan](https://basescan.org)).
 
-Every AchSwap contract on this page is source-verified on [ArcScan](https://arc.etherscan.io), the current executor and adapters and the previous ones alike (checked 20 October 2026). Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). You can read each verified contract's code and constructor arguments there. Before building a transaction yourself, check the live state, especially `feeConfig()` and the adapter list.
+Earlier Arc Mainnet contracts (AchSwap V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, and `AchSponsoredExecutorV3`) are source-verified on ArcScan (checked 20 October 2026). The **Arc V3** (`AchRouteExecutorV3`, V3 adapters, deployed 9 December 2026), **Arc Gasless V5** (`AchSponsoredExecutorV5`, deployed 14 December 2026), and unified **Base Mainnet** (`AchRouteExecutorBase` + 23 adapters, deployed 11 December 2026) contracts are live and sealed on chain and are queued for explorer source verification. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
 
-## Tokens
+- Jump to **[Arc Mainnet (5042)](#arc-mainnet-5042)**
+- Jump to **[Base Mainnet (8453)](#base-mainnet-8453)**
+
+## Arc Mainnet (5042)
+
+### Tokens
 
 | Asset | Address | Notes |
 | --- | --- | --- |
@@ -38,7 +43,34 @@ V3 fee tiers (fee in hundredths of a basis point, tick spacing): 100 (0.01%, 1),
 
 ## Swap execution
 
-Every AchSwap route executes on **AchRouteExecutorV2**, which uses six execution adapters, with a seventh scheduled. How they work is described in [swap execution](/technical/swap-execution). It replaced AchRouteExecutor on 20 October 2026: the same routes and output for about 22% less gas.
+Every AchSwap route on Arc Mainnet executes on **AchRouteExecutorV3** (deployed 9 December 2026), which consolidates all supported Arc liquidity into six execution adapters: IDs **2, 3, 4, 5, 6, and 8**. All 13 V3 and Slipstream factories (including Aero CL's `0x7F83…9751` factory, formerly on adapter 7) are consolidated into adapter 3, and the blocked ACTFUN V2 factory (`0x96E4…5034`) has been removed from adapter 2. Native USDC needs no adapter 1. It replaces `AchRouteExecutorV2` with unified `v3` linear (`FLAG_SINGLE_PULL`) and `v4` topological DAG route encoding, compact adapter payload support, Safe-first two-step ownership, and a restricted Operator EOA.
+
+| Contract | Adapter id | Address | Deployment tx (block) |
+| --- | ---: | --- | --- |
+| AchRouteExecutorV3 | — | [`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`](https://arc.etherscan.io/address/0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb) | [`0xad90…c4ff`](https://arc.etherscan.io/tx/0xad902ff15e5190dffdec91d6e0e6591f9248de45ff03dfe2183e17a4342dc4ff) (35529169) |
+| AchV2PairAdapterV3 (4 factories) | 2 | [`0x5Fd6768daC54F15d240B123e5eC33cce562001aE`](https://arc.etherscan.io/address/0x5Fd6768daC54F15d240B123e5eC33cce562001aE) | [`0x8582…d853`](https://arc.etherscan.io/tx/0x8582370086afd0346c2558447cc5bebfdf68336afca52cce7040b0e8913dd853) (35529177) |
+| AchV3PoolAdapterV3 (13 factories) | 3 | [`0xe8dEE827a5B115CA51a7fb56c1b5422153F97E28`](https://arc.etherscan.io/address/0xe8dEE827a5B115CA51a7fb56c1b5422153F97E28) | [`0x7424…c4f7`](https://arc.etherscan.io/tx/0x74243bd28ce8ed32db232b9178d451f598c18e74ec45cb0805cc07b35aa5c4f7) (35529181) |
+| AchV4HookAdapterV3 | 4 | [`0x9f453057775116C9a8B61233e5B38d61c0B2d7E2`](https://arc.etherscan.io/address/0x9f453057775116C9a8B61233e5B38d61c0B2d7E2) | [`0xdd9e…fe57`](https://arc.etherscan.io/tx/0xdd9e6523c370abfee2d86d5328d7cee54e1f0dc0e957b32998aad6e6555efe57) (35529184) |
+| AchLunyaPoolAdapterV3 | 5 | [`0x292CAa88f5D19943EB09cb157602cd1a5724EBC6`](https://arc.etherscan.io/address/0x292CAa88f5D19943EB09cb157602cd1a5724EBC6) | [`0x22c6…0e88`](https://arc.etherscan.io/tx/0x22c6caf4005f0568a94e57a59a27b5cd6257d16c1827c1abf22f9d3638ce0e88) (35529189) |
+| AchVirtualsBondingAdapterV3 | 6 | [`0xc3cC3D5001f3ae258F612714a6E0283d8a0155a9`](https://arc.etherscan.io/address/0xc3cC3D5001f3ae258F612714a6E0283d8a0155a9) | [`0x4329…8b35`](https://arc.etherscan.io/tx/0x4329eeeb2d8732dd2937d04cf5bef209a2e58ac565b4d4b0a296d32680b78b35) (35529192) |
+| AchInfinityCLAdapterV3 | 8 | [`0x1D852083bD8E2e776dA1716996Dd70FEc21216Ae`](https://arc.etherscan.io/address/0x1D852083bD8E2e776dA1716996Dd70FEc21216Ae) | [`0x48d7…e3a0`](https://arc.etherscan.io/tx/0x48d766a4640b39cdac444d03fb970836143e83b0948867ea99a9fea7628ae3a0) (35529196) |
+
+| Setting | Value |
+| --- | --- |
+| Protocol fee | 0 bps (0%) on regular & Developer API swaps, read live from `feeConfig()` (gasless swaps collect 12 bps / 0.12% once on the output via the partner slot) |
+| Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0), paid directly on every swap |
+| Fee configuration version | 1 |
+| Owner (`Ownable2Step`) | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
+| Operator (EOA, restricted) | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) (can schedule 48h adapters, cancel pending adapters, pause, and deny V4 hooks; cannot activate/disable adapters, unpause, or change fees/recipient) |
+| Activation | [`0x6aae…8422`](https://arc.etherscan.io/tx/0x6aaea48a34248ceafe1906c911bd502ee83349355d55167348949c32f12a8422) (block 35529222). Adapters 2, 3, 4, 5, 6, and 8 were registered before activation and the one-shot bootstrap is permanently sealed (`initialized = true`, `paused = false`). |
+| Route formats | `v3` linear (`FLAG_SINGLE_PULL`) and `v4` topological DAG |
+| Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
+
+**Adapter 8 (PancakeSwap Infinity CL).** Vault [`0x238a358808379702088667322f80aC48bAd5e6c4`](https://arc.etherscan.io/address/0x238a358808379702088667322f80aC48bAd5e6c4), CLPoolManager [`0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b`](https://arc.etherscan.io/address/0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b) (hook-free, fixed-fee pools).
+
+### Previous executor (AchRouteExecutorV2, 20 October to 9 December 2026)
+
+AchRouteExecutorV2 replaced the original AchRouteExecutor on 20 October 2026 (~22% less gas) and remains indexed for trade history and XP calculations.
 
 | Contract | Adapter id | Address | Deployment tx (block) |
 | --- | ---: | --- | --- |
@@ -48,18 +80,16 @@ Every AchSwap route executes on **AchRouteExecutorV2**, which uses six execution
 | AchV4HookAdapterV2 | 4 | [`0x3401A0c7E6F24fA48E8F531EB2172C08e4D7B89C`](https://arc.etherscan.io/address/0x3401A0c7E6F24fA48E8F531EB2172C08e4D7B89C) | [`0x4b1e…38a5`](https://arc.etherscan.io/tx/0x4b1eef2490b383eb4f53a1d43165240c672eb90def95bce4c1bd0aaed18538a5) (26934058) |
 | AchLunyaPoolAdapterV2 | 5 | [`0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9`](https://arc.etherscan.io/address/0xa358fcde6b34Bb3f3a35F4da3f74C9a096D171B9) | [`0xf3f8…1322`](https://arc.etherscan.io/tx/0xf3f80bd4099181ef8ca4af677c604fc342bdfcc5cffe0361be30a5dc031a1322) (26934061) |
 | AchVirtualsBondingAdapterV2 | 6 | [`0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE`](https://arc.etherscan.io/address/0x20d8058bC76093582aAc7D0315381AEB5F6Fa3DE) | [`0x50f4…0370`](https://arc.etherscan.io/tx/0x50f4291bcc5b2b72f2ed7a0240a397fef955fb85ce82f821c15b8bf9fc3b0370) (26934064) |
-| AchV3PoolAdapterV2 (scheduled) | 7 | [`0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34`](https://arc.etherscan.io/address/0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34) | [`0x7160…7442`](https://arc.etherscan.io/tx/0x7160476971846aa02fc9b8b5eccba048b5e56f8df070276384261b7ea04e7442) (28525086) |
+| AchV3PoolAdapterV2 (Aero CL extension) | 7 | [`0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34`](https://arc.etherscan.io/address/0x8e8F69dd49FcA98fc11EA9fE0c49618a6c04eB34) | [`0x7160…7442`](https://arc.etherscan.io/tx/0x7160476971846aa02fc9b8b5eccba048b5e56f8df070276384261b7ea04e7442) (28525086) |
+| AchInfinityCLAdapterV2 | 8 | [`0xFD12643beFdaec51f98A35fdf95920F63175b42D`](https://arc.etherscan.io/address/0xFD12643beFdaec51f98A35fdf95920F63175b42D) | Hook-free, fixed-fee Infinity CL |
 
 | Setting | Value |
 | --- | --- |
-| Protocol fee | 25 bps (0.25%) of the output, charged once per swap |
-| Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0), paid directly on every swap |
-| Fee configuration version | 1 |
+| Protocol fee | 0 bps (0%), fee configuration version 3 |
+| Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
 | Owner | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |
-| Activation | [`0x5cdd…67f7`](https://arc.etherscan.io/tx/0x5cdd639e012b30265273c91763e010b7056ab3dbe6610245928d0151856c67f7) (block 26934087). Adapters 2 to 6 were registered before it, so all five were active from the first block. Adapter 7 was scheduled in [`0x78f3…33d9`](https://arc.etherscan.io/tx/0x78f355a7a2dfd43919623a405e79042825fe7bee4393c672ec1060842d9733d9) (block 28525091) and can be activated after the two-day delay, from 31 October 2026, 19:21 UTC. |
+| Activation | [`0x5cdd…67f7`](https://arc.etherscan.io/tx/0x5cdd639e012b30265273c91763e010b7056ab3dbe6610245928d0151856c67f7) (block 26934087); adapter 7 activated 4 November 2026 |
 | Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
-
-Each adapter is configured exactly like the AchRouteExecutor adapter with the same id, so both executors reach the same pools.
 
 ### Previous executor (AchRouteExecutor, until 20 October 2026)
 
@@ -133,21 +163,26 @@ Protocol names are taken from on-chain evidence. For V2 factories that is the LP
 
 ## Gasless
 
+Gasless execution is **Arc Mainnet only** (not deployed on Base Mainnet).
+
 | Contract | Address | Notes |
 | --- | --- | --- |
-| AchSponsoredExecutorV3 | [`0x5D5B486D032Da0B9d02651375CEe1107D40bef0b`](https://arc.etherscan.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b) | One-signature gasless executor. Deployment tx `0xbfb020e4a99a2bf7d27ce7bf965486344b978e83cb96ef4f561180ebfabfde26` (block 23434238). |
-| Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://arc.etherscan.io/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) | Canonical. Verifies the gasless signature and pulls the input. |
+| AchSponsoredExecutorV5 | [`0xc71698D0992749315BE73D23F23F1876A3997643`](https://arc.etherscan.io/address/0xc71698D0992749315BE73D23F23F1876A3997643) | Active **zero-approval-tx** gasless executor (`executeWithPermit` exact-amount EIP-2612 + Permit2 witness, plus backwards-compatible `execute`). Deployed atomically in 1 tx [`0x7120…be5d`](https://arc.etherscan.io/tx/0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d) (block 36202636): Safe-owned from block 0 with zero bootstrap window, transient reentrancy guard, and zero standing allowance left after swap. |
+| Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://arc.etherscan.io/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) | Canonical. Verifies the gasless witness signature and pulls the exact input. |
 | Relayer | [`0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC`](https://arc.etherscan.io/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC) | On the executor's relayer allowlist |
 | Relayer | [`0x6e0df2d65d309b55B217B5237657302386E75584`](https://arc.etherscan.io/address/0x6e0df2d65d309b55B217B5237657302386E75584) | On the executor's relayer allowlist |
 
-The gasless executor can call, and approve as spender, these targets:
+`AchSponsoredExecutorV5` is owned from block 0 by the AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) with containment-only Operator EOA [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) (`pause()` and `remove*` only; cannot add entries or unpause). It can call, and approve as spender, strictly these three targets (no legacy executors):
 
+- AchRouteExecutorV3 [`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`](https://arc.etherscan.io/address/0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb)
 - KyberSwap router [`0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`](https://arc.etherscan.io/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5)
 - LI.FI diamond [`0xA4072583658Fae592A3506A42431cb6316a8d40b`](https://arc.etherscan.io/address/0xA4072583658Fae592A3506A42431cb6316a8d40b)
-- AchRouteExecutorV2 [`0xF69036De0e32566CfF7C79c29229D441cdE3e48E`](https://arc.etherscan.io/address/0xF69036De0e32566CfF7C79c29229D441cdE3e48E), added 20 October 2026 in txs `0x1f3e45016a1c48f075206eb2c39f71fbd6c2082e13c722e4e20ff67110af9aab` and `0xa6f40ad3b4754257e8438ae61ada0ad4e77474f861448b0422197226bac59002`
-- AchRouteExecutor [`0x1B844738455b8060D12839331b35893526E9d314`](https://arc.etherscan.io/address/0x1B844738455b8060D12839331b35893526E9d314), added 1 October 2026 in txs `0xfd8ae0a855770c0b4cf787070f3ebe1ae91c0e5a300cb55313d6af2dec698dfd` and `0x5b86485070a62513f0b8ddee984d3ae2c0d2c2780b9a958f958dd55bb0f7b009`; AchSwap no longer routes through it
 
-The retired AchExecutionRouter and first AchRouteExecutor were removed from both lists on 3 October 2026 (blocks 23997599 to 23997608). See [gasless architecture](/technical/gasless).
+Previous gasless executors (still indexed by the volume ledger for history):
+- `AchSponsoredExecutorV4` [`0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A`](https://arc.etherscan.io/address/0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A) (deployed block 35529173, tx `0xf1bf…b80b`, bootstrap sealed block 35529266)
+- `AchSponsoredExecutorV3` [`0x5D5B486D032Da0B9d02651375CEe1107D40bef0b`](https://arc.etherscan.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b) (deployed block 23434238, tx `0xbfb0…de26`)
+
+See [gasless architecture](/technical/gasless).
 
 ## Periphery
 
@@ -246,4 +281,112 @@ Adapters of the previous aggregator's quote engine, by slot:
 
 </details>
 
-For live transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [explorer.arc.io](https://explorer.arc.io).
+For live Arc transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [explorer.arc.io](https://explorer.arc.io).
+
+---
+
+## Base Mainnet (8453)
+
+**Network:** Base Mainnet, chain ID **8453**. Swap-only deployment (deployed 9 December 2026). Every address below links to [BaseScan](https://basescan.org).
+
+AchSwap does **not** deploy V2/V3 liquidity contracts or a gasless sponsored executor on Base. Liquidity pools and zero-approval gasless swaps remain **Arc Mainnet only**. **Agent Wallet (Automatic mode) on Base is next upcoming**, while Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
+
+### Core tokens and infrastructure
+
+| Asset / Contract | Address | Notes |
+| --- | --- | --- |
+| Native ETH | `0x0000000000000000000000000000000000000000` | Gas currency, 18 decimals (sentinel address, not a contract). |
+| WETH9 | [`0x4200000000000000000000000000000000000006`](https://basescan.org/address/0x4200000000000000000000000000000000000006) | Canonical Base wrapped ETH (`nativeAlias`, `nativeScale = 1`). |
+| USDC | [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | Native Circle USDC (6 decimals). |
+| EURC | [`0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42`](https://basescan.org/address/0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42) | Native Circle EURC (6 decimals). |
+| Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://basescan.org/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) | Canonical Permit2 singleton. |
+| Multicall3 | [`0xcA11bde05977b3631167028862bE2a173976CA11`](https://basescan.org/address/0xcA11bde05977b3631167028862bE2a173976CA11) | Canonical Multicall3 singleton. |
+
+### Swap execution (Base)
+
+`AchRouteExecutorBase` is a standalone deployment for Base Mainnet (`8453`) with zero shared contracts with Arc. It shares the same `v3` linear (`FLAG_SINGLE_PULL`) and `v4` topological DAG route encoding and executes across **23 adapters (IDs 2, 3, 4, 6, 8–26)** covering **88 verified Base DEX factories, pools, vaults, and prop-AMMs** (superseding the earlier 19-adapter deployment `0x055Fd3fA7bcEdA2c2Ef237175E023bee0b3da5e9` and initial 6-adapter deployment `0xA5187aA59AECe57aB22F633ABb2BFE9F30036102`).
+
+| Contract | Adapter id | Address | Deployment tx (block) |
+| --- | ---: | --- | --- |
+| AchRouteExecutorBase | — | [`0x57F8C5C1950E70162778EE9643A9455D830407e1`](https://basescan.org/address/0x57F8C5C1950E70162778EE9643A9455D830407e1) | [`0xea16…d3eb`](https://basescan.org/tx/0xea16d1601c51ea00312d954450482eee2a0b2fc90907a7a573d9a1db5394d3eb) (69149018) |
+| AchV2PairAdapterBase (18 factories) | 2 | [`0x0D7a07BA1Fb27E32522C5A54C13c51d4183B61F7`](https://basescan.org/address/0x0D7a07BA1Fb27E32522C5A54C13c51d4183B61F7) | [`0x9b71…21e7`](https://basescan.org/tx/0x9b718ff200516749ac6bf8161f7f442b4621319099fd3d862a7f7667c20e21e7) (69149022) |
+| AchV3PoolAdapterBase (21 factories) | 3 | [`0xE0Ca7D33D1813aA320dD96309a915d7087EdCe69`](https://basescan.org/address/0xE0Ca7D33D1813aA320dD96309a915d7087EdCe69) | [`0x8efe…116b`](https://basescan.org/tx/0x8efe394eecacdfdb3adf770dafb940d2bd9b38bef89fb82b78a9bf92fd37116b) (69149026) |
+| AchV4HookAdapterBase (Uniswap V4 + hooks) | 4 | [`0x0DfbE65cbF7DD0662fb8416566407a0bCDe5cdDA`](https://basescan.org/address/0x0DfbE65cbF7DD0662fb8416566407a0bCDe5cdDA) | [`0xbc1b…1210`](https://basescan.org/tx/0xbc1ba4f11b2fe1adb545e49551cb5340f6ddf0a381fb1021ad2b156a89261210) (69149030) |
+| AchVirtualsBondingAdapterBase (V1/V2/V4) | 6 | [`0x759ea022387b91D1AADb8A56586e23338FDB9B84`](https://basescan.org/address/0x759ea022387b91D1AADb8A56586e23338FDB9B84) | [`0x783d…884e`](https://basescan.org/tx/0x783d4712e13bbef0889fe627468c50b67cace3993c9f63f5e89c718a565e884e) (69149069) |
+| AchInfinityCLAdapterBase (V2, hooks + dyn fee) | 8 | [`0xB514CE6851ffec8F957A3C5483837e32172cf2b1`](https://basescan.org/address/0xB514CE6851ffec8F957A3C5483837e32172cf2b1) | [`0xb271…064c`](https://basescan.org/tx/0xb271beecec623950b693eea54e5b2bfe62b421f3bb0544deeb62800489ac064c) (69149073) |
+| AchSolidlyV2AdapterBase (7 factories, incl. Mode 4) | 9 | [`0x7A1ABc3dbDbffb58b1c1241Ed4917388fC1D707b`](https://basescan.org/address/0x7A1ABc3dbDbffb58b1c1241Ed4917388fC1D707b) | [`0xfbf9…c5a4`](https://basescan.org/tx/0xfbf9ecff1367a8c42c869a88e6119ead920bdedfacab0878d98e564a7e14c5a4) (69149076) |
+| AchAlgebraAdapterBase (9 Integral/V1.9 factories) | 10 | [`0xcab17975f7ef8F5E3e384F4a42FFcEf9bD64c6f2`](https://basescan.org/address/0xcab17975f7ef8F5E3e384F4a42FFcEf9bD64c6f2) | [`0x1775…cf0f`](https://basescan.org/tx/0x177502c702a61feeddb510b02852389f174bdccc9576d92f065f59cd33bacf0f) (69149080) |
+| AchCurveAdapterBase (5 Curve factories) | 11 | [`0x33C0785De6dcDF839E8AC2FEA958d8b875B8864C`](https://basescan.org/address/0x33C0785De6dcDF839E8AC2FEA958d8b875B8864C) | [`0x4481…6358`](https://basescan.org/tx/0x4481d2e964c113b2f0b9e35949998f3320ca52535296508941bdf1085f9c6358) (69149088) |
+| AchFluidDexT1AdapterBase (ERC-20 + native ETH) | 12 | [`0x2668F30e6D29140c5A50a0291Bb0E0E72357bB61`](https://basescan.org/address/0x2668F30e6D29140c5A50a0291Bb0E0E72357bB61) | [`0x8255…7557`](https://basescan.org/tx/0x825536698074ffe7b901ca28ef3d11a6f47670d0bb0ee0e41b3bc72a384f7557) (69149097) |
+| AchWooFiV2AdapterBase (WOOFi V2.2) | 13 | [`0x5D111B9C6D48090c526cCde04bc484Bcb3661B53`](https://basescan.org/address/0x5D111B9C6D48090c526cCde04bc484Bcb3661B53) | [`0xb67e…9c28`](https://basescan.org/tx/0xb67e7f61dfc3b1f5ff68e354e781e3781bab99174827d90a2515a7a8db3e9c28) (69149102) |
+| AchDodoV2AdapterBase (DPP/DVM/DSP) | 14 | [`0x4298c674D404bb1193Ca01192b60e44304d189A2`](https://basescan.org/address/0x4298c674D404bb1193Ca01192b60e44304d189A2) | [`0xddc5…7513`](https://basescan.org/tx/0xddc53b57a318d8d28c3c8bdad6d9c9588cd596b70a007755c17e936fa3047513) (69149105) |
+| AchMaverickV2AdapterBase | 15 | [`0x11F3aEAa2a9b39b86E0c69fa0058859A6e1cD091`](https://basescan.org/address/0x11F3aEAa2a9b39b86E0c69fa0058859A6e1cD091) | [`0x3bc0…53a2`](https://basescan.org/tx/0x3bc0a1943e2adace785708e10b3aaa925fe0fba9b37fcd9357464494c0fe53a2) (69149109) |
+| AchSkyPSM3AdapterBase (USDC/USDS/sUSDS) | 16 | [`0x4fbf46a75bA4B71E9ab7Da5e7c5c8670C333a5aA`](https://basescan.org/address/0x4fbf46a75bA4B71E9ab7Da5e7c5c8670C333a5aA) | [`0x658c…9c04`](https://basescan.org/tx/0x658c6060c6b3922e587e930d76ec5e00f46e7d86c992c0bc30cc7c1fddd79c04) (69149116) |
+| AchBalancerV2AdapterBase (+ Gyro ECLP) | 17 | [`0x857591cce36FC9e6B2E8B87e095f419b62B28Ba2`](https://basescan.org/address/0x857591cce36FC9e6B2E8B87e095f419b62B28Ba2) | [`0xdc78…da78`](https://basescan.org/tx/0xdc7812ecde2efa7f7988881fdda8a13dba4415647409b28a0d06704461c6da78) (69149120) |
+| AchBalancerV3AdapterBase (BalV3 + Frontier) | 18 | [`0x8610c1D649d3A1A0789099D23ee6d6f46D37900e`](https://basescan.org/address/0x8610c1D649d3A1A0789099D23ee6d6f46D37900e) | [`0xe18f…604c`](https://basescan.org/tx/0xe18f689b7b9a0c04461fdf54d05b646d113d93a400694029253751891954604c) (69149124) |
+| AchInfinityBinAdapterBase | 19 | [`0x117AE8BaC2a6dDed48EA32A58E80e3C0d7080d6d`](https://basescan.org/address/0x117AE8BaC2a6dDed48EA32A58E80e3C0d7080d6d) | [`0x20a7…7e1c`](https://basescan.org/tx/0x20a7e9e1dca7b9b99d9bbdda8c31746dc2661f5dc58d3bcc1fae99b836fa7e1c) (69149135) |
+| AchERC4626AdapterBase (12 allowlisted vaults) | 20 | [`0xb045Ed6aB587C4Ab9b2B66D31E9Ea15b5eAf81Ac`](https://basescan.org/address/0xb045Ed6aB587C4Ab9b2B66D31E9Ea15b5eAf81Ac) | [`0x1f5b…9e8a`](https://basescan.org/tx/0x1f5b5ffbf62231293fa8b7f85bc051792157c7abfb2b54344f85bbe3a42e9e8a) (69149140) |
+| AchMetricAdapterBase (Metric Prop-AMM) | 21 | [`0x097d6546db9fba2F908A88eE30FC870eb55fde90`](https://basescan.org/address/0x097d6546db9fba2F908A88eE30FC870eb55fde90) | [`0xfe5f…f501`](https://basescan.org/tx/0xfe5f2e5abfed45cda430c9d5390eaf000c7048a03a598283a55fe870f580f501) (69149144) |
+| AchOracleAmmAdapterBase (ElfoMofi, LiquidFi, Spire) | 22 | [`0x1Ac5d4F69477f77d03c371cBac38f9A7a8360f62`](https://basescan.org/address/0x1Ac5d4F69477f77d03c371cBac38f9A7a8360f62) | [`0xce0a…c322`](https://basescan.org/tx/0xce0af0697482bc8d47cdeb280a31637c1f809ffc17c5b644942b20532bd5c322) (69149153) |
+| AchIziSwapAdapterBase (iZiSwap) | 23 | [`0x0Aa92613a8f22EC15965d99E80a769333C930c35`](https://basescan.org/address/0x0Aa92613a8f22EC15965d99E80a769333C930c35) | [`0x95b4…9bb9`](https://basescan.org/tx/0x95b4644d3a05f4700b10e490bb52ccbcfae4b318ebe568836821303a27c49bb9) (69149157) |
+| AchEulerSwapV2AdapterBase (EulerSwap V2) | 24 | [`0x12876c1dcfb0e6f7BF5b531fF93C8f16BbEfc4bE`](https://basescan.org/address/0x12876c1dcfb0e6f7BF5b531fF93C8f16BbEfc4bE) | [`0xddc5…188e`](https://basescan.org/tx/0xddc5911529015e9efb6895ec6f2e49a87805d881d48e95301469474eb232188e) (69149169) |
+| AchLiquidityBookAdapterBase (3 LB factories) | 25 | [`0x80761dF8D165c9706C09297A33C2857D13e86501`](https://basescan.org/address/0x80761dF8D165c9706C09297A33C2857D13e86501) | [`0x3824…67cb`](https://basescan.org/tx/0x382440b72dcbede1ff75baec88d9af1958837dfdf240e4a982c0903372ab67cb) (69149172) |
+| AchMantaPropAdapterBase (MantaAMMV2, Syntropia) | 26 | [`0xE31b0E4B5b633FB8694ec58de4ff18a451F8136A`](https://basescan.org/address/0xE31b0E4B5b633FB8694ec58de4ff18a451F8136A) | [`0xc3b4…0519`](https://basescan.org/tx/0xc3b48f97124d46a1b6f9b92f7765eb1296b3e55ef67e1145ef5681903b200519) (69149176) |
+
+| Setting | Value |
+| --- | --- |
+| Protocol fee | 0 bps (0%) on Base swaps, read live from `feeConfig()` |
+| Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://basescan.org/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
+| Fee configuration version | 1 |
+| Owner (`Ownable2Step`) | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://basescan.org/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
+| Operator (EOA, restricted) | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://basescan.org/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |
+| Activation | [`0xf4d8…563e`](https://basescan.org/tx/0xf4d835bed2c71edd288ae144e679119c652883e95dfc4a7bbf5413ca56c3563e) (block 69149315). All 23 adapters (`2, 3, 4, 6, 8–26`) active; one-shot bootstrap permanently sealed (`initialized = true`, `paused = false`). |
+| Route formats | `v3` linear (`FLAG_SINGLE_PULL`) and `v4` topological DAG |
+| Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
+
+### Configured Base sources (88 verified entries across 23 adapters)
+
+The unified 23-adapter release covers 88 verified Base DEX factories and singletons: 18 V2 factories (Adapter `2`), 21 V3 & Slipstream factories (Adapter `3`), Uniswap V4 with swap-hooks (Adapter `4`), Virtuals Bonding `V1`/`V2`/`V4` (Adapter `6`), PancakeSwap Infinity CL V2 (Adapter `8`), 7 Solidly V2 factories incl. Mode 4 (Adapter `9`), 9 Algebra Integral/V1.9 factories (Adapter `10`), Curve's 5 Base factories (Adapter `11`), Fluid DEX T1 (Adapter `12`), WOOFi V2.2 (Adapter `13`), DODO V2 `DPP`/`DVM`/`DSP` (Adapter `14`), Maverick V2 (Adapter `15`), Sky/Spark PSM3 (Adapter `16`), Balancer V2 + Gyro ECLP (Adapter `17`), Balancer V3 + Frontier Finance (Adapter `18`), PancakeSwap Infinity Bin (Adapter `19`), 12 Safe-allowlisted ERC-4626 vaults incl. 5 Aave V3 Static aTokens (Adapter `20`), Metric Prop-AMM (Adapter `21`), Oracle AMMs `ElfoMofi`/`LiquidFi`/`Spire` (Adapter `22`), iZiSwap (Adapter `23`), EulerSwap V2 (Adapter `24`), 3 Liquidity Book factories (`SectorOne`, `E3`, `Umbrae`, Adapter `25`), and `MantaAMMV2` + `Syntropia` Prop-AMMs (Adapter `26`). See `shared/base-contracts.js` for the complete checksummed registry.
+
+<details>
+<summary>Adapter 2 — V2 constant-product pairs (9 factories)</summary>
+
+| Source | Factory | Fee |
+| --- | --- | --- |
+| Uniswap V2 | [`0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6`](https://basescan.org/address/0x8909Dc15e40173Ff4699343b6eB8132c65e18eC6) | 0.30% (`997/1000`) |
+| AlienBase V2 | [`0x3E84D913803b02A4a7f027165E8cA42C14C0FdE7`](https://basescan.org/address/0x3E84D913803b02A4a7f027165E8cA42C14C0FdE7) | 0.16% (`9984/10000`) |
+| BaseSwap V2 | [`0xFDa619b6d20975be80A10332cD39b9a4b0FAa8BB`](https://basescan.org/address/0xFDa619b6d20975be80A10332cD39b9a4b0FAa8BB) | 0.25% (`9975/10000`) |
+| SushiSwap V2 | [`0x71524B4f93c58fcbF659783284E38825f0622859`](https://basescan.org/address/0x71524B4f93c58fcbF659783284E38825f0622859) | 0.30% (`997/1000`) |
+| SwapBased V2 | [`0x04C9f118d21e8B767D2e50C946f0cC9F6C367300`](https://basescan.org/address/0x04C9f118d21e8B767D2e50C946f0cC9F6C367300) | 0.30% (`997/1000`) |
+| PancakeSwap V2 | [`0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E`](https://basescan.org/address/0x02a84c1b3BBD7401a5f7fa98a384EBC70bB5749E) | 0.25% (`9975/10000`) |
+| DackieSwap V2 | [`0x591f122D1df761E616c13d265006fcbf4c6d6551`](https://basescan.org/address/0x591f122D1df761E616c13d265006fcbf4c6d6551) | 0.25% (`9975/10000`) |
+| SharkSwap V2 | [`0x57592D44eb60011500961EF177BFf8D8691D5a8B`](https://basescan.org/address/0x57592D44eb60011500961EF177BFf8D8691D5a8B) | 0.30% (`997/1000`) |
+| Omni V2 | [`0x7d9D51267f7e9e6b46a48E0A75c0086F46777087`](https://basescan.org/address/0x7d9D51267f7e9e6b46a48E0A75c0086F46777087) | 0.25% (`9975/10000`) |
+
+</details>
+
+<details>
+<summary>Adapter 3 — V3 and Slipstream concentrated liquidity (11 factories)</summary>
+
+| Source | Factory | Pool key | Callback |
+| --- | --- | --- | --- |
+| Aerodrome Slipstream (New) | [`0x9CB220581b91b0C83223012FE69688b92aD07a76`](https://basescan.org/address/0x9CB220581b91b0C83223012FE69688b92aD07a76) | tick spacing | `uniswapV3SwapCallback` |
+| Aerodrome Slipstream V1 | [`0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A`](https://basescan.org/address/0x5e7BB104d84c7CB9B682AaC2F3d509f5F406809A) | tick spacing | `uniswapV3SwapCallback` |
+| Aerodrome Slipstream V2 | [`0xaDe65c38CD4849aDBA595a4323a8C7DdfE89716a`](https://basescan.org/address/0xaDe65c38CD4849aDBA595a4323a8C7DdfE89716a) | tick spacing | `uniswapV3SwapCallback` |
+| Aerodrome Slipstream V3 | [`0xf8f2eB4940CFE7d13603DDDD87f123820Fc061Ef`](https://basescan.org/address/0xf8f2eB4940CFE7d13603DDDD87f123820Fc061Ef) | tick spacing | `uniswapV3SwapCallback` |
+| Uniswap V3 | [`0x33128a8fC17869897dcE68Ed026d694621f6FDfD`](https://basescan.org/address/0x33128a8fC17869897dcE68Ed026d694621f6FDfD) | fee | `uniswapV3SwapCallback` |
+| PancakeSwap V3 | [`0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865`](https://basescan.org/address/0x0BFbCF9fa4f9C56B0F40a671Ad40E0805A091865) | fee | `pancakeV3SwapCallback` |
+| SushiSwap V3 | [`0xc35DADB65012eC5796536bD9864eD8773aBc74C4`](https://basescan.org/address/0xc35DADB65012eC5796536bD9864eD8773aBc74C4) | fee | `uniswapV3SwapCallback` |
+| AlienBase CL | [`0x0Fd83557b2be93617c9C1C1B6fd549401C74558C`](https://basescan.org/address/0x0Fd83557b2be93617c9C1C1B6fd549401C74558C) | fee | `uniswapV3SwapCallback` |
+| BaseSwap V3 | [`0x38015D05f4fEC8AFe15D7cc0386a126574e8077B`](https://basescan.org/address/0x38015D05f4fEC8AFe15D7cc0386a126574e8077B) | fee | `uniswapV3SwapCallback` |
+| DackieSwap V3 | [`0x3D237AC6D2f425D2E890Cc99198818cc1FA48870`](https://basescan.org/address/0x3D237AC6D2f425D2E890Cc99198818cc1FA48870) | fee | `pancakeV3SwapCallback` |
+| Thick V3 | [`0xE6dA85feb3B4E0d6AEd95c41a125fba859bB9d24`](https://basescan.org/address/0xE6dA85feb3B4E0d6AEd95c41a125fba859bB9d24) | fee | `uniswapV3SwapCallback` |
+
+</details>
+
+- **Adapter 4 (Uniswap V4):** PoolManager [`0x498581fF718922c3f8e6A244956aF099B2652b2b`](https://basescan.org/address/0x498581fF718922c3f8e6A244956aF099B2652b2b).
+- **Adapter 8 (PancakeSwap Infinity CL):** Vault [`0x238a358808379702088667322f80aC48bAd5e6c4`](https://basescan.org/address/0x238a358808379702088667322f80aC48bAd5e6c4), CLPoolManager [`0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b`](https://basescan.org/address/0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b).
+- **Adapter 9 (Solidly V2 volatile & stable):** Aerodrome V2 [`0x420DD381b31aEf6683db6B902084cB0FFECe40Da`](https://basescan.org/address/0x420DD381b31aEf6683db6B902084cB0FFECe40Da), Aero Basic Volatile [`0x8E6a9FCd1d638CC760Ffba397605Fe3355dE76D2`](https://basescan.org/address/0x8E6a9FCd1d638CC760Ffba397605Fe3355dE76D2), Aero Basic Stable [`0x78589E876edcEbdce72ee3436ab3c9AD3a7cEF2D`](https://basescan.org/address/0x78589E876edcEbdce72ee3436ab3c9AD3a7cEF2D).
+- **Adapter 10 (Algebra Integral):** QuickSwap V4 [`0xC5396866754799B9720125B104AE01d935Ab9C7b`](https://basescan.org/address/0xC5396866754799B9720125B104AE01d935Ab9C7b), Hydrex Integral [`0x36077D39cdC65E1e3FB65810430E5b2c4D5fA29E`](https://basescan.org/address/0x36077D39cdC65E1e3FB65810430E5b2c4D5fA29E), Treble V4 [`0xAC900f12fB25d514e3ccFE8572B153A9991cA4e7`](https://basescan.org/address/0xAC900f12fB25d514e3ccFE8572B153A9991cA4e7).
+
+For external Base aggregator routes, AchSwap also quotes KyberSwap ([`0x6131…37b5`](https://basescan.org/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5) / V3 [`0x6868…32D7`](https://basescan.org/address/0x6868D319c8c9A78F7d39DC3602C5c917315132D7)) and LI.FI ([`0x1231…4EaE`](https://basescan.org/address/0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE)) at 0% AchSwap fee.

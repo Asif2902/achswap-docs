@@ -1,18 +1,16 @@
 ---
 sidebar_position: 1
-description: "AchSwap's contracts on Arc Mainnet: V2 and V3 liquidity, the route executor and its adapters, the gasless executor, and what their owners can change."
+description: "AchSwap's contracts on Arc Mainnet (5042) and Base Mainnet (8453): route executors and adapters, Arc V2/V3 liquidity, Arc-only gasless executor, and Safe + Operator governance."
 ---
 
 # Smart contracts
 
-AchSwap on Arc Mainnet has four groups of contracts:
+AchSwap deploys completely isolated smart-contract suites per chain:
 
-- its own V2 and V3 liquidity;
-- the swap executor and its adapters, which execute every AchSwap route;
-- the gasless executor;
-- a helper for paying with native USDC.
+- **Arc Mainnet (`5042`):** V2 and V3 liquidity, **`AchRouteExecutorV3`** + 6 consolidated adapters (IDs `2, 3, 4, 5, 6, 8`), **`AchSponsoredExecutorV5`** (truly gasless zero-approval-tx execution, Arc-only), and the native USDC periphery helper (`AchArcNativeUsdcAdapter`).
+- **Base Mainnet (`8453`, swap-only):** **`AchRouteExecutorBase`** (`0x57F8…07e1`) + 23 adapters (IDs `2, 3, 4, 6, 8–26`) covering 88 verified Base DEX sources, vaults, and prop-AMMs. No AchSwap V2/V3 liquidity contracts or gasless executor are deployed on Base. Agent Wallet (Automatic mode) on Base is **next upcoming**; Base Developer Portal / API expansion is **on hold** pending full onboarding across Base pools.
 
-Every live AchSwap contract is source-verified on [ArcScan](https://arc.etherscan.io) (checked 20 October 2026). Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Addresses are in the [address reference](/technical/contract-addresses).
+Earlier Arc Mainnet contracts are source-verified on [ArcScan](https://arc.etherscan.io) (checked 20 October 2026). The Arc V3 (9 December 2026), Arc Gasless V5 (`AchSponsoredExecutorV5`, 14 December 2026), and Base Mainnet 23-adapter (11 December 2026) contracts are live and sealed on chain and queued for explorer source verification. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Every address and deployment transaction is in the [address reference](/technical/contract-addresses).
 
 ## AchSwap V2 and V3
 
@@ -29,31 +27,28 @@ AchSwap's own V4 contracts are not deployed on Arc Mainnet. Uniswap V4 is an ind
 
 ## Swap execution
 
-**AchRouteExecutorV2** executes every AchSwap route in one transaction (since 20 October 2026; it replaced AchRouteExecutor, with the same routes and output for about 22% less gas):
+**`AchRouteExecutorV3`** (Arc `5042`, deployed 9 December 2026, replacing `AchRouteExecutorV2`) and **`AchRouteExecutorBase`** (Base `8453`, unified 23-adapter deployment `0x57F8…07e1` on 11 December 2026) share the same exact-input interface and packed route versions:
 
-- It takes an exact-input plan of up to 8 branches and 32 steps, with up to 8 steps per branch. Each step names an adapter and a pool.
-- It pays pools straight from its own balance, at the request of five **execution adapters**, without any third-party router:
-  - V2 pairs;
-  - V3 and Slipstream pools;
-  - Uniswap V4 pools, including hooked pools;
-  - Lunya pools;
-  - Virtuals launch curves.
-- It measures what every step actually produced and charges **0.25%** once, on the final output. The fee goes straight to the AchSwap treasury Safe; there is no fee vault.
-- It pays the recipient and requires the recipient's real balance increase to reach their minimum. Otherwise the whole transaction reverts.
-- It holds nothing between transactions: each step spends exactly its input, and a native USDC remainder below one unit is refunded.
+- Unified **`v3` linear** routes (up to 8 branches, 8 steps per branch, 48 total steps, optional `FLAG_SINGLE_PULL` so multi-branch inputs pull once) and **`v4` topological DAG** routes (up to 16 tokens, 48 steps, `shareBps` split encoding, strict acyclic `inIdx < outIdx`).
+- Direct executor-to-pool settlement via immutable **execution adapters** (no third-party routers):
+  - **Arc (`AchRouteExecutorV3`):** Adapter `2` (4 V2 factories; ACTFUN dropped), `3` (13 V3 & Slipstream factories consolidated, incl. Aero CL `0x7F83`), `4` (Uniswap V4), `5` (Lunya), `6` (Virtuals launch curves), `8` (PancakeSwap Infinity CL).
+  - **Base (`AchRouteExecutorBase`):** Adapter `2` (18 V2 factories), `3` (21 V3 & Slipstream factories), `4` (Uniswap V4 + swap-hooks), `6` (Virtuals Bonding V1/V2/V4), `8` (PancakeSwap Infinity CL V2 with hooks & dynamic fees), `9` (7 Solidly V2 factories incl. Mode 4), `10` (9 Algebra Integral/V1.9 factories), `11` (Curve all 5 factories), `12` (Fluid DEX T1 ERC-20 & native ETH), `13` (WOOFi V2.2), `14` (DODO V2 `DPP`/`DVM`/`DSP`), `15` (Maverick V2), `16` (Sky/Spark PSM3), `17` (Balancer V2 + Gyro ECLP), `18` (Balancer V3 + Frontier Finance), `19` (PancakeSwap Infinity Bin), `20` (12 Safe-allowlisted ERC-4626 vaults incl. 5 Aave V3 Static aTokens), `21` (Metric Prop-AMM), `22` (Oracle AMMs: `ElfoMofi`, `LiquidFi`, `Spire`), `23` (iZiSwap), `24` (EulerSwap V2), `25` (3 Liquidity Book factories: `SectorOne`, `E3`, `Umbrae`), `26` (`MantaAMMV2`, `Syntropia`).
+- Measures what every step actually produced and applies the live protocol fee (currently **0% / 0 bps** on regular & Developer API swaps; Arc gasless swaps collect **0.12%** via the partner slot) once, on the final output. Fees go straight to the AchSwap treasury Safe (`0x0dbd…BCf0`); there is no fee vault.
+- Pays the recipient and reverts if the recipient's real balance increase is below `minNetAmountOut`.
+- Holds nothing between transactions: each step spends its full input, transient storage guards reentrancy, and Arc native USDC remainders below `10^12` wei are refunded.
 
-The executor does not discover routes. AchSwap's [routing engine](/technical/routing-engine) computes them, and anyone can encode one. The interface, route encoding, adapter payloads and safety rules are on the [swap execution](/technical/swap-execution) page.
+The executors do not discover routes. AchSwap's [routing engine](/technical/routing-engine) computes them, and anyone can encode one. The interface, route encoding, adapter payloads and safety rules are on the [swap execution](/technical/swap-execution) page.
 
-## Gasless
+## Gasless (Arc Mainnet only)
 
-**AchSponsoredExecutorV3** runs gasless swaps:
+**`AchSponsoredExecutorV5`** (`0xc71698D0992749315BE73D23F23F1876A3997643`, deployed atomically in 1 tx on 14 December 2026 on Arc `5042`, replacing `AchSponsoredExecutorV4`; not deployed on Base) runs **zero-approval-tx** gasless swaps:
 
-1. The user signs one Permit2 witness that binds the whole swap.
-2. An allowlisted relayer submits it and pays the gas.
-3. The executor pulls the exact input through Permit2 and calls an allowlisted target (KyberSwap, LI.FI or AchRouteExecutorV2) with the signed calldata.
-4. The executor checks the minimum against the user's actual balance increase.
+1. If Permit2 lacks allowance, the user signs an exact-amount EIP-2612 `permit` to Permit2 (`value = order.amountIn`, `deadline = order.deadline`) off-chain with $0 gas.
+2. The user signs a Permit2 `PermitWitnessTransferFrom` binding the entire swap.
+3. An allowlisted relayer submits `executeWithPermit(...)` (or `execute(...)` if allowance already exists) and pays the gas.
+4. On chain, the executor applies the exact permit inside `try/catch` (front-run immune), pulls `order.amountIn` via Permit2 (returning allowance to `0`), calls an allowlisted target (`AchRouteExecutorV3`, KyberSwap, or LI.FI), resets router approval to `0`, and enforces `minAmountOut` on the user's actual balance delta.
 
-Inputs are limited to USDC, EURC and cirBTC. Output tokens are not restricted. See [gasless architecture](/technical/gasless).
+Inputs are limited to `USDC`, `EURC`, and `cirBTC`. Output tokens are not restricted. See [gasless architecture](/technical/gasless).
 
 ## Native USDC helper
 
@@ -61,18 +56,22 @@ Inputs are limited to USDC, EURC and cirBTC. Output tokens are not restricted. S
 
 ## Arc USDC
 
-The ERC-20 USDC at `0x3600000000000000000000000000000000000000` has 6 decimals. Native USDC uses 18-decimal units and is the same balance. AchRouteExecutorV2 accepts and pays either form: it treats both as one balance (10¹² native units per ERC-20 unit), so no conversion step is needed. Pools and ordinary routers use the ERC-20 form. The V2/V3 routers' WETH placeholder is an unsupported contract, so their ETH-path methods are not used on Arc.
+The ERC-20 USDC at `0x3600000000000000000000000000000000000000` has 6 decimals. Native USDC uses 18-decimal units and is the same balance. `AchRouteExecutorV3` accepts and pays either form: it treats both as one balance (10¹² native units per ERC-20 unit), so no conversion step is needed. Pools and ordinary routers use the ERC-20 form. The V2/V3 routers' WETH placeholder is an unsupported contract, so their ETH-path methods are not used on Arc.
 
-## What the owners can and cannot do
+## Two-role governance (`Owner` Safe + `Operator` EOA) {#what-the-owners-can-and-cannot-do}
 
-| Contract | The owner can | The owner cannot |
-| --- | --- | --- |
-| AchRouteExecutorV2 | Pause execution. Disable an adapter. Add an adapter after a 2-day delay. Lower the fee at once, or raise it after a 2-day delay, up to 1%. Change the fee recipient after a 2-day delay, and only if the new recipient accepts. | Move user funds. Apply a new fee to a plan built under the old one (the plan carries the fee version). Point an existing adapter id at different code. Renounce ownership. |
-| Execution adapters | Deny a Uniswap V4 hook (adapter 4 only). | Change factories, fees, callback selectors or the PoolManager. Call an adapter at all: only the executor can. |
-| AchSponsoredExecutorV3 | Curate the input tokens, targets, spenders and relayers. Pause. | Change a signed swap, or pull more than the signed amount. |
+`AchRouteExecutorV3` (Arc), `AchSponsoredExecutorV5` (Arc), and `AchRouteExecutorBase` (Base) use **`Ownable2Step`** owned by the AchSwap treasury Safe (`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`) paired with a restricted **Operator EOA** (`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`). `AchRouteExecutorV3` and `AchRouteExecutorBase` have permanently sealed one-shot bootstraps (`initialized = true`); `AchSponsoredExecutorV5` wired all allowlists atomically in its constructor with zero bootstrap window.
+
+| Contract | Safe (`Owner`) can | Operator (EOA) can | Neither can |
+| --- | --- | --- | --- |
+| `AchRouteExecutorV3` & `AchRouteExecutorBase` | Unpause after a pause. Activate a scheduled adapter after the 48-hour timelock. Disable an adapter. Lower the fee immediately, or schedule/execute a fee increase (max 1%) after 48 hours. Change the fee recipient (48-hour delay + acceptance). Update `operator`. Transfer ownership (2-step). | Schedule a new adapter (starts 48-hour timelock). Cancel a pending adapter. Emergency `pause()`. | Move user funds. Apply a new fee to a plan signed under an older `feeConfigVersion`. Reuse an existing adapter ID for new bytecode. Renounce ownership. |
+| Execution adapters | Clear a denied Uniswap V4 hook (`setHookDenied(hook, false)`, adapter 4 only). | Deny a Uniswap V4 hook (`setHookDenied(hook, true)`, deny-only, adapter 4 only). | Change factories, fees, callback selectors, or PoolManagers. Call an adapter directly (only the executor can). |
+| `AchSponsoredExecutorV5` (Arc only) | Add or remove input tokens, targets, spenders, and relayers. Unpause. Rescue tokens/native value sent by mistake to `owner()`. Update `operator`. | Emergency `pause()` and containment `remove*` (cannot add entries or unpause). | Alter a signed swap, pull more than `amountIn`, leave a standing Permit2 allowance, or bypass Permit2 verification. |
+
+Live executor state is tracked on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
 
 ## Verification
 
-All live contracts are verified on [ArcScan](https://arc.etherscan.io) with exact source matches and constructor arguments (checked 20 October 2026). The executor and its adapters were compiled with solc 0.8.24 (via-IR, optimizer 200 runs, EVM cancun). Their deployed runtime bytecode matches the verified sources.
+Earlier Arc contracts (V2/V3 DEX, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) are verified on [ArcScan](https://arc.etherscan.io) (checked 20 October 2026). The new `AchRouteExecutorV3`, `AchSponsoredExecutorV5`, `AchRouteExecutorBase`, and their adapters were compiled with `solc 0.8.24` (`via-IR`, optimizer 200 runs, EVM `cancun`) and are queued for source verification on ArcScan and BaseScan.
 
 See [fees](/technical/fee-structure) and [smart routing](/achswap/smart-routing).

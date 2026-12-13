@@ -9,7 +9,7 @@ description: "Complete AchSwap API swap examples in TypeScript (viem) and Python
 
 This page has a complete, copyable swap for each language. Each one walks through the same steps:
 
-1. use your API key (from [support@achswap.app](mailto:support@achswap.app));
+1. use your API key (create a free key in the [AchSwap Developer Portal](https://developer.achswap.app));
 2. request a quote;
 3. read the response;
 4. prepare the swap transaction;
@@ -31,15 +31,21 @@ Install `viem`, save this as `swap.ts`, and run it with your key and a funded wa
 
 Use a dedicated wallet that holds only what it needs to trade, keep its private key in a secrets manager or environment variable, and never commit it. In a web app, there is no private key on your side at all: the user's wallet signs.
 
-```ts
-// swap.ts: a complete AchSwap Developer API swap with viem.
+```ts title="swap.ts"
+// Complete AchSwap Developer API swap with viem.
 // Run: ACHSWAP_KEY=ach_dev_… PRIVATE_KEY=0x… npx tsx swap.ts
 import {
-  createPublicClient, createWalletClient, defineChain, erc20Abi, formatUnits, http, type Hex,
+  createPublicClient,
+  createWalletClient,
+  defineChain,
+  erc20Abi,
+  formatUnits,
+  http,
+  type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-// 1. Your API key, from support@achswap.app. Keep it on the server.
+// 1. Your API key, from https://developer.achswap.app. Keep it on the server.
 const API = process.env.ACHSWAP_API ?? "https://trade.achswap.app/api/v1";
 const API_KEY = process.env.ACHSWAP_KEY!;
 
@@ -175,7 +181,7 @@ const swap = await call<Swap>("swap", {
 
 ## Python (requests and web3.py 7)
 
-```python
+```python title="swap.py"
 import os
 import requests
 from web3 import Web3

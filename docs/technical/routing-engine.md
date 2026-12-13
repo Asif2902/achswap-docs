@@ -14,13 +14,15 @@ AchSwap's router finds the route, and the [route executor](/technical/swap-execu
 | Uniswap V2, AchSwap V2, DyorSwap and Architex | Constant product, 0.30% | 2 |
 | Uniswap V3, AchSwap V3, Synthra V3 (two factories), UnitFlow V3, SushiSwap V3, Bugle and FlutchPad | Concentrated liquidity, every fee tier | 3 |
 | Slipstream: Aero CL (two factories), Archery and Topaz | Concentrated liquidity with per-pool fees | 3 |
-| Slipstream: Aero CL's newer factory (21 October 2026), routed once adapter 7 is active (from 31 October 2026) | Concentrated liquidity with per-pool fees | 7 |
+| Slipstream: Aero CL's newer factory (21 October 2026), adapter active as checked 4 November 2026 | Concentrated liquidity with per-pool fees | 7 |
 | Uniswap V4, including launchpad hooks (Aka.fun, o1 Launchpad, Minara.fun, Argus, Long.supply, Foci, Faze, Peach, FlutchPad) | Hookless and hooked pools | 4 |
 | Lunya | Concentrated-liquidity and constant-product pools | 5 |
 | Virtuals launch curves, for tokens that have not yet graduated to a Uniswap V2 pair | Bonding curve against VIRTUAL | 6 |
-| Native USDC ↔ `0x3600` USDC | One balance, two interfaces | 1 |
+| Native USDC ↔ `0x3600` USDC | One balance, two interfaces; handled by the executor | No adapter |
 
 The exact factory list is under [configured factories](/technical/contract-addresses#configured-factories). A source only contributes when it has a pool for the pair with usable liquidity.
+
+On 4 November 2026, all seven pools enumerated by Aero CL's newer factory were recognized by the production index.
 
 ## How a route is chosen
 
@@ -32,7 +34,7 @@ The exact factory list is under [configured factories](/technical/contract-addre
   - the current fee of Slipstream and Lunya pools;
   - fees taken by V4 hooks during swaps.
 - **Splits.** The input can be split across up to eight branches, over different pools and DEXs, when the split pays more after gas. When branches share a pool, the router prices it in the order the executor will trade it.
-- **Fee.** The quoted amount is net of the 0.25% AchSwap fee.
+- **Fee.** The quoted amount is net of any applicable AchSwap fee (0% on regular swaps, 0.12% on gasless swaps).
 - **Against KyberSwap and LI.FI.** The swap page then compares this quote with KyberSwap's and LI.FI's on what each route is expected to deliver: its quote less its network cost, and KyberSwap's also less the 0.12 bp its transactions were measured to deliver below its quotes. See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen).
 
 ## Verification
@@ -82,4 +84,4 @@ The same definition applies to every provider: KyberSwap's and LI.FI's outputs a
 
 ## API
 
-Applications can request AchSwap routes and ready-to-sign transactions through the [Developer API](/developers/developer-api). To get a key, email [support@achswap.app](mailto:support@achswap.app).
+Applications can request AchSwap routes and ready-to-sign transactions through the [Developer API](/developers/developer-api). Create a free API key in the [AchSwap Developer Portal](https://developer.achswap.app), or email [support@achswap.app](mailto:support@achswap.app) for higher limits.
