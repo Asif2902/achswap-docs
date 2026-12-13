@@ -1,15 +1,15 @@
 ---
 sidebar_position: 2
-description: "AchRouteExecutorV2 reference: the execute() interface, the packed route, limits, validation, execution sequence, adapters, errors and administration."
+description: "AchRouteExecutorV3 (Arc) and AchRouteExecutorBase (Base) reference: execute() interface, v3 linear and v4 DAG packed routes, limits, validation, adapters, and governance."
 ---
 
 # Swap execution
 
-Every AchSwap route executes in one transaction on **AchRouteExecutorV2** (`0xF69036De0e32566CfF7C79c29229D441cdE3e48E`). The executor takes an exact-input plan and runs it through a fixed set of execution adapters. It measures what each step actually produced and charges the protocol fee once, on the final output. It then pays the recipient and checks the recipient's minimum against the balance they actually received. If any part fails, the whole transaction reverts.
+Every native AchSwap route executes in one transaction on **`AchRouteExecutorV3`** (`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`) on **Arc Mainnet (`5042`)** or **`AchRouteExecutorBase`** (`0x57F8C5C1950E70162778EE9643A9455D830407e1`) on **Base Mainnet (`8453`)**. Both executors share the same `execute()` signature, take an exact-input plan through a fixed set of immutable execution adapters, charge the protocol fee once on final output, pay the recipient, and verify the recipient's actual balance delta against `minNetAmountOut`.
 
-The executor does not look for routes. It holds no funds between transactions, makes no arbitrary calls and uses no `delegatecall`. Plans come from AchSwap's [routing engine](/technical/routing-engine), or from any integrator who encodes one by hand.
+Both executors hold no funds between transactions, make no arbitrary calls, use no `delegatecall`, and protect execution with EIP-1153 transient reentrancy locks.
 
-AchRouteExecutorV2 replaced AchRouteExecutor on 20 October 2026. It executes the same routes with the same output for about 22% less gas: AchSwap ran 77 live routes through both executors on Arc mainnet state, at the same block, and the median route went from 861,000 to 646,000 gas. Each route used 12–35% less gas. The interface, limits, fees, events and administration are unchanged; the route encoding and the adapters are new. Addresses are listed under [contract addresses](/technical/contract-addresses#swap-execution).
+On **Arc Mainnet**, `AchRouteExecutorV3` replaced `AchRouteExecutorV2` (`0xF69036De0e32566CfF7C79c29229D441cdE3e48E`) on 9 December 2026 with `v3` linear (`FLAG_SINGLE_PULL`) and `v4` topological DAG routes, compact adapter payload support, consolidated adapter 3 (all 13 V3/Slipstream factories including Aero CL `0x7F83`), ACTFUN removed from adapter 2, and Safe-owned two-role governance. Addresses and deployment transactions for both chains are in [contract addresses](/technical/contract-addresses).
 
 ## Interface
 
@@ -47,24 +47,42 @@ struct PartnerFeeConfig {
 
 ## Route encoding
 
-The route is packed bytes, read straight from calldata:
+`AchRouteExecutorV3` (Arc) and `AchRouteExecutorBase` (Base) both accept two packed calldata route versions (replacing legacy `v2` used by `AchRouteExecutorV2`):
+
+**Version 3 — linear branches (with optional single-pull flag):**
 
 ```text
-uint8   version        = 2
-uint8   branchCount
+uint8   version        = 3
+uint8   flags          = 0x00 | 0x01 (FLAG_SINGLE_PULL)
+uint8   branchCount    (1..8)
 per branch:
   uint128 amountIn
-  uint8   stepCount
+  uint8   stepCount    (1..8, max 48 total steps)
   per step:
     uint16  adapterId
     address tokenOut
     uint16  dataLength
-    bytes   data       (dataLength bytes)
+    bytes   data       (dataLength bytes; compact or ABI-encoded)
 ```
 
-A **branch** is one independent path from `tokenIn` to `tokenOut`, and its `amountIn` is the share of the input it trades. A **step** is a single swap: adapter `adapterId` trades the branch's current token into `tokenOut` through the pool that `data` identifies. Branches run in order. Each step trades the full measured output of the step before it.
+**Version 4 — topological DAG (split/merge routing without redundant hops):**
 
-USDC is always carried as its ERC-20, `0x3600…0000`, inside a route, never as `address(0)`. With native USDC input, branch amounts are in the ERC-20's 6-decimal units.
+```text
+uint8     version            = 4
+uint8     flags              = 0x00 | 0x01 (FLAG_SINGLE_PULL)
+uint8     tokenCount         (2..16; index 0 = start token, tokenCount-1 = end token)
+address[] intermediateTokens (tokenCount - 2 unique nonzero addresses)
+uint8     stepCount          (1..48)
+per step:
+  uint8   inIdx
+  uint8   outIdx             (strict topological order: inIdx < outIdx <= tokenCount - 1)
+  uint16  adapterId
+  uint16  shareBps           (1..10000 share of remaining balance at inIdx)
+  uint16  dataLength
+  bytes   data               (dataLength bytes)
+```
+
+On **Arc**, native USDC (`address(0)`, 18 decimals) is represented inside routes by `0x3600…0000` (6 decimals, `nativeScale = 10^12`). On **Base**, native ETH (`address(0)`, 18 decimals) is represented inside routes by `WETH9` (`0x4200…0006`, 18 decimals, `nativeScale = 1`); the Base executor wraps incoming `msg.value` and unwraps native ETH output automatically.
 
 Example: 1 USDC (1,000,000 units) to token X. 70% goes through a V2 pair, and 30% goes through two concentrated pools via EURC.
 
@@ -82,7 +100,8 @@ branch 1  amountIn 300000  2 steps: (3, EURC, abi.encode(v3Factory, 500)),
 | Encoded route | 24,576 bytes |
 | Branches | 8 |
 | Steps per branch | 8 |
-| Steps in total | 32 |
+| Steps in total | 48 (v3 / v4; legacy v2 was 32) |
+| DAG tokens (v4) | 16 |
 | Step `data` | 2,048 bytes |
 | Protocol fee | 100 bps (1%) |
 | Partner fee | 100 bps (1%) |

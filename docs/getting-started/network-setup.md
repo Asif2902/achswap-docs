@@ -54,4 +54,23 @@ If your assets are on another chain, use the [Bridge](/achswap/bridge) to move t
 | EURC | `0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1` | 6 |
 | cirBTC | `0x171A4217b86A807A64eB94757Db6849fb4bDbAA0` | 8 |
 
-The full list, with the protocol contracts, is in the [contract reference](/technical/contract-addresses#tokens).
+The full list, with the protocol contracts, is in the [contract reference](/technical/contract-addresses#arc-mainnet-5042).
+
+---
+
+## Base Mainnet (8453)
+
+AchSwap also supports **token swaps** (and bridging) on **Base Mainnet**. Liquidity pools and zero-approval gasless swaps (`AchSponsoredExecutorV5`) remain **Arc Mainnet only**. **Agent Wallet (Automatic mode) on Base is next upcoming**, while **Base Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
+
+| Wallet field | Value |
+| --- | --- |
+| Network name | Base |
+| Chain ID | `8453` (`0x2105`) |
+| RPC URL | `https://mainnet.base.org` |
+| Currency symbol | ETH |
+| Block explorer | [basescan.org](https://basescan.org) |
+
+- **Gas & wrapping:** Base uses **ETH** for network fees. Inside AchSwap's swap UI you can wrap and unwrap `ETH ↔ WETH` (`0x4200000000000000000000000000000000000006`) directly, and native ETH swaps through `AchRouteExecutorBase` require no separate approval.
+- **Core tokens:** `WETH9` (`0x4200000000000000000000000000000000000006`), `USDC` (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`), `EURC` (`0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42`), plus 80+ verified Base tokens including tokenized RWAs.
+
+See the [Base contract reference](/technical/contract-addresses#base-mainnet-8453) for `AchRouteExecutorBase` (`0x57F8…07e1`), its 23 adapters, and all 88 configured DEX sources.
