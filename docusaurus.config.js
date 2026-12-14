@@ -10,7 +10,7 @@ module.exports = async function createConfig() {
   /** @type {import('@docusaurus/types').Config} */
   const config = {
   title: 'AchSwap Documentation',
-  tagline: 'The DEX aggregator on Arc Mainnet',
+  tagline: 'Multi-chain DEX aggregator on Arc Mainnet & Base Mainnet',
   url: 'https://docs.achswap.app',
   baseUrl: '/',
   // Pages are served as /path/ (a directory index on the host). Canonical URLs, the sitemap and every
@@ -221,8 +221,8 @@ module.exports = async function createConfig() {
       copyright: `Copyright © ${new Date().getFullYear()} AchSwap.`,
     },
     announcementBar: {
-      id: 'announcement-mainnet-2026',
-      content: 'AchSwap on Arc Mainnet · Chain ID 5042',
+      id: 'announcement-mainnet-arc-base-2026',
+      content: 'AchSwap · Live on Arc Mainnet (5042) & Base Mainnet (8453) · 0% Regular Swap Fee',
       backgroundColor: '#003579',
       textColor: '#ffffff',
       isCloseable: true,

@@ -1,60 +1,59 @@
 ---
 sidebar_position: 1
-title: "AchSwap: DEX aggregator on Arc"
-sidebar_label: AchSwap on Arc
-description: AchSwap is a DEX aggregator on Arc Mainnet. It compares its own router with KyberSwap and LI.FI, and offers V2 and V3 liquidity, a LI.FI bridge, AI assistant access and a developer API.
+title: "AchSwap: DEX aggregator on Arc & Base"
+sidebar_label: Introduction
+description: AchSwap is a multi-chain DEX aggregator on Arc Mainnet (5042) and Base Mainnet (8453). It compares its own indexed routers with KyberSwap and LI.FI, offers zero-approval gasless swaps, V2/V3 liquidity on Arc, a LI.FI bridge, AI assistant access, and a Developer API.
 ---
 
-# AchSwap on Arc
+# AchSwap
 
-AchSwap is a **DEX aggregator on Arc Mainnet** (chain ID 5042). For every swap it compares its own router, which reads the pools of every supported DEX on Arc, with the KyberSwap and LI.FI aggregators, and uses the route expected to leave you the most after fees and gas. It also has its own V2 and V3 liquidity pools and an XP program, and offers a bridge interface powered by LI.FI, a third-party service. You keep custody the whole time: every action is a transaction or a signature from your own wallet, or, in Automatic mode, made within the permissions your wallet signed.
+AchSwap is a **multi-chain DEX aggregator on Arc Mainnet (`5042`) and Base Mainnet (`8453`)**. For every swap it compares its own indexed router — which reads pools across every supported DEX on that chain and simulates every candidate on chain — with the KyberSwap and LI.FI aggregators, and routes through whichever path is expected to leave you the most after fees and gas. It also offers zero-approval gasless swaps on both chains, V2 and V3 liquidity pools on Arc, a cross-chain XP program, a bridge powered by LI.FI, AI assistant integration (MCP + Agent Wallets), and a Developer API. You keep full custody the whole time: every action is a transaction or off-chain signature from your own wallet, or, in Automatic mode, executed strictly within the on-chain permissions your wallet signed.
 
 ## What you can do
 
 | | | Status |
 | --- | --- | --- |
-| [Swap](/achswap/swap) | Trade tokens on **Arc Mainnet** and **Base Mainnet** (`8453`), comparing AchSwap's native indexed router against KyberSwap and LI.FI. | Live |
-| [Gasless swaps](/achswap/gasless) | Pay with USDC, EURC or cirBTC on Arc with **zero approval transactions and $0.00 gas** (exact-amount EIP-2612 + Permit2 on `AchSponsoredExecutorV5`). | Live (Arc) |
-| [Liquidity](/achswap/add-liquidity) | Deposit into AchSwap V2 or V3 pools and earn a share of every swap's fee. | Live (Arc) |
+| [Swap](/achswap/swap) | Trade tokens on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** at **0% AchSwap fee**, comparing AchSwap's indexed routers against KyberSwap and LI.FI. | Live (Arc & Base) |
+| [Gasless swaps](/achswap/gasless) | Pay with `USDC`, `EURC`, or `cirBTC` on Arc — or `USDC`, `EURC`, or `cbBTC` on Base — with **zero approval transactions and $0.00 gas** (exact-amount EIP-2612 + Permit2 on `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5`), backed by a [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees). | Live (Arc & Base) |
+| [Liquidity](/achswap/add-liquidity) | Deposit into AchSwap V2 or V3 pools and earn trading fees. | Live (Arc) |
 | [Bridge](/achswap/bridge) | Move tokens between Arc, Base, and 65+ chains, Solana included. | Live, through LI.FI (external) |
-| [Explore](/achswap/explore) | Browse and search Arc tokens by price, volume and liquidity. | Live, data from DEX Screener (external) |
-| [AI assistants & Agent Wallet](/ai/ai-assistants) | Use AchSwap from Claude, ChatGPT or Cursor: approve each transaction manually, or trade from an agent wallet within your signed limits. | Live (Arc) · **Base next upcoming** |
-| [Developer API & Portal](/developers/developer-api) | AchSwap quotes and ready-to-sign swap transactions for your own app at [developer.achswap.app](https://developer.achswap.app). | Live (Arc) · **Base on hold** |
-| [Quests and XP](/quests/overview) | Earn XP for swaps, bridges and liquidity; levels and a leaderboard. | Live |
-| [Pools](/achswap/pools) | A page per pool: price history, volume, liquidity, depth and trades. | Live |
-| [Analytics](/achswap/analytics) | Swap and bridge volume through AchSwap, day by day. | Live |
-| [System status](/help/status) | Live availability for trading, APIs, MCP and on-chain executor fee and timelock state at [status.achswap.app](https://status.achswap.app). | Live |
+| [Explore](/achswap/explore) | Browse and search Arc and Base tokens by price, volume, and liquidity, with on-chain Multicall3 `decimals()` verification and multi-source logo enrichment. | Live (Arc & Base) |
+| [AI assistants & Agent Wallet](/ai/ai-assistants) | Use AchSwap from Claude, ChatGPT, or Cursor: approve each transaction manually, or trade from an agent wallet within your signed limits. | Live (Arc) · **Base next upcoming** |
+| [Developer API & Portal](/developers/developer-api) | Verified Arc quotes and ready-to-sign `AchRouteExecutorV3` transactions for your own app at [developer.achswap.app](https://developer.achswap.app). | Live (Arc) · **Base on hold** |
+| [Quests and XP](/quests/overview) | Earn XP across Arc and Base swaps (regular & gasless), bridges, and Arc liquidity; levels, Basenames (`*.base.eth`), and leaderboard. | Live (Arc & Base) |
+| [Pools](/achswap/pools) | A page per Arc pool: price history, volume, liquidity, depth, and trades. | Live (Arc) |
+| [Analytics](/achswap/analytics) | Verified swap and bridge volume through AchSwap across Arc and Base, day by day. | Live (Arc & Base) |
+| [System status](/help/status) | Live availability for trading, APIs, MCP, and on-chain executor fee and timelock state at [status.achswap.app](https://status.achswap.app). | Live |
 
-AchSwap's own V4 liquidity contracts are not deployed on Arc Mainnet; AchSwap routes through Uniswap V4 pools instead.
+AchSwap's own V4 liquidity contracts are not deployed on Arc or Base; AchSwap routes through Uniswap V4 pools instead.
 
 ## How a swap finds its price
 
-AchSwap's own router reads the pools of every supported DEX on Arc and looks for the route that pays the most. It can split one trade across several pools and chain up to three hops. Before one of its quotes is shown, the exact transaction is simulated against the live contracts, so the amount you see is what the contract would pay at that moment. KyberSwap and LI.FI are independent aggregators with their own sources; AchSwap asks them for quotes and compares.
+AchSwap runs dedicated indexed routers for Arc and Base. Each router reads supported pools directly from chain state, evaluates direct paths, multi-hop routes, linear splits (`v3`), and merged topological DAGs (`v4`), refreshes competitive pools at the exact quoting block before finalizing large trades, and simulates the finished `execute()` transaction on chain before showing the quote. KyberSwap and LI.FI are queried in parallel, and the route with the highest expected net delivery after fees and gas wins.
 
-It covers:
+- **Arc Mainnet (`AchRouteExecutorV3`, 6 consolidated adapters):** Uniswap V2/V3/V4 (incl. hooked pools), AchSwap V2/V3, Synthra V3 (two factories), UnitFlow V3, Slipstream (Aero CL all 3 factories, Archery, Topaz), PancakeSwap Infinity CL, Lunya, DyorSwap, Architex, SushiSwap V3, Bugle, FlutchPad, and Virtuals launch curves.
+- **Base Mainnet (`AchRouteExecutorBase`, 23 adapters, 88 verified sources):** Aerodrome Slipstream & V2, Uniswap V2/V3/V4, PancakeSwap V2/V3/Infinity CL & Bin, Curve (5 factories), Fluid DEX T1, Balancer V2/V3 & Frontier, WOOFi V2.2, DODO V2, Maverick V2, Sky/Spark PSM3, Algebra Integral/V1.9, 12 ERC-4626 vaults, Virtuals Bonding, Metric Prop-AMM, Oracle Prop-AMMs, iZiSwap, EulerSwap V2, Liquidity Book, `MantaAMMV2`, `Syntropia`, and more.
 
-- Uniswap V2, V3 and V4, including V4 pools with hooks;
-- AchSwap V2 and V3;
-- Synthra, UnitFlow, Slipstream (Aero CL, Archery, Topaz) and Lunya;
-- DyorSwap, Architex, SushiSwap V3, Bugle and FlutchPad;
-- Virtuals launch curves, for tokens that have not yet moved to a regular pool.
+Native AchSwap routes settle in one atomic transaction at **0% AchSwap fee** on regular and Developer API swaps. Gasless swaps use either a fixed fee or AchSwap's [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees) (tapering down to **0.02%** on large trades while enabling minimums down to **$1.00**), and LI.FI bridges carry **0.25%**. See [smart routing](/achswap/smart-routing) and [fees](/technical/fee-structure).
 
-An AchSwap route settles in one transaction on `AchRouteExecutorV3` (Arc) or `AchRouteExecutorBase` (Base), with **0% AchSwap fee** on regular swaps (Arc gasless swaps carry 0.12% to cover relayer gas, and bridges carry 0.25%). See [smart routing](/achswap/smart-routing) for how routes are compared and [fees](/technical/fee-structure) for every fee in one place.
+## Multi-chain status & roadmap
 
-## Multi-chain roadmap (Base & upcoming)
+- **Arc Mainnet (`5042`) — Full Suite Live:** Swaps (`AchRouteExecutorV3`), zero-approval Gasless V5 (`AchSponsoredExecutorV5`), V2/V3 liquidity, Quests & XP, AI MCP + Agent Wallet, and Developer API & Portal (`/api/v1`).
+- **Base Mainnet (`8453`) — Swaps, Gasless V5, Basenames & XP Live:** Native swap aggregation across 88 verified Base DEX sources via `AchRouteExecutorBase` (23 adapters), KyberSwap, and LI.FI at 0% regular fee; zero-approval Gasless V5 (`AchSponsoredExecutorBaseV5`) for `USDC`, `EURC`, and `cbBTC`; verified `*.base.eth` Basenames; and combined Arc + Base swap XP. (All 33/33 live contracts across Arc and Base are source-verified on ArcScan, BaseScan, and Sourcify.)
+- **Agent Wallet on Base — Next upcoming:** Extending [Automatic mode and the agent wallet](/ai/automatic-mode) (already live on Arc Mainnet) to Base Mainnet is the next upcoming milestone.
+- **Developer Portal & API on Base — On hold:** Expanding the [Developer Portal](https://developer.achswap.app) and `/api/v1` to Base Mainnet is a long-running process and is currently **on hold** until AchSwap completes onboarding and gains full access across all Base liquidity pools (including permissioned and private liquidity pools). The Arc Mainnet Developer API and Developer Portal remain live and unaffected.
 
-- **Base Mainnet swaps (Live):** Native swap aggregation across 88 verified Base DEX sources via `AchRouteExecutorBase` (23 adapters), KyberSwap, and LI.FI at 0% AchSwap fee.
-- **Agent Wallet on Base (Next upcoming):** Extending [Automatic mode and the agent wallet](/ai/automatic-mode) (already live on Arc Mainnet) to Base Mainnet is the next upcoming milestone.
-- **Developer Portal & API on Base (On hold):** Expanding the [Developer Portal](https://developer.achswap.app) and `/api/v1` to Base Mainnet is a long-running process and is currently **on hold** until AchSwap completes onboarding and gains full access across all Base liquidity pools (including permissioned and private liquidity pools). The Arc Mainnet Developer API and Developer Portal remain live and unaffected.
+## Gas currencies (Arc vs. Base)
 
-## USDC is also gas
+- **Arc Mainnet (`5042`):** Gas is paid in **USDC** from the same balance you trade (`0x3600…0000` 6-decimal ERC-20 and 18-decimal native currency are two views of one balance). Native USDC swaps through `AchRouteExecutorV3` need no approval.
+- **Base Mainnet (`8453`):** Gas is paid in **ETH** (L2 execution + OP-Stack L1 data fee). Native ETH swaps through `AchRouteExecutorBase` wrap/unwrap `WETH9` automatically with no approval.
 
-Arc pays network fees in USDC, so the USDC in your wallet is both a token you can trade and the balance your fees come from. The same balance shows up in two forms: a 6-decimal ERC-20 at `0x3600000000000000000000000000000000000000` and an 18-decimal native currency. They are not two separate tokens. When you spend all your USDC, the app keeps a little back so the transaction can still pay its fee. [Network setup](/getting-started/network-setup) explains this in more detail.
+On either chain, turning on [Gasless swaps](/achswap/gasless) lets you trade eligible EIP-2612 tokens with **$0.00 gas** and **zero approval transactions**.
 
 ## Where to start
 
-1. [Set up your wallet](/getting-started/wallet-setup) and [add Arc](/getting-started/network-setup).
+1. [Set up your wallet](/getting-started/wallet-setup) and [add Arc or Base](/getting-started/network-setup).
 2. Follow the [quick start](/getting-started/quick-start) for your first swap.
-3. Read [add liquidity](/achswap/add-liquidity) before depositing into a pool.
+3. Read [add liquidity](/achswap/add-liquidity) before depositing into an Arc pool.
 
-Building on AchSwap? Start with the [Developer API](/developers/developer-api) for swaps. Every contract address is in the [contract reference](/technical/contract-addresses).
+Building on AchSwap? Start with the [Developer API](/developers/developer-api). Every verified contract address is in the [contract reference](/technical/contract-addresses).

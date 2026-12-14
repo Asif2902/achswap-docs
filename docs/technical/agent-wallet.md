@@ -33,8 +33,8 @@ Every permission allows no value transfer, can be redeemed only by AchSwap's lis
 
 | Permission | Action | Allowed, and nothing else |
 | --- | --- | --- |
-| Trading | swap | `AchRouteExecutorV2.execute`, paying the agent wallet, with no partner fee |
-| Trading | approve | `approve(spender, amount)` on a token, the spender AchRouteExecutorV2, AchSwap's V2 router, the V3 position manager or LI.FI's Arc diamond |
+| Trading | swap | `AchRouteExecutorV3.execute`, paying the agent wallet, with no partner fee |
+| Trading | approve | `approve(spender, amount)` on a token, the spender `AchRouteExecutorV3`, AchSwap's V2 router, the V3 position manager or LI.FI's Arc diamond |
 | Liquidity | V2 add / remove | The V2 router's `addLiquidity` / `removeLiquidity`, to the agent wallet |
 | Liquidity | V3 mint / collect | The position manager's `mint` / `collect`, to the agent wallet |
 | Liquidity | V3 decrease | `decreaseLiquidity`, which the position manager allows only on the agent wallet's own positions. `increaseLiquidity` is not allowed: it accepts any position |

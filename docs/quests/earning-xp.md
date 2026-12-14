@@ -36,7 +36,20 @@ flowchart TD
 
 ## The daily ladder
 
-Swaps, bridges and liquidity are not paid per dollar. Each UTC day, your total climbs a doubling ladder, and every step reached earns XP:
+Swaps, bridges and liquidity are not paid per dollar. Each UTC day, your USD total **V** climbs a logarithmic doubling ladder capped at 20 steps:
+
+$$
+\text{Steps}(V) = \begin{cases}
+0 & \text{if } V < 1 \\
+\min\!\Bigl(20,\; \bigl\lfloor \log_2 V \bigr\rfloor + 1\Bigr) & \text{if } V \ge 1
+\end{cases}
+$$
+
+$$
+\text{XP}_{\text{day}} = \text{Steps}(V_{\text{swap}}) + 1.2 \cdot \text{Steps}(V_{\text{bridge}}) + 0.5 \cdot \text{Steps}\!\bigl(b_{\text{hold}} \cdot V_{\text{LP}}\bigr)
+$$
+
+where `b_hold` is your eligible Arc liquidity holding boost (`1.00`, `1.25`, `1.50`, or `1.75`; genesis days apply an additional `× 1.5` swap/bridge multiplier). Every doubling step reached earns XP:
 
 | Day's total | Steps | | Day's total | Steps |
 |---|---|---|---|---|

@@ -1,21 +1,21 @@
 ---
 sidebar_position: 1
-title: Swap tokens on Arc
+title: Swap tokens on Arc & Base
 sidebar_label: Swap tokens
-description: "How swaps work on AchSwap: quotes from three providers, approvals, settings, slippage, price impact warnings, and what happens when you confirm."
+description: "How swaps work on AchSwap across Arc Mainnet (5042) and Base Mainnet (8453): three-provider quotes, approvals, settings, slippage, price impact warnings, and swap execution."
 ---
 
 # Swap tokens
 
-1. Open [trade.achswap.app](https://trade.achswap.app) and connect your wallet on [Arc Mainnet](/getting-started/network-setup). Check that the chain ID is 5042.
-2. Choose the input and output tokens, and enter an amount.
-3. Review the estimated output, minimum received, price impact and route before confirming.
+1. Open [trade.achswap.app](https://trade.achswap.app) and connect your wallet on **Arc Mainnet (`5042`)** or **Base Mainnet (`8453`)** ([network setup](/getting-started/network-setup)).
+2. Choose your input and output tokens, and enter an amount.
+3. Review the estimated output, minimum received, price impact, AchSwap fee (`0%` on regular swaps), and route before confirming.
 
-Your wallet may ask for an ERC-20 approval for the route's spender. Keep some USDC for gas.
+Your wallet may ask for an ERC-20 approval for the route's spender on regular swaps. Keep a little **USDC on Arc** or **ETH on Base** for gas — or enable [gasless mode](/achswap/gasless) to trade eligible tokens with `$0.00` gas and zero approval transactions.
 
-Every quote compares three providers: AchSwap's own router, LI.FI same-chain swaps and KyberSwap. The app shows the one expected to leave you the most, after all fees and the network cost: see [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen). The DEXs AchSwap's router covers are listed under [liquidity sources](/achswap/smart-routing#liquidity-sources).
+Every quote compares three providers in parallel: AchSwap's indexed router, **KyberSwap**, and **LI.FI**. The app displays the route expected to deliver the most tokens after fees and network gas: see [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen). The DEXs AchSwap's routers cover on Arc and Base are listed under [liquidity sources](/achswap/smart-routing#liquidity-sources).
 
-Only pools with usable liquidity contribute. LI.FI and KyberSwap are independent, third-party routing providers. The winning route reflects the quotes available at that moment, so it can change on refresh.
+Only pools with usable liquidity contribute. KyberSwap and LI.FI are independent, third-party routing providers. Because pool states update every block, the winning provider can change on refresh.
 
 ## What happens when you swap
 
@@ -25,7 +25,7 @@ sequenceDiagram
   participant App as App
   participant API as AchSwap API
   participant W as Wallet
-  participant Arc as Arc
+  participant Chain as Arc / Base
   You->>App: Tokens and amount
   App->>API: Get quotes
   Note over API: AchSwap router, KyberSwap, LI.FI
@@ -33,40 +33,41 @@ sequenceDiagram
   App->>App: Rank by delivery after gas
   App-->>You: Best route, minimum, cost
   You->>App: Confirm
-  App->>Arc: Read allowance
-  opt Allowance too low
+  App->>Chain: Read allowance
+  opt Allowance too low (regular swap)
     App->>W: Approval request
-    W->>Arc: approve
+    W->>Chain: approve
   end
   App->>API: Build transaction
   API-->>App: Transaction
   App->>W: Sign request
-  W->>Arc: Send
-  Note over Arc: Execute route, enforce minimum
-  Arc-->>App: Receipt
+  W->>Chain: Send
+  Note over Chain: Execute route, enforce minimum
+  Chain-->>App: Receipt
   App-->>You: Done
 ```
 
 Two things are worth knowing about this flow:
 
-- **Nothing is sent until you confirm in your wallet.** Quotes and transaction building happen off chain. The approval and the swap are the only transactions, and you sign both.
-- **The route's contract depends on the provider.** An AchSwap route executes on AchSwap's route executor; a KyberSwap or LI.FI route on that provider's contract. Each needs its own approval. See [architecture](/technical/architecture).
+- **Nothing is sent until you confirm in your wallet.** Quotes and transaction building happen off chain. The approval (if needed) and the swap are the only transactions, and you sign both.
+- **The contract depends on the winning provider and chain.** An AchSwap route executes on `AchRouteExecutorV3` (Arc) or `AchRouteExecutorBase` (Base); a KyberSwap or LI.FI route executes on that provider's contract. Each spender requires its own ERC-20 approval. See [architecture](/technical/architecture).
 
-With [gasless mode](/achswap/gasless) on, you sign a message instead of sending the swap, and a relayer submits it. On EIP-5792-capable wallets, approvals and swaps are bundled into a single confirmation automatically — see [batch transactions](/achswap/batch-transactions).
+With [gasless mode](/achswap/gasless) enabled on Arc or Base, you sign off chain (zero approval transactions, `$0.00` gas) and an allowlisted relayer submits the swap. On EIP-5792-capable wallets, regular approvals and swaps bundle into one confirmation automatically — see [batch transactions](/achswap/batch-transactions).
 
-## Paying with USDC
+## Native currencies (USDC on Arc, ETH on Base)
 
-USDC on Arc is both the gas currency and an ERC-20 token. AchSwap routes can take USDC straight from your balance, so a swap from USDC needs no approval transaction.
+- **Arc Mainnet (`5042`):** USDC is both the gas currency and an ERC-20 token (`0x3600…0000`). Native USDC swaps through `AchRouteExecutorV3` take USDC directly from your balance with no approval transaction.
+- **Base Mainnet (`8453`):** ETH is the gas currency. Native ETH swaps through `AchRouteExecutorBase` wrap/unwrap `WETH9` automatically with no approval transaction, and you can also wrap or unwrap `ETH ↔ WETH` directly in the swap UI at 1:1 with 0% fee.
 
 ## Exact output
 
-Enter an amount in the **To** field to set exactly how much you want to receive. Only AchSwap's router quotes exact output; KyberSwap and LI.FI only quote exact input. The swap spends the quoted input plus your slippage tolerance and guarantees at least the amount you entered. If the price holds, you receive slightly more. See [exact output](/technical/routing-engine#exact-output).
+Enter an amount in the **To** field to set how much you want to receive. Only AchSwap's routers quote exact output; KyberSwap and LI.FI only quote exact input. The swap spends the quoted input plus your slippage tolerance and guarantees at least your target amount on chain. If the price holds, you receive slightly more. See [exact output](/technical/routing-engine#exact-output).
 
 ## Route details
 
-Next to the exchange rate, logos show which provider found the route and which DEXs it uses. Open **Trade details** under the quote for the exchange rate, price impact, minimum received, slippage and network cost. Turn on **Detailed route** in your account menu to see the route itself, as text or as an interactive map, and what each provider's route would leave you after gas. These settings only change what is displayed, never the quote. Everything shown is explained under [route details](/achswap/smart-routing#route-details).
+Next to the exchange rate, logos show the winning provider and every DEX protocol the route uses. Open **Trade details** for the exchange rate, price impact, minimum received, slippage, AchSwap fee, and network cost. Turn on **Detailed route** in your account menu to inspect the route as text or as an interactive map, alongside each provider's net delivery after gas. These display settings never affect your quote. See [route details](/achswap/smart-routing#route-details).
 
-When you confirm a swap, **Show more** in the confirmation repeats the route and the network cost.
+When you confirm a swap, **Show more** repeats the route and estimated gas cost.
 
 ## Settings
 
@@ -74,26 +75,26 @@ Open the gear icon to change:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Slippage tolerance | 0.5% | How far the price may move against you before the swap reverts. Presets 0.1%, 0.5% and 1%, or type your own. |
-| Transaction deadline | 20 minutes | A swap still pending after this long reverts instead of executing at an old price. |
-| Auto-refresh | 30 seconds | How often the quote reprices while you look at it. Click the timer to reprice now. |
-| Recipient | Your wallet | Send the output to another address. Such a swap is not gasless: you pay the gas. |
+| Slippage tolerance | 0.5% | How far the price may move against you before the swap reverts. Presets 0.1%, 0.5%, and 1%, or custom. |
+| Transaction deadline | 20 minutes | A swap still pending after this window reverts instead of settling at a stale price. |
+| Auto-refresh | 30 seconds | How often quotes reprice while you review. Click the timer to refresh immediately. |
+| Recipient | Your wallet | Send output to another address. Custom-recipient swaps execute normally (not gasless). |
 
-**Choosing slippage.** With 0.5% on a quote of 100 EURC, the minimum received is 99.5 EURC: you get at least that, or the swap reverts and you keep your tokens. Stable pairs rarely need more than 0.5%. Volatile or thinly traded tokens may need 1% or more. Higher slippage never improves your price. It only lets the trade go through at a worse one.
+**Choosing slippage.** With 0.5% slippage on a 100 EURC quote, `minNetAmountOut` is 99.5 EURC: you receive at least 99.5 EURC or the swap reverts and you keep your input. Stable pairs rarely need over 0.5%; volatile or thinly traded pairs may need 1% or more. Higher slippage never improves your execution price.
 
 ## Warnings you may see
 
 | Warning | What it means |
 | --- | --- |
-| **Price impact** in amber (above 2%) or orange (above 5%) | Your trade is large for the available liquidity. Consider a smaller amount. |
-| **High price impact** (15% or more) | You'll get far fewer tokens than the market price suggests. The app asks you to confirm before it lets you swap. |
-| **Price impact unknown** | The impact couldn't be measured, which usually means very thin liquidity. Treated like high impact: you must confirm. |
-| **Unverified token** | The token isn't on AchSwap's list. Check its contract address before you trade it. |
-| **No provider can sell this back** | Neither AchSwap nor KyberSwap can find a route to sell the token. You may only be able to sell it where it launched. |
-| **V4 pool with custom hooks** | The route uses a Uniswap V4 pool whose hook can change fees. Your minimum is still protected, but you may need to retry. |
+| **Price impact** in amber (above 2%) or orange (above 5%) | Your trade is large relative to available liquidity. Consider a smaller size. |
+| **High price impact** (15% or more) | Output is far below market reference prices. The app requires explicit confirmation before swapping. |
+| **Price impact unknown** | No reliable market reference price is available (usually very thin liquidity). Treated like high impact: confirmation required. |
+| **Unverified token** | Not on AchSwap's curated token list. Verify the contract address before trading. |
+| **No provider can sell this back** | Neither AchSwap nor KyberSwap found a sell route back. You may not be able to sell after buying. |
+| **V4 pool with custom hooks** | The route touches a Uniswap V4 pool whose hook can adjust fees dynamically. `minNetAmountOut` still protects you, though you may need to retry. |
 
 ## Price impact
 
-Price impact is what the route pays against market reference prices, before the AchSwap fee, and it is measured the same way for every provider. High price impact means the trade is large relative to the available liquidity, or the route goes through high-fee pools. Check the route and the minimum received: a higher slippage tolerance does not create liquidity or improve the quoted price.
+Price impact compares the route's output (before any AchSwap fee) against market reference prices, computed identically across AchSwap, KyberSwap, and LI.FI. High price impact reflects trade size relative to pool depth or high pool/hook fees; raising slippage does not improve execution.
 
-See [smart routing](/achswap/smart-routing), [gasless swaps](/achswap/gasless), [fees](/technical/fee-structure) and [contract addresses](/technical/contract-addresses).
+See [smart routing](/achswap/smart-routing), [gasless swaps](/achswap/gasless), [fees](/technical/fee-structure), and [contract addresses](/technical/contract-addresses).

@@ -22,7 +22,7 @@ Every 5 minutes, the monitor checks eight components across three groups:
 | Developer & AI | **Developer API (v1)** | `trade.achswap.app/api/v1/tokens` availability and latency. |
 | Developer & AI | **Developer Portal** | `developer.achswap.app` sign-in and dashboard availability. |
 | Developer & AI | **AchSwap MCP Server** | `trade.achswap.app/mcp/health` remote MCP connector status, index health and version. |
-| On-Chain & Ecosystem | **Arc Mainnet & Executor V2** | Arc Mainnet RPC liveness, latest block, and live `AchRouteExecutorV2` contract state. |
+| On-Chain & Ecosystem | **Arc Mainnet & Executor V3** | Arc Mainnet RPC liveness, latest block, and live `AchRouteExecutorV3` contract state. |
 | On-Chain & Ecosystem | **Landing & Documentation** | `achswap.app` and `docs.achswap.app` reachability. |
 
 ### How incidents are confirmed
@@ -36,7 +36,7 @@ To avoid false alarms from brief network or RPC blips:
 
 ## Live on-chain contract status
 
-The status page reads `AchRouteExecutorV2` (`0xF69036De0e32566CfF7C79c29229D441cdE3e48E`) directly from Arc Mainnet RPC on every check cycle and displays:
+The status page reads `AchRouteExecutorV3` (`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`) directly from Arc Mainnet RPC on every check cycle and displays:
 
 - **Current protocol fee:** read live from `feeConfig()` (currently **0% / 0 bps** promotional rate on regular and Developer API swaps; this promotional rate is not permanent and is always read live from the contract).
 - **Pause state:** whether `paused()` is active on the executor.

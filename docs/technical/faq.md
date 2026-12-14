@@ -1,15 +1,15 @@
 ---
 sidebar_position: 7
-description: "Answers to common questions about AchSwap on Arc: USDC, routing, quotes, fees, gasless swaps, contracts, bridging, liquidity and XP."
+description: "Answers to common questions about AchSwap on Arc (5042) and Base (8453): routing, quotes, fees, zero-approval gasless swaps, Basenames, verified contracts, bridging, liquidity, and XP."
 ---
 
 # Frequently asked questions
 
 For step-by-step help with a failed swap, approval, gasless swap, bridge, liquidity position or missing XP, see [troubleshooting](/help/troubleshooting).
 
-### Which network does this documentation cover?
+### Which networks does this documentation cover?
 
-**Arc Mainnet**, chain ID **5042**. See [network setup](/getting-started/network-setup).
+**Arc Mainnet** (chain ID **5042**) and **Base Mainnet** (chain ID **8453**). Regular swaps, zero-approval Gasless V5 swaps, Explore, Analytics, Bridging, and swap XP are live on both chains; V2/V3 liquidity pools, Daily GM, Developer API (`/api/v1`), and Agent Wallets are live on Arc (Agent Wallet on Base is next upcoming; Base Developer API is on hold pending full Base pool onboarding). See [network setup](/getting-started/network-setup).
 
 ### Why does USDC appear as both native and ERC-20?
 
@@ -17,15 +17,10 @@ Arc exposes the same balance in two forms: an 18-decimal gas currency, and a 6-d
 
 ### Which DEXs does AchSwap route through?
 
-- Uniswap V2, V3 and V4 (including V4 pools with hooks);
-- AchSwap V2 and V3;
-- Synthra V3 and UnitFlow V3;
-- Slipstream pools: Aero CL (two factories, and its newer factory from 31 October 2026), Archery and Topaz;
-- Lunya;
-- DyorSwap, Architex, SushiSwap V3, Bugle and FlutchPad;
-- Virtuals launch curves.
+- **Arc Mainnet (`AchRouteExecutorV3`, 6 consolidated adapters):** Uniswap V2/V3/V4 (including hooked pools), AchSwap V2/V3, Synthra V3 (two factories), UnitFlow V3, Slipstream (Aero CL all 3 factories, Archery, Topaz), PancakeSwap Infinity CL, Lunya, DyorSwap, Architex, SushiSwap V3, Bugle, FlutchPad, and Virtuals launch curves.
+- **Base Mainnet (`AchRouteExecutorBase`, 23 adapters, 88 verified sources):** Aerodrome Slipstream & V2, Uniswap V2/V3/V4, PancakeSwap V2/V3/Infinity CL & Bin, Curve (5 factories), Fluid DEX T1, Balancer V2/V3 & Frontier, WOOFi V2.2, DODO V2, Maverick V2, Sky/Spark PSM3, Algebra Integral/V1.9, 12 ERC-4626 vaults, Virtuals Bonding, Metric Prop-AMM, Oracle Prop-AMMs, iZiSwap, EulerSwap V2, Liquidity Book, `MantaAMMV2`, `Syntropia`, and more.
 
-A pool still needs usable liquidity for your pair. See [smart routing](/achswap/smart-routing) and the [factory list](/technical/contract-addresses#configured-factories).
+A pool still needs usable liquidity for your pair. See [smart routing](/achswap/smart-routing) and the [contract reference](/technical/contract-addresses).
 
 ### Why did my quote change?
 
@@ -57,19 +52,19 @@ The route executor requires every transfer to move exactly the requested amount.
 
 ### What is the AchSwap fee, and where does it go?
 
-Regular swaps charge **0%** AchSwap fee (across AchSwap, KyberSwap, LI.FI and the Developer API), gasless swaps charge **0.12%** (to cover relayer gas sponsorship), and bridges charge **0.25%**. When a fee applies on an AchSwap route, it is taken once from the final output — however many hops or splits the route uses — and paid in the same transaction to the AchSwap treasury Safe. See [fees](/technical/fee-structure).
+Regular swaps charge **0%** AchSwap fee on both Arc and Base (across AchSwap, KyberSwap, LI.FI, and the Arc Developer API). Gasless swaps use either a fixed rate (**0.12%** default on Arc; **0.05%** default on Base) or AchSwap's [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees) — covering live relayer gas on trades down to **$1.00** while smoothly tapering down to **0.02%** (`~$20` on `$100,000`) for large trades. Bridges carry **0.25%**. When a fee applies on an AchSwap route, it is collected once from final output and sent directly to the AchSwap treasury Safe in the same transaction. See [fees](/technical/fee-structure).
 
 ### How does exact output work?
 
 When you enter the amount to receive, AchSwap's router finds the smallest input that reaches it. The swap then spends that input plus your slippage tolerance and guarantees at least the requested amount. If the price holds, you receive slightly more. Only AchSwap's router offers exact output. See [exact output](/technical/routing-engine#exact-output).
 
-### Does AchSwap have gasless swaps on Arc Mainnet?
+### Does AchSwap have gasless swaps on Arc and Base?
 
-Yes. With gasless mode on, swaps from USDC, EURC or cirBTC through KyberSwap, LI.FI or AchSwap's router need one signature, and a relayer pays the gas. The first gasless swap of a token needs a one-time Permit2 approval. See [gasless swaps](/achswap/gasless).
+Yes — on both **Arc Mainnet** (`AchSponsoredExecutorV5`, inputs: `USDC`, `EURC`, `cirBTC`) and **Base Mainnet** (`AchSponsoredExecutorBaseV5`, inputs: `USDC`, `EURC`, `cbBTC`, including gasless swaps straight into native ETH). Gasless V5 requires **zero approval transactions**, **$0.00 gas** in your wallet, and leaves **zero standing Permit2 allowance** after the swap: you sign an exact-amount EIP-2612 permit and a Permit2 witness off chain, and an allowlisted relayer submits the transaction. See [gasless swaps](/achswap/gasless).
 
 ### Are the contracts verified?
 
-Yes. Every live AchSwap contract is source-verified on [ArcScan](https://arc.etherscan.io) (checked 20 October 2026). Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). See [contract addresses](/technical/contract-addresses).
+Yes. All **33 / 33 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 adapters, `AchSponsoredExecutorV5`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`) — plus earlier Arc contracts — are source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and **Sourcify (`exact_match`)**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status) and [contract addresses](/technical/contract-addresses).
 
 ### Does AchSwap have V4 liquidity on Arc Mainnet?
 
@@ -92,7 +87,7 @@ Refresh the quote and inspect the wallet transaction before you raise slippage.
 
 ### How do I earn XP?
 
-Swap, bridge, provide liquidity in USDC/EURC, USDC/Circle BTC, USDC/Gold or USDC/WETH pools, say GM daily, complete tasks and invite friends. Task and GM XP is added at once; swaps, bridges and liquidity every day after 00:00 UTC. There is nothing to claim. XP is not a token and has no monetary value. See [Quests and XP](/quests/overview) and [how to earn XP](/quests/earning-xp).
+Swap on Arc or Base (both regular and gasless swaps count automatically on the same daily doubling ladder), bridge via the LI.FI widget, provide liquidity in eligible Arc pools (`USDC/EURC`, `USDC/Circle BTC`, `USDC/Gold`, `USDC/WETH`), say GM daily on Arc, complete tasks, and invite friends. Task and GM XP is added at once; swaps, bridges, and liquidity settle daily after 00:00 UTC. There is nothing to claim, and XP is not a token. See [Quests and XP](/quests/overview) and [how to earn XP](/quests/earning-xp).
 
 ### Is there an API for developers?
 

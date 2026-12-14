@@ -23,6 +23,12 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-15 (update): Self-funding dynamic gasless fee engine, Arc smart-tip optimization, and token metadata reliability
+
+- **Self-funding dynamic gasless fee engine (zero contract redeployment):** Added an optional dynamic fee curve for gasless swaps on both Arc Mainnet (`5042`) and Base Mainnet (`8453`) that recovers live sampled relayer gas on small trades (supporting gasless minimums down to **$1.00**) and smoothly tapers down to **0.02%** (`2 bps`) for large trades, strictly subadditive to prevent split-trade fee gaming and bounded by the on-chain `100 bps` cap. Includes a 2-window quantized gas oracle (60s buckets with 3% volatile price drift tolerance), an actual simulated gas overrun cap, and a silent per-wallet revert cooldown.
+- **Arc smart-tip relayer optimization:** Switched Arc relayer priority fee bidding to `eth_feeHistory` 25th-percentile estimation (clamped within safe bounds), reducing typical Arc gasless relay cost by ~58%.
+- **Token `decimals()` and logo reliability across Arc & Base:** Added Multicall3 on-chain `decimals()` verification (with GeckoTerminal fallback and client-side self-healing for imported/recent/favorite tokens) and multi-source logo enrichment (secondary base-pair DexScreener lookups, GeckoTerminal batch fallbacks, WebP CDN normalization, and dedicated CDN concurrency pooling alongside IPFS rate isolation).
+
 ### 2026-12-15: Base routing freshness, live indexing reliability, and simulation coverage improvements
 
 - **Same-block quote freshness & split accuracy on Base:** Competitive Base liquidity pools now refresh at the exact quoting block before finalizing large or multi-branch swaps, improving execution accuracy across concentrated liquidity, Curve, and Metric Prop-AMM routes while preserving gas scoring and strict latency limits.
@@ -77,6 +83,11 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 - `/swap` transactions are simulated from the sender before they are returned.
 
 ## Documentation
+
+### 2026-12-15
+
+- Updated the full documentation suite across **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)**, aligning [Routing engine](/technical/routing-engine), [Smart routing](/achswap/smart-routing), [Swap execution](/technical/swap-execution), [Smart contracts](/technical/smart-contracts), [Contract addresses](/technical/contract-addresses), [API reference](/developers/api-reference), [Analytics](/achswap/analytics), [Explore](/achswap/explore), [Swap](/achswap/swap), [Quick start](/getting-started/quick-start), [Network setup](/getting-started/network-setup), [System status](/help/status), [Troubleshooting](/help/troubleshooting), [FAQ](/technical/faq), and `llms.txt` to `AchRouteExecutorV3`, `AchRouteExecutorBase`, `AchSponsoredExecutorV5`, `AchSponsoredExecutorBaseV5`, and **33/33 source-verified contracts**.
+- Added rendered KaTeX mathematical specifications for the [self-funding dynamic gasless fee curve](/technical/fee-structure#dynamic-gasless-fees), anti-split subadditivity proof, gas-spike floor formula, net-delivery route ranking, signed price impact, exact executor fee rounding, V2 invariant, and daily XP doubling ladder.
 
 ### 2026-12-08
 

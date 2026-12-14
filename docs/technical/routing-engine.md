@@ -1,87 +1,106 @@
 ---
 sidebar_position: 3
-description: "How AchSwap's routing engine finds routes on Arc: liquidity sources, exact pricing, splits, on-chain verification of every quote, exact output and price impact."
+description: "How AchSwap's routing engine finds routes on Arc (5042) and Base (8453): liquidity sources, exact pricing, v3/v4 DAG splits, same-block refresh, on-chain simulation verification, exact output, and price impact."
 ---
 
 # Routing engine
 
-AchSwap's router finds the route, and the [route executor](/technical/swap-execution) executes it. The router runs off chain and has no part in settlement. The route it returns is an ordinary `execute()` call that anyone can decode and simulate.
+AchSwap runs dedicated off-chain indexed routers for **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)**, while the chain's [route executor](/technical/swap-execution) (`AchRouteExecutorV3` on Arc, `AchRouteExecutorBase` on Base) executes the swap atomically on chain. The router has no part in settlement: every route it returns is a standard `execute()` call that anyone can decode and simulate.
 
 ## Liquidity sources
 
+### Arc Mainnet (`5042`) — `AchRouteExecutorV3` (6 adapters)
+
 | Source | Pools | Adapter |
 | --- | --- | ---: |
-| Uniswap V2, AchSwap V2, DyorSwap and Architex | Constant product, 0.30% | 2 |
-| Uniswap V3, AchSwap V3, Synthra V3 (two factories), UnitFlow V3, SushiSwap V3, Bugle and FlutchPad | Concentrated liquidity, every fee tier | 3 |
-| Slipstream: Aero CL (two factories), Archery and Topaz | Concentrated liquidity with per-pool fees | 3 |
-| Slipstream: Aero CL's newer factory (21 October 2026), adapter active as checked 4 November 2026 | Concentrated liquidity with per-pool fees | 7 |
-| Uniswap V4, including launchpad hooks (Aka.fun, o1 Launchpad, Minara.fun, Argus, Long.supply, Foci, Faze, Peach, FlutchPad) | Hookless and hooked pools | 4 |
+| Uniswap V2, AchSwap V2, DyorSwap and Architex | Constant product, 0.30% (ACTFUN dropped in V3) | 2 |
+| Uniswap V3, AchSwap V3, Synthra V3 (two factories), UnitFlow V3, SushiSwap V3, Bugle, FlutchPad, and Slipstream (Aero CL all three factories incl. `0x7F83`, Archery, Topaz) | Concentrated liquidity (13 factories consolidated) | 3 |
+| Uniswap V4, including launchpad hooks (Aka.fun, o1 Launchpad, Minara.fun, Argus, Long.supply, Foci, Faze, Peach, FlutchPad) | Hookless and hooked pools (Safe/Operator hook deny-list) | 4 |
 | Lunya | Concentrated-liquidity and constant-product pools | 5 |
 | Virtuals launch curves, for tokens that have not yet graduated to a Uniswap V2 pair | Bonding curve against VIRTUAL | 6 |
-| Native USDC ↔ `0x3600` USDC | One balance, two interfaces; handled by the executor | No adapter |
+| PancakeSwap Infinity CL | Hook-free, fixed-fee concentrated liquidity pools | 8 |
+| Native USDC ↔ `0x3600` USDC | One balance, two scales (`10^12`); handled natively by the executor | No adapter |
 
-The exact factory list is under [configured factories](/technical/contract-addresses#configured-factories). A source only contributes when it has a pool for the pair with usable liquidity.
+### Base Mainnet (`8453`) — `AchRouteExecutorBase` (23 adapters, 88 verified sources)
 
-On 4 November 2026, all seven pools enumerated by Aero CL's newer factory were recognized by the production index.
+| Protocol family | Coverage | Adapter(s) |
+| --- | --- | ---: |
+| Constant-product V2 | 18 V2 factories (Uniswap V2, AlienBase V2, BaseSwap V2, SushiSwap V2, PancakeSwap V2, SwapBased V2, DackieSwap V2, Omni V2, QuickSwap V2, and more) | 2 |
+| Concentrated liquidity (V3 & Slipstream) | 21 factories (Aerodrome Slipstream V1/V2/V3/New, Uniswap V3, PancakeSwap V3, SushiSwap V3, AlienBase CL, BaseSwap V3, DackieSwap V3, Thick V3, Solidly V3, Topaz CL, and more) | 3 |
+| Uniswap V4 & PancakeSwap Infinity | Uniswap V4 PoolManager (hookless + swap-hooks), PancakeSwap Infinity CL V2 (hooks + dynamic fees), PancakeSwap Infinity Bin | 4, 8, 19 |
+| Solidly V2 & Algebra | 7 Solidly V2 volatile/stable factories (Aerodrome V2, Aero Basic, Velocimeter, etc.) and 9 Algebra Integral/V1.9 factories (QuickSwap V4, Hydrex, Treble, etc.) | 9, 10 |
+| Stable, Vault & Specialized AMMs | Curve (all 5 factories), Fluid DEX T1 (ERC-20 & native ETH), WOOFi V2.2, DODO V2 (`DPP`/`DVM`/`DSP`), Maverick V2, Sky/Spark PSM3, Balancer V2 (+ Gyro ECLP), Balancer V3 (+ Frontier Finance), 12 Safe-allowlisted ERC-4626 vaults (incl. 5 Aave V3 Static aTokens), iZiSwap, EulerSwap V2, 3 Liquidity Book factories (`SectorOne`, `E3`, `Umbrae`) | 11–18, 20, 23–25 |
+| Bonding Curves & Proprietary AMMs | Virtuals Bonding (`V1`/`V2`/`V4`), Metric Prop-AMM (6-bracket inventory-aware curves), Oracle AMMs (`ElfoMofi`, `LiquidFi`, `Spire`), `MantaAMMV2` & `Syntropia` | 6, 21, 22, 26 |
+| Native ETH ↔ WETH9 | Wrapped/unwrapped automatically by `AchRouteExecutorBase` (`nativeScale = 1`) | No adapter |
+
+The full factory and adapter reference is under [contract addresses](/technical/contract-addresses). A source only contributes when it has a pool for the pair with usable, active liquidity.
 
 ## How a route is chosen
 
-- **Paths.** The router considers direct pools and paths of up to three hops through liquid intermediate tokens such as USDC, EURC and cirBTC.
-- **Exact pricing.** Every pool is priced with the same integer math the pool itself uses, including its own fee:
-  - V2 fixed fees;
-  - V3 fee tiers;
-  - V4 LP and protocol fees;
-  - the current fee of Slipstream and Lunya pools;
-  - fees taken by V4 hooks during swaps.
-- **Splits.** The input can be split across up to eight branches, over different pools and DEXs, when the split pays more after gas. When branches share a pool, the router prices it in the order the executor will trade it.
-- **Fee.** The quoted amount is net of any applicable AchSwap fee (0% on regular swaps, 0.12% on gasless swaps).
-- **Against KyberSwap and LI.FI.** The swap page then compares this quote with KyberSwap's and LI.FI's on what each route is expected to deliver: its quote less its network cost, and KyberSwap's also less the 0.12 bp its transactions were measured to deliver below its quotes. See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen).
+- **Live indexed pool state.** Each router keeps supported pools in memory and streams block-by-block state updates across every active protocol family (including V2, V3/Slipstream, `PANCAKE_V3_SWAP`, V4, Solidly, Algebra, Curve, Infinity, and Liquidity Book), with automatic RPC failover and a 30-block freshness safeguard so stale indices never serve unverified quotes.
+- **Paths & DAG splits (`v3` / `v4`).** The router searches direct pools, multi-hop paths (up to three hops through deep hub tokens such as `USDC`, `EURC`, `cirBTC` on Arc and `WETH`, `USDC`, `cbBTC`, `EURC`, `USDS` on Base), multi-branch linear splits (`v3`, up to 8 branches with `FLAG_SINGLE_PULL`), and topological directed acyclic graphs (`v4`, up to 16 tokens and 48 total steps) so shared intermediate legs merge cleanly without redundant swaps.
+- **Exact pricing (Pricing V2).** Every candidate pool is priced using the same integer math the pool contract executes, including V2/Solidly fixed fees, V3/Slipstream tick-bitmap traversal and per-pool fees, Uniswap V4 LP/protocol/hook fees, Curve StableSwap/CryptoSwap invariants, Balancer weighted/stable/ECLP curves, ERC-4626 conversion rates, and Metric Prop-AMM 6-bracket executable inventory limits (falling back cleanly when a bracket cannot execute).
+- **Same-block competitive pool refresh.** Before finalizing large or split trades, competitive candidate pools are refreshed together at the exact quoting block and the split allocation is re-optimized if refreshed prices materially shift — preserving strict gas scoring and response-latency bounds.
+- **Net-delivery ranking.** Both internal split selection and cross-provider comparison (against KyberSwap and LI.FI) maximize expected wallet delivery after fees and network gas:
+
+$$
+U(r) = \text{out}_{\text{net}}(r)\cdot\bigl(1 - \delta_{\text{src}}\bigr) - \frac{C_{\text{gas}}(r)}{P_{\text{out}}}
+$$
+
+where `out_net(r)` is the route's quoted output after pool fees and any applicable AchSwap fee (**0%** on regular and Developer API swaps; fixed or [self-funding dynamic fee](/technical/fee-structure#dynamic-gasless-fees) on gasless swaps), `C_gas(r)` is the route's estimated gas cost in USD (Arc USDC execution gas, or Base L2 execution plus OP-Stack L1 data fee), `P_out` is the output token's reference price in USD, and `δ_src` is the empirical execution-slippage calibration (`0` for AchSwap simulated routes and LI.FI; `0.12 bp` for KyberSwap). See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen).
 
 ## Verification
 
-Before a quote is shown, its exact `execute()` call is simulated against the live contracts at the block the quote was computed on, and the quote shown is what that simulation paid out:
+Before an AchSwap quote is shown, its exact `execute()` call is simulated against live chain state (`eth_call` / `eth_simulateV1`) at the quote's block, and the quote shown is what that simulation actually paid out:
 
-- **The simulation pays the router's estimate, or more:** you see what it paid.
-- **It pays slightly less, at most 0.01% (1 bp) below the estimate:** you see the lower amount at once. The router works out the difference in the background, for later quotes.
-- **It pays less than that:** the route is corrected or dropped, and the trade is routed again. A quote that does not reproduce is never shown.
+- **Deterministic slot probing:** To simulate ERC-20 inputs for any wallet (even before approvals or without holding the token yet), the router probes standard and non-standard ERC-20 balance/allowance storage slots deterministically in a single call, expanding verified quote coverage across diverse token implementations without relying on paid RPC extensions.
+- **Simulation matches or beats the estimate:** you see the verified simulated output.
+- **Simulation pays up to 0.01% (1 bp) less than the estimate:** you see the lower simulated amount immediately while the router reconciles pool state in the background.
+- **Simulation reverts or deviates further:** the route is repaired, re-allocated (for example around a reverting prop-AMM bracket), or dropped, and the trade is routed again. A route that fails simulation is never shown as verified.
 
-When you request the transaction, it is simulated again, this time from your wallet. Missing approvals or balances are supplied with state overrides, so the check also works before you approve.
+When you build a transaction, it is simulated again from your wallet address with balance/allowance state overrides where needed. As a result:
 
-As a result:
-
-- A quote never shows more than the transaction would pay at the quote's block.
-- If pools move before your transaction is mined, it pays the new amount, or reverts if that is below your minimum.
+- A verified quote never shows more than `execute()` would deliver at the quote's block.
+- If pool state moves before your transaction is mined, it delivers the new on-chain amount, or reverts cleanly if that falls below `minNetAmountOut`.
 
 ## Tokens that are not routed
 
-The executor requires every transfer to move exactly the requested amount. Tokens with transfer taxes, reflection or rebasing balances, or transfer restrictions cannot settle, so AchSwap does not route them; KyberSwap or LI.FI may still quote them. Uniswap V4 pools whose hooks do not behave reproducibly are also not used.
+The route executors require every ERC-20 transfer to move the exact requested amount (`UnsupportedToken` reverts otherwise). Tokens with transfer taxes, reflection or rebasing balances, or transfer restrictions cannot settle on `AchRouteExecutorV3` or `AchRouteExecutorBase`, so AchSwap's router skips them; KyberSwap or LI.FI may still return a quote. Uniswap V4 or PancakeSwap Infinity pools whose hooks behave non-deterministically or are on the hook deny-list are also excluded.
 
 ## Exact output
 
-When you specify the amount to receive:
+When you enter an amount in the **To** field:
 
-1. The router finds the smallest input whose verified output reaches the requested amount.
-2. The transaction is an exact-input swap at that input plus your slippage tolerance, with the requested amount as the on-chain minimum.
-3. You spend the quoted input plus the slippage allowance and receive at least the requested amount. If the price holds, the extra input buys extra output, so you receive slightly more than you asked for.
+1. The router searches for the smallest input whose verified simulated output reaches your target amount.
+2. The built transaction is an exact-input swap spending that quoted input plus your slippage tolerance, with your requested output set as the on-chain minimum `minNetAmountOut`.
+3. If the price holds, the extra input purchases slightly more output than requested; if the price moves past your slippage tolerance, the swap reverts and you keep your tokens.
 
-Only AchSwap's router quotes exact output. KyberSwap and LI.FI quotes are exact input.
+Only AchSwap's router quotes exact output. KyberSwap and LI.FI only quote exact input.
 
 ## Route transparency
 
-The swap page shows the winning route, whoever found it:
+The swap page shows the winning route regardless of which provider won:
 
-- **AchSwap routes:** every split and hop with its protocol, pool fee and pool address. Each pool is one the executor resolves on chain from a configured factory.
-- **KyberSwap routes:** every path KyberSwap reports, with each pool checked against AchSwap's index of known factories. A pool from an unknown factory is flagged.
-- **LI.FI routes:** LI.FI's quote names only the venue it fills with. The pools are found by simulating LI.FI's exact transaction, then checked the same way. Nothing is signed or sent.
+- **AchSwap routes:** every branch, split percentage, and hop with its protocol, pool fee, and pool address. Every pool is resolved on chain by the executor from its immutable factory allowlist.
+- **KyberSwap routes:** every path KyberSwap reports, with each pool checked against AchSwap's index of known factories; unrecognized factories are flagged.
+- **LI.FI routes:** LI.FI names only its top-level venue, so AchSwap simulates LI.FI's transaction off chain to inspect the underlying pools and check them the same way (nothing is signed or sent).
 
-With **Detailed route** on, the page shows the route, as text or as a map, and what each provider's route leaves you for the same trade after its gas. The network cost, from the winning route's own gas estimate at the current gas price, is always shown.
+With **Detailed route** enabled, the app displays the route as text or as an interactive map, alongside each provider's net delivery after gas.
 
 ## Price impact
 
-Price impact compares the route's output, valued at reference prices, with its input, before the AchSwap fee. Pool fees, hook fees and depth count toward it; the AchSwap fee is shown separately. Each token's reference price comes from its deepest route to USDC through pools whose state is their real price, so a small, stale or custom-curve pool cannot distort it.
+Price impact measures how much less a route delivers than market reference prices, **before** any AchSwap fee:
 
-The same definition applies to every provider: KyberSwap's and LI.FI's outputs are measured against the same reference prices, so the figure means the same thing whichever route wins. A negative value means the route pays more than the reference price. Only when a token has no reference price does the page fall back to comparing the trade with a smaller quote for the same pair.
+$$
+\text{Impact} = \left(1 - \frac{\text{out}_{\text{gross}}\cdot P_{\text{out}}}{\text{in}\cdot P_{\text{in}}}\right) \times 100\%
+$$
+
+Pool fees, hook fees, and liquidity depth count toward price impact; AchSwap's fee (0% on regular swaps, or the active gasless fee) is always shown separately.
+
+- Each token's reference price (`P_in`, `P_out`) comes from its deepest route to core quote assets (`USDC` on Arc; `WETH` / `USDC` on Base) through verified non-custom-curve pools, so thin or manipulated pools cannot skew it.
+- The **exact same formula and reference prices** are applied to AchSwap, KyberSwap, and LI.FI, so price impact is directly comparable across providers.
+- A **negative** price impact means the route beats the reference price (for example via arbitrage or a slightly better pool rate). Only when a token has no reference price does the app fall back to comparing the trade against a small probe quote on the same pair.
 
 ## API
 
-Applications can request AchSwap routes and ready-to-sign transactions through the [Developer API](/developers/developer-api). Create a free API key in the [AchSwap Developer Portal](https://developer.achswap.app), or email [support@achswap.app](mailto:support@achswap.app) for higher limits.
+Applications can request verified Arc Mainnet AchSwap routes and ready-to-sign `AchRouteExecutorV3` transactions through the [Developer API](/developers/developer-api). Create a free API key in the [AchSwap Developer Portal](https://developer.achswap.app), or email [support@achswap.app](mailto:support@achswap.app) for higher rate limits. (Base Mainnet Developer API expansion is currently on hold pending full onboarding across Base liquidity pools.)

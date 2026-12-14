@@ -57,7 +57,7 @@ Every AchSwap route on Arc Mainnet executes on **AchRouteExecutorV3** (deployed 
 
 | Setting | Value |
 | --- | --- |
-| Protocol fee | 0 bps (0%) on regular & Developer API swaps, read live from `feeConfig()` (gasless swaps collect 12 bps / 0.12% once on the output via the partner slot) |
+| Protocol fee | 0 bps (0%) on regular & Developer API swaps, read live from `feeConfig()` (gasless swaps collect the active fixed or [dynamic gasless fee](/technical/fee-structure#dynamic-gasless-fees) once on the output via the partner slot) |
 | Fee recipient | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0), paid directly on every swap |
 | Fee configuration version | 1 |
 | Owner (`Ownable2Step`) | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
@@ -118,9 +118,9 @@ There is no fee vault and nothing to claim: each swap pays the fee to the Safe i
 
 ### Configured factories
 
-These pools can be reached by the adapters. Every configuration below is fixed in the adapter's constructor.
+These pools can be reached by `AchRouteExecutorV3`'s six active adapters (`2, 3, 4, 5, 6, 8`). Every configuration below is immutable after deployment.
 
-**Adapter 2 (V2 pairs).** Fee 997/1000 (0.30%) for every factory.
+**Adapter 2 (`AchV2PairAdapterV3` — 4 V2 factories).** Fee `997/1000` (0.30%) for every factory. The blocked ACTFUN factory (`0x96E4…5034`, present on retired `AchRouteExecutorV2`) was dropped from V3.
 
 | Source | Factory |
 | --- | --- |
@@ -128,9 +128,8 @@ These pools can be reached by the adapters. Every configuration below is fixed i
 | AchSwap V2 | [`0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530`](https://arc.etherscan.io/address/0xb0C2B0acb9c13079dDd871eDaF43Aabf6e88C530) |
 | DyorSwap | [`0x942Bd5BFdc5317C5507e326f8EB4BB6058AB5C10`](https://arc.etherscan.io/address/0x942Bd5BFdc5317C5507e326f8EB4BB6058AB5C10) |
 | Architex | [`0x3648cc1323b4729e472cffdC570C6096565b0923`](https://arc.etherscan.io/address/0x3648cc1323b4729e472cffdC570C6096565b0923) |
-| ACTFUN (not routed) | [`0x96E4955fDE3f1aDDDC2C8202b23A319bb9CF5034`](https://arc.etherscan.io/address/0x96E4955fDE3f1aDDDC2C8202b23A319bb9CF5034) |
 
-**Adapter 3 (concentrated liquidity).** `key` is the fee tier for fee-keyed factories and the tick spacing for Slipstream factories.
+**Adapter 3 (`AchV3PoolAdapterV3` — 13 concentrated-liquidity factories consolidated).** `key` is the fee tier for fee-keyed factories and the tick spacing for Slipstream factories. Aero CL's `0x7F83…9751` factory (formerly on adapter 7 of retired `AchRouteExecutorV2`) is consolidated directly into adapter 3 on V3.
 
 | Source | Factory | Pool key | Callback selector |
 | --- | --- | --- | --- |
@@ -142,24 +141,21 @@ These pools can be reached by the adapters. Every configuration below is fixed i
 | SushiSwap V3 | [`0x7282249282902e1f99c2CB0A04230091bd30FE3A`](https://arc.etherscan.io/address/0x7282249282902e1f99c2CB0A04230091bd30FE3A) | fee | `0xfa461e33` |
 | Bugle | [`0xB09f790A1907a1db006e88F14C4f0168fBee9598`](https://arc.etherscan.io/address/0xB09f790A1907a1db006e88F14C4f0168fBee9598) | fee | `0xfa461e33` |
 | FlutchPad | [`0x389016a3c28150881FD91A0063109F7107c3F193`](https://arc.etherscan.io/address/0x389016a3c28150881FD91A0063109F7107c3F193) | fee | `0xfa461e33` |
+| Aero CL (2026-10 main factory, Slipstream) | [`0x7F83235643181E440433400a027618Cd50879751`](https://arc.etherscan.io/address/0x7F83235643181E440433400a027618Cd50879751) | tick spacing | `0xfa461e33` |
 | Aero CL (Slipstream) | [`0xb89Df768aF2CFE637ceB352c587Fe8edAf491d03`](https://arc.etherscan.io/address/0xb89Df768aF2CFE637ceB352c587Fe8edAf491d03) | tick spacing | `0xfa461e33` |
+| Aero CL, earlier factory (Slipstream) | [`0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F`](https://arc.etherscan.io/address/0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F) | tick spacing | `0xfa461e33` |
 | Archery (Slipstream) | [`0xC481038C013FE96F38CE7A2dC417b2B1B78b16A4`](https://arc.etherscan.io/address/0xC481038C013FE96F38CE7A2dC417b2B1B78b16A4) | tick spacing | `0xfa461e33` |
 | Topaz (Slipstream) | [`0xaa5865dC3A60b25D305226d66fd573021f0D8fFB`](https://arc.etherscan.io/address/0xaa5865dC3A60b25D305226d66fd573021f0D8fFB) | tick spacing | `0xfa461e33` |
-| Aero CL, earlier factory (Slipstream) | [`0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F`](https://arc.etherscan.io/address/0x04625B046C69577EfC40e6c0Bb83CDBAfab5a55F) | tick spacing | `0xfa461e33` |
 
-Protocol names are taken from on-chain evidence. For V2 factories that is the LP token name of their pairs. For concentrated-liquidity factories it is the NFT position manager that minted their pools' first positions. Three factories keep Uniswap's or Slipstream's default names and are identified by who deploys and uses them: ACTFUN's launchpad graduates its tokens into `0x96E4…5034`, FlutchPad's launch contracts create the pools of `0x3890…F193`, and `0x0462…a55F` has the same owner as Aero CL's factory. AchSwap's router does not route ACTFUN's factory: the adapter's factory list is fixed at deployment, so the factory stays configured on chain, but no AchSwap route uses it.
+Protocol names are taken from on-chain evidence (V2 LP token names, V3 NFT position manager names, and deployer/owner provenance).
 
-**Adapter 7 (concentrated liquidity, with Aero CL's newer factory).** The same contract and code as adapter 3, with the same twelve factories and one more: Aerodrome's CL factory deployed on 21 October 2026, where Aero CL's main pools moved (cirBTC/USDC, WETH/USDC, WETH/cirBTC, USDC/EURC and USDC/GBPA). An adapter's factory list is fixed at deployment, so a new factory takes a new adapter. AchSwap routes these pools once adapter 7 is active.
-
-| Source | Factory | Pool key | Callback selector |
-| --- | --- | --- | --- |
-| Aero CL, 2026-10 factory (Slipstream) | [`0x7F83235643181E440433400a027618Cd50879751`](https://arc.etherscan.io/address/0x7F83235643181E440433400a027618Cd50879751) | tick spacing | `0xfa461e33` |
-
-**Adapter 4 (Uniswap V4).** PoolManager [`0x8366a39CC670B4001A1121B8F6A443A643e40951`](https://arc.etherscan.io/address/0x8366a39CC670B4001A1121B8F6A443A643e40951), for hookless and hooked pools, subject to the owner's hook deny-list.
+**Adapter 4 (Uniswap V4).** PoolManager [`0x8366a39CC670B4001A1121B8F6A443A643e40951`](https://arc.etherscan.io/address/0x8366a39CC670B4001A1121B8F6A443A643e40951), for hookless and hooked pools, subject to the Safe/Operator hook deny-list.
 
 **Adapter 5 (Lunya).** Factory [`0x711492DF23F320745de6fD7f0ab9564FDBfeA016`](https://arc.etherscan.io/address/0x711492DF23F320745de6fD7f0ab9564FDBfeA016), callback selector `0xd9c40d3a`.
 
 **Adapter 6 (Virtuals launch curves).** Bonding [`0xe026b7F0faC92F611495fC482C6493b9955EcafA`](https://arc.etherscan.io/address/0xe026b7F0faC92F611495fC482C6493b9955EcafA), FRouter [`0xB0CAe8fE86Ad8B852bf93825BB878Ea5c5AF1c89`](https://arc.etherscan.io/address/0xB0CAe8fE86Ad8B852bf93825BB878Ea5c5AF1c89), FFactory [`0x7841C01489bE445DC038201f8D5D21b6052A955E`](https://arc.etherscan.io/address/0x7841C01489bE445DC038201f8D5D21b6052A955E), asset (VIRTUAL) [`0x8C4252c87081c88c6Ad57d6dD97E1cAFebF842B7`](https://arc.etherscan.io/address/0x8C4252c87081c88c6Ad57d6dD97E1cAFebF842B7). Trades launch tokens against VIRTUAL while they are still on their bonding curve. The curve charges its own 1% trading tax on buys and sells, which quotes include, and launches still in their opening anti-sniper period are not routed. Once a token graduates, it trades on a Uniswap V2 pair through adapter 2.
+
+**Adapter 8 (PancakeSwap Infinity CL).** Vault [`0x238a358808379702088667322f80aC48bAd5e6c4`](https://arc.etherscan.io/address/0x238a358808379702088667322f80aC48bAd5e6c4), CLPoolManager [`0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b`](https://arc.etherscan.io/address/0xa0FfB9c1CE1Fe56963B0321B32E7A0302114058b) (hook-free, fixed-fee pools).
 
 ## Gasless
 
@@ -359,7 +355,7 @@ AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools a
 The unified 23-adapter release covers 88 verified Base DEX factories and singletons: 18 V2 factories (Adapter `2`), 21 V3 & Slipstream factories (Adapter `3`), Uniswap V4 with swap-hooks (Adapter `4`), Virtuals Bonding `V1`/`V2`/`V4` (Adapter `6`), PancakeSwap Infinity CL V2 (Adapter `8`), 7 Solidly V2 factories incl. Mode 4 (Adapter `9`), 9 Algebra Integral/V1.9 factories (Adapter `10`), Curve's 5 Base factories (Adapter `11`), Fluid DEX T1 (Adapter `12`), WOOFi V2.2 (Adapter `13`), DODO V2 `DPP`/`DVM`/`DSP` (Adapter `14`), Maverick V2 (Adapter `15`), Sky/Spark PSM3 (Adapter `16`), Balancer V2 + Gyro ECLP (Adapter `17`), Balancer V3 + Frontier Finance (Adapter `18`), PancakeSwap Infinity Bin (Adapter `19`), 12 Safe-allowlisted ERC-4626 vaults incl. 5 Aave V3 Static aTokens (Adapter `20`), Metric Prop-AMM (Adapter `21`), Oracle AMMs `ElfoMofi`/`LiquidFi`/`Spire` (Adapter `22`), iZiSwap (Adapter `23`), EulerSwap V2 (Adapter `24`), 3 Liquidity Book factories (`SectorOne`, `E3`, `Umbrae`, Adapter `25`), and `MantaAMMV2` + `Syntropia` Prop-AMMs (Adapter `26`). See `shared/base-contracts.js` for the complete checksummed registry.
 
 <details>
-<summary>Adapter 2 — V2 constant-product pairs (9 factories)</summary>
+<summary>Adapter 2 — V2 constant-product pairs (all 18 factories)</summary>
 
 | Source | Factory | Fee |
 | --- | --- | --- |
@@ -372,11 +368,20 @@ The unified 23-adapter release covers 88 verified Base DEX factories and singlet
 | DackieSwap V2 | [`0x591f122D1df761E616c13d265006fcbf4c6d6551`](https://basescan.org/address/0x591f122D1df761E616c13d265006fcbf4c6d6551) | 0.25% (`9975/10000`) |
 | SharkSwap V2 | [`0x57592D44eb60011500961EF177BFf8D8691D5a8B`](https://basescan.org/address/0x57592D44eb60011500961EF177BFf8D8691D5a8B) | 0.30% (`997/1000`) |
 | Omni V2 | [`0x7d9D51267f7e9e6b46a48E0A75c0086F46777087`](https://basescan.org/address/0x7d9D51267f7e9e6b46a48E0A75c0086F46777087) | 0.25% (`9975/10000`) |
+| Rubicon V2 | [`0xA5cA8Ba2e3017E9aF3Bd9EDa69e9E8C263Abf6cD`](https://basescan.org/address/0xA5cA8Ba2e3017E9aF3Bd9EDa69e9E8C263Abf6cD) | 0.30% (`997/1000`) |
+| QuickSwap V2 | [`0xEC6540261aaaE13F236A032d454dc9287E52e56A`](https://basescan.org/address/0xEC6540261aaaE13F236A032d454dc9287E52e56A) | 0.30% (`997/1000`) |
+| Xchange (X7 Finance) | [`0x8B76C05676D205563ffC1cbd11c0A6e3d83929c5`](https://basescan.org/address/0x8B76C05676D205563ffC1cbd11c0A6e3d83929c5) | 0.20% (`998/1000`) |
+| AlienBase Area 51 | [`0x2d5dd5fa7B8a1BFBDbB0916B42280208Ee6DE51e`](https://basescan.org/address/0x2d5dd5fa7B8a1BFBDbB0916B42280208Ee6DE51e) | 1.00% (`9900/10000`) |
+| Synthswap V2 | [`0x4bd16d59A5E1E0DB903F724aa9d721a31d7D720D`](https://basescan.org/address/0x4bd16d59A5E1E0DB903F724aa9d721a31d7D720D) | 0.25% (`9975/10000`) |
+| SoSwap V2 | [`0x539db2B4FE8016DB2594d7CfbeAb4d2B730b723E`](https://basescan.org/address/0x539db2B4FE8016DB2594d7CfbeAb4d2B730b723E) | 0.30% (`997/1000`) |
+| SquadSwap V2 | [`0xba34aA640b8Be02A439221BCbea1f48c1035EEF9`](https://basescan.org/address/0xba34aA640b8Be02A439221BCbea1f48c1035EEF9) | 0.20% (`998/1000`) |
+| 9mm Pro V2 | [`0x4c1b8D4ae77A37b94e195CAB316391d3C687ebd1`](https://basescan.org/address/0x4c1b8D4ae77A37b94e195CAB316391d3C687ebd1) | 0.25% (`9975/10000`) |
+| Elk Finance V2 | [`0xfbb4E52FEcc90924c79F980eb24a9794ae4aFFA4`](https://basescan.org/address/0xfbb4E52FEcc90924c79F980eb24a9794ae4aFFA4) | 0.30% (`997/1000`) |
 
 </details>
 
 <details>
-<summary>Adapter 3 — V3 and Slipstream concentrated liquidity (11 factories)</summary>
+<summary>Adapter 3 — V3 and Slipstream concentrated liquidity (all 21 factories)</summary>
 
 | Source | Factory | Pool key | Callback |
 | --- | --- | --- | --- |
@@ -391,6 +396,16 @@ The unified 23-adapter release covers 88 verified Base DEX factories and singlet
 | BaseSwap V3 | [`0x38015D05f4fEC8AFe15D7cc0386a126574e8077B`](https://basescan.org/address/0x38015D05f4fEC8AFe15D7cc0386a126574e8077B) | fee | `uniswapV3SwapCallback` |
 | DackieSwap V3 | [`0x3D237AC6D2f425D2E890Cc99198818cc1FA48870`](https://basescan.org/address/0x3D237AC6D2f425D2E890Cc99198818cc1FA48870) | fee | `pancakeV3SwapCallback` |
 | Thick V3 | [`0xE6dA85feb3B4E0d6AEd95c41a125fba859bB9d24`](https://basescan.org/address/0xE6dA85feb3B4E0d6AEd95c41a125fba859bB9d24) | fee | `uniswapV3SwapCallback` |
+| Solidly V3 | [`0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687`](https://basescan.org/address/0x70Fe4a44EA505cFa3A57b95cF2862D4fd5F0f687) | tick spacing | `solidlyV3SwapCallback` |
+| SwapBased V3 | [`0xb5620F90e803C7F957A9EF351B8DB3C746021BEa`](https://basescan.org/address/0xb5620F90e803C7F957A9EF351B8DB3C746021BEa) | fee | `pancakeV3SwapCallback` |
+| Rubicon V3 | [`0xB5E5A9e628FEF819150A6E5127aB481cee5d6Ca9`](https://basescan.org/address/0xB5E5A9e628FEF819150A6E5127aB481cee5d6Ca9) | fee | `uniswapV3SwapCallback` |
+| Topaz CL | [`0xaa5865dC3A60b25D305226d66fd573021f0D8fFB`](https://basescan.org/address/0xaa5865dC3A60b25D305226d66fd573021f0D8fFB) | tick spacing | `uniswapV3SwapCallback` |
+| 9mm Pro V3 | [`0x7b72C4002EA7c276dd717B96b20f4956c5C904E7`](https://basescan.org/address/0x7b72C4002EA7c276dd717B96b20f4956c5C904E7) | fee | `nineMMV3SwapCallback` |
+| WindSwap V3 | [`0x8888A3D87EF6aBC5F50572661E4729A45b255cF6`](https://basescan.org/address/0x8888A3D87EF6aBC5F50572661E4729A45b255cF6) | tick spacing | `uniswapV3SwapCallback` |
+| VectaSwap V3 | [`0xe84FA17C2Ea423E0dea3C986EE3E1560D684bb2d`](https://basescan.org/address/0xe84FA17C2Ea423E0dea3C986EE3E1560D684bb2d) | fee | `uniswapV3SwapCallback` |
+| Omni V3 | [`0xd6Ab0566e7E60B67c50AC73ddFf4e3DdcB829EC2`](https://basescan.org/address/0xd6Ab0566e7E60B67c50AC73ddFf4e3DdcB829EC2) | fee | `omniV3SwapCallback` |
+| DerpDEX V3 | [`0xedDef4273518b137CDbcB3a7FA1C6a688303dFe2`](https://basescan.org/address/0xedDef4273518b137CDbcB3a7FA1C6a688303dFe2) | fee | `uniswapV3SwapCallback` |
+| BaseX V3 | [`0xdC323d16C451819890805737997F4Ede96b95e3e`](https://basescan.org/address/0xdC323d16C451819890805737997F4Ede96b95e3e) | fee | `uniswapV3SwapCallback` |
 
 </details>
 

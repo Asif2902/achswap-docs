@@ -30,7 +30,7 @@ If your wallet owns a primary **Basename** (`*.base.eth`) on Base Mainnet, AchSw
 Before a contract can move a token out of your wallet, you have to give it permission. That permission is an **approval**: a transaction that says "this contract may spend up to this much of this token".
 
 - When you sell a token on AchSwap, your wallet asks for an approval if the swap contract's allowance is too low. By default the app approves exactly the amount of the swap, so the next swap asks again. Turn on **Enable unlimited approval** on the swap page to approve once per token and spender instead; the trade-off is a standing approval. See [approvals](/technical/security#approvals).
-- **USDC needs no approval** on AchSwap routes. The router takes it straight from your balance.
+- **Native gas currencies need no approval** on AchSwap routes: native USDC on Arc (`AchRouteExecutorV3`) and native ETH on Base (`AchRouteExecutorBase`) execute straight from your wallet balance.
 - KyberSwap and LI.FI routes need their own approvals, to their own contracts.
 - [Gasless swaps](/achswap/gasless) on Arc (`USDC`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) require **zero approval transactions** and **$0.00 gas**: you sign an exact-amount EIP-2612 permit to Permit2 plus a Permit2 swap witness, and the allowance returns to **0** immediately when the swap settles.
 
@@ -47,7 +47,7 @@ When a smart-contract or EIP-7702 wallet advertises EIP-5792 atomic batching on 
 Make it a habit to check, in the wallet window itself:
 
 1. **The site.** The request should come from `trade.achswap.app`.
-2. **The network.** Arc Mainnet, chain ID 5042.
+2. **The network.** Arc Mainnet (chain ID `5042`) or Base Mainnet (chain ID `8453`).
 3. **The action.** A swap, an approval or a signature, and the token and amount it names.
 4. **The recipient.** Your own address, unless you set another one on purpose.
 

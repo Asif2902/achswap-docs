@@ -26,9 +26,9 @@ Below the totals:
 
 - **Protocol insights**: average trade size (with swap and bridge averages), peak single day in the selected period, and data coverage (percentage of trades with a USD price feed and active UTC days).
 - **Daily activity**: interactive chart per UTC day with **Volume**, **Trades**, **Wallets**, and **Cumulative** views, plus a tabular view toggle.
-- **Volume by routing source**: separate volume and trade breakdown across **AchSwap** (native Arc aggregator), **KyberSwap**, and **LI.FI** (with swaps and cross-chain bridges shown separately).
+- **Volume by routing source**: separate volume and trade breakdown across **AchSwap** (native Arc & Base aggregators), **KyberSwap**, and **LI.FI** (with swaps and cross-chain bridges shown separately).
 - **Most traded pairs**: swap volume by token pair in either direction.
-- **Top traded tokens**: swap volume touching each listed Arc token on either side of a swap.
+- **Top traded tokens**: swap volume touching each listed token on either side of a swap.
 - **Bridge routes**: cross-chain bridge volume by source and destination network.
 
 A **Live** dot next to the update time means the figures are current. **Delayed** means the latest records are more than 15 minutes old.
@@ -37,14 +37,14 @@ A **Live** dot next to the update time means the figures are current. **Delayed*
 
 **Swaps** are counted when:
 
-- they settle on AchSwap's route executor (`AchRouteExecutorV2`, `0xF69036De0e32566CfF7C79c29229D441cdE3e48E`, and its predecessor) or gasless executor (`AchSponsoredExecutorV3`, `0x5D5B486D032Da0B9d02651375CEe1107D40bef0b`, and V2) on Arc Mainnet, which you can inspect on [ArcScan](https://explorer.arc.io); or
-- they were placed on AchSwap and filled by KyberSwap or LI.FI, recognised by the verified AchSwap fee/integrator record they carry.
+- they settle on AchSwap's route executors — **`AchRouteExecutorV3`** (`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`, plus earlier `AchRouteExecutorV2` and `AchRouteExecutor` history on Arc) and **`AchRouteExecutorBase`** (`0x57F8C5C1950E70162778EE9643A9455D830407e1` on Base) — or gasless executors (**`AchSponsoredExecutorV5`** `0xc716…7643` and earlier V4/V3/V2 on Arc; **`AchSponsoredExecutorBaseV5`** `0x75DF…a784` on Base), which you can inspect on [ArcScan](https://arc.etherscan.io) and [BaseScan](https://basescan.org); or
+- they were placed on AchSwap and filled by KyberSwap or LI.FI, recognised by the verified AchSwap fee/integrator record they carry (inner calls from gasless executors are deduplicated so each swap counts once).
 
 Swaps made directly on other DEXs, or through other apps, are not counted, even when they use the same pools.
 
 **Bridges** are counted from LI.FI's record of each transfer made through AchSwap's bridge. Transfers that were refunded are left out.
 
-**USD values** are fixed when each trade is recorded: USDC at $1, other tokens at their market price at that moment. A trade is never revalued later, so a token's later price moves don't change past volume. A trade whose token has no market price counts as a trade with $0 volume.
+**USD values** are resolved at recording time via AchSwap's 4-layer dynamic pricing engine (local Arc/Base router reference prices → cached market snapshot → DeFiLlama → 24-hour bounded last-known-good store; verified non-yield USD stables at $1.00, zero hardcoded volatile fallbacks). A trade is never revalued later, so subsequent market moves don't change past volume. A trade whose token cannot be reliably priced counts as a trade with $0 volume.
 
 **Days** are UTC days. Each trade is counted once, on the day it happened.
 

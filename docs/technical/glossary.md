@@ -5,7 +5,9 @@ description: Definitions of the terms used across the AchSwap documentation, fro
 
 # Glossary
 
-**Adapter:** A contract that the route executor calls to trade on one kind of pool. Each adapter has a numeric id (1–6), and its configuration is fixed at deployment. See [swap execution](/technical/swap-execution#adapters).
+**Adapter:** A contract that the route executor calls to trade on one family of pools. Each adapter has an immutable numeric ID (Arc `AchRouteExecutorV3`: `2, 3, 4, 5, 6, 8`; Base `AchRouteExecutorBase`: 23 adapters `2, 3, 4, 6, 8–26`), and its factory/fee configuration is fixed at deployment. See [swap execution](/technical/swap-execution#adapters).
+
+**Basename (`*.base.eth`):** A Base Mainnet human-readable wallet identity resolved via Base's L2Resolver (`0xC6d5…3BCD`) using ENSIP-19 reverse lookup and mandatory forward-address verification. Displayed automatically in AchSwap on Base and across Quests when no custom AchSwap `@username` is set.
 
 **Ask / bid:** On a pool page's depth chart and order book, asks are what the pool sells as the price rises (you buying the base token), and bids are what it buys as the price falls (you selling it). A pool has no real orders; both come from its liquidity curve. See [pools](/achswap/pools#charts).
 
@@ -19,7 +21,9 @@ description: Definitions of the terms used across the AchSwap documentation, fro
 
 **Branch:** One independent path from the input token to the output token within a route. A route can split its input across up to eight branches.
 
-**Chain ID:** The network identifier. Arc Mainnet uses `5042`.
+**Chain ID:** The network identifier. Arc Mainnet uses `5042`; Base Mainnet uses `8453`.
+
+**DAG route (`v4`):** A topological directed acyclic graph route supported by `AchRouteExecutorV3` and `AchRouteExecutorBase` (up to 16 tokens and 48 steps) that lets split paths merge at shared intermediate tokens without redundant downstream hops.
 
 **Concentrated liquidity:** V3-style liquidity restricted to a chosen price range.
 
@@ -33,7 +37,7 @@ description: Definitions of the terms used across the AchSwap documentation, fro
 
 **Fee tier:** A V3 pool's swap fee rate. Pools for the same pair can have different tiers.
 
-**Gas:** The network fee for executing a transaction, paid in native USDC on Arc.
+**Gas:** The network fee for executing a transaction — paid in native USDC on Arc Mainnet (`5042`) and native ETH (L2 execution + OP-Stack L1 data fee) on Base Mainnet (`8453`), or $0.00 in [gasless mode](/achswap/gasless).
 
 **GM:** The daily check-in on the Quests page: 1 XP per UTC day, and 20 more on every 30th day in a row. See [how to earn XP](/quests/earning-xp#daily-gm).
 

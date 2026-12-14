@@ -6,7 +6,7 @@ description: Trust assumptions, approvals, gasless authorization, verification s
 
 # Security
 
-This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swap-only). Addresses are in the [contract reference](/technical/contract-addresses).
+This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swaps + zero-approval gasless). Addresses are in the [contract reference](/technical/contract-addresses).
 
 ## Audit and verification status
 
@@ -23,7 +23,7 @@ For an AchSwap route, the [route executor](/technical/swap-execution) guarantees
 
 - **It only spends your input.** It pulls tokens from the address that calls it, and only the input amount of that call.
 - **Your minimum is enforced on what you actually receive.** The executor measures the recipient's balance before and after, after all fees. Below your minimum, the whole transaction reverts.
-- **One fee, capped.** Currently **0% (0 bps)** on regular swaps and **0.12%** on gasless swaps (via the sponsored path), paid straight to the AchSwap treasury Safe in the same transaction when non-zero. The contract caps the protocol fee at 1%. An increase waits two days, and a transaction built under the old fee reverts instead of paying the new one.
+- **One fee, capped.** Currently **0% (0 bps)** on regular swaps and either a fixed rate or a [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees) (tapering from up to 1.00% on $1 trades down to 0.02% on large trades) on gasless swaps, paid straight to the AchSwap treasury Safe in the same transaction when non-zero. Both the protocol fee and the partner fee slot are hard-capped at **1% (100 bps)** in contract bytecode. Any protocol fee increase waits 48 hours, and a transaction built under an older `feeConfigVersion` reverts instead of paying a higher fee.
 - **Nothing is held.** There is no vault and no balance between transactions; leftovers of a call are refunded in that call.
 - **Changes are delayed.** New adapters and fee increases take effect two days after they are scheduled, so they are visible on chain before they apply. The owner can pause execution or disable an adapter immediately. Live fee settings, active adapters, and any pending 48-hour timelocks are tracked on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
 
@@ -65,7 +65,7 @@ The relayer can choose **not** to submit a signed order. Until the deadline pass
 In Automatic mode an AI app trades from the user's agent wallet through AchSwap's relayer, without a confirmation each time. The agent wallet is a MetaMask Delegation Framework smart account owned by the user's wallet, and the chain enforces the permissions the user signed:
 
 - **Where funds go:** only to AchSwap's contracts, back to the agent wallet, to the user's own wallet on another chain (bridges), to a LI.FI bridge's two fee wallets, and at most 1 USDC a day of gas to AchSwap's gas wallet.
-- **What can be called:** AchRouteExecutorV2, AchSwap's V2 router and V3 position manager, and three LI.FI bridges in a pinned layout; approvals only to those.
+- **What can be called:** `AchRouteExecutorV3`, AchSwap's V2 router and V3 position manager, and three LI.FI bridges in a pinned layout; approvals only to those.
 - **Who:** only AchSwap's listed relayers, until the permissions expire or the user revokes them on chain.
 
 The user's limits (per trade, per day, slippage, verified tokens) and the price checks are AchSwap's, not the chain's: a compromised relayer key or server could trade badly inside those fences, up to what the agent wallet holds. Users should deposit only what they want the assistant to trade. See [agent wallet permissions](/technical/agent-wallet).
@@ -94,12 +94,12 @@ AchSwap relies on services it does not control:
 
 | Dependency | What it affects |
 | --- | --- |
-| Arc Mainnet and its RPC endpoints | Every quote and transaction. |
+| Arc Mainnet, Base Mainnet, and their RPC endpoints | Every quote, simulation, and transaction. |
 | KyberSwap and LI.FI | Their quotes, routes and contracts. Their routes can fill through DEXs AchSwap does not index. |
 | LI.FI's bridges | Bridge transfers, timing and refunds. |
 | DEX pools and Uniswap V4 hooks | Liquidity and prices. A hook can change fees during a swap; AchSwap can deny a hook from its own routes. |
 | Token contracts | A token can pause, block or tax transfers. AchSwap's router refuses tokens it can't settle exactly. |
-| DEX Screener | Market data on the Explore page and for AI assistants. |
+| DEX Screener & GeckoTerminal | Market data and token logo enrichment on the Explore page and for AI assistants (decimals are verified on chain via Multicall3). |
 | MetaMask's Delegation Framework | Agent wallets and their permissions in Automatic mode. |
 | The AI app you connect | What it asks AchSwap to do; in Automatic mode it acts without asking you first. |
 

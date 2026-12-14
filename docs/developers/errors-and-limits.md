@@ -103,7 +103,7 @@ Need more? Email [support@achswap.app](mailto:support@achswap.app) with your exp
 
 ## Troubleshooting
 
-Check **[status.achswap.app](https://status.achswap.app)** (or poll `GET https://status.achswap.app/api/status`) if you see repeated `502`/`503`/`504` errors, `409 Paused`, or `409 StaleFeeConfig` responses — the status page tracks API, routing, and live on-chain `AchRouteExecutorV2` fee/timelock state (see [System status](/help/status)).
+Check **[status.achswap.app](https://status.achswap.app)** (or poll `GET https://status.achswap.app/api/status`) if you see repeated `502`/`503`/`504` errors, `409 Paused`, or `409 StaleFeeConfig` responses — the status page tracks API, routing, and live on-chain `AchRouteExecutorV3` fee/timelock state (see [System status](/help/status)).
 
 For problems your users may report from the app itself (failed swaps, approvals, gasless), see the user [troubleshooting guide](/help/troubleshooting).
 

@@ -122,20 +122,20 @@ A reverted transaction doesn't move your tokens, but it still costs gas. Common 
 
 ```mermaid
 flowchart TD
-  A["Gasless swap failed"] --> B{"Input is USDC, EURC or cirBTC,<br/>exact input, to your own wallet?"}
-  B -->|"No"| B2["Not gasless: it goes through<br/>as a normal swap, you pay gas"]
-  B -->|"Yes"| C{"Above the gasless minimum?"}
-  C -->|"No"| C2["Not gasless: a normal swap,<br/>or increase the amount"]
-  C -->|"Yes"| D{"Did you sign the message?"}
+  A["Gasless swap failed"] --> B{"Eligible EIP-2612 input<br/>(Arc: USDC/EURC/cirBTC;<br/>Base: USDC/EURC/cbBTC),<br/>exact input, own wallet?"}
+  B -->|"No"| B2["Not gasless: executes as a<br/>normal swap, you pay gas"]
+  B -->|"Yes"| C{"Above the active gasless<br/>minimum floor?"}
+  C -->|"No"| C2["Not gasless: swap normally<br/>or raise the amount"]
+  C -->|"Yes"| D{"Did you sign the permit<br/>and Permit2 witness?"}
   D -->|"No or rejected"| D2["Sign again. A smart-contract<br/>wallet may refuse: swap normally"]
   D -->|"Yes"| E{"Already Submitted?"}
-  E -->|"Yes"| E2["It ran once: check the explorer,<br/>don't sign again"]
-  E -->|"No"| F["Price moved or relay busy:<br/>refresh and sign again,<br/>or turn gasless off"]
+  E -->|"Yes"| E2["It ran once: check ArcScan/BaseScan,<br/>don't sign again"]
+  E -->|"No"| F["Price moved, gas spiked, or relay<br/>busy: refresh and sign again,<br/>or turn gasless off"]
 ```
 
-**Likely causes:** the signature was rejected or expired, or the price moved while the relayer submitted it. A swap below the token's gasless minimum, on a route or token gasless doesn't support, or to another address doesn't fail: it goes through as a normal swap and you pay the gas.
+**Likely causes:** the signature was rejected or expired, network gas spiked above the relay's overrun cap, or pool prices moved past `minAmountOut` before inclusion. A swap below the chain's active gasless minimum floor (which adjusts automatically if network gas spikes in dynamic mode), on an unsupported input token, or to a custom recipient does not fail: it executes as a normal swap where you pay gas.
 
-**Good to know:** if a gasless swap fails, nothing leaves your wallet and you pay nothing. The one-time Permit2 approval is a normal transaction you paid gas for. A signed swap can execute only once. See [gasless swaps](/achswap/gasless#if-a-gasless-swap-fails).
+**Good to know:** on `AchSponsoredExecutorV5` (Arc) and `AchSponsoredExecutorBaseV5` (Base), gasless swaps require **zero approval transactions** and leave **zero standing Permit2 allowance** (`allowance == 0`). If a gasless swap fails, nothing leaves your wallet and you pay `$0.00`. A signed order can execute at most once. See [gasless swaps](/achswap/gasless#if-a-gasless-swap-fails).
 
 ## Unsupported tokens
 

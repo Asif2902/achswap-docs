@@ -89,13 +89,13 @@ module.exports = function llmsTxtPlugin(context) {
       const lines = [
         '# AchSwap Documentation',
         '',
-        '> AchSwap is a DEX aggregator on Arc Mainnet (chain ID 5042). For each swap it compares its own router, which indexes the pools of the supported DEXs on Arc and simulates every route on chain, with the KyberSwap and LI.FI aggregators, and uses the route expected to deliver the most after fees and gas. It also has AchSwap V2 and V3 liquidity pools, gasless swaps through Permit2, a bridge interface powered by LI.FI, and a REST API for quotes and ready-to-sign swap transactions.',
+        '> AchSwap is a multi-chain DEX aggregator on Arc Mainnet (chain ID 5042) and Base Mainnet (chain ID 8453). For each swap it compares its own indexed router (simulating every route on chain) against KyberSwap and LI.FI, and executes the route expected to deliver the most after fees and gas. It also offers zero-approval Gasless V5 swaps on Arc and Base (with a self-funding dynamic fee curve), AchSwap V2 and V3 liquidity pools on Arc, a LI.FI bridge interface, AI assistant MCP + Agent Wallet access, and a REST Developer API on Arc.',
         '',
         'Key facts:',
         '',
-        '- Network: Arc Mainnet, chain ID 5042. Gas is paid in USDC; USDC is one balance seen as an 18-decimal native currency and a 6-decimal ERC-20 at 0x3600000000000000000000000000000000000000.',
-        '- App: https://trade.achswap.app. Developer Portal: https://developer.achswap.app. Developer API base URL: https://trade.achswap.app/api/v1 (POST /quote, POST /swap, GET /tokens, GET /volume; API key required). Status page: https://status.achswap.app (JSON: https://status.achswap.app/api/status).',
-        '- AchSwap routes execute on AchRouteExecutorV2 0xF69036De0e32566CfF7C79c29229D441cdE3e48E with 0% AchSwap fee on regular & Developer API swaps (0.12% on gasless swaps to cover relayer gas; 0.25% on LI.FI bridges).',
+        '- Networks: Arc Mainnet (chain ID 5042, USDC gas — 18-decimal native and 6-decimal ERC-20 at 0x3600000000000000000000000000000000000000 share one balance) and Base Mainnet (chain ID 8453, ETH gas, 88 verified DEX sources across 23 adapters, Basenames *.base.eth).',
+        '- App: https://trade.achswap.app. Developer Portal: https://developer.achswap.app. Developer API base URL (Arc Mainnet): https://trade.achswap.app/api/v1 (POST /quote, POST /swap, GET /tokens, GET /volume; API key required). Status page: https://status.achswap.app (JSON: https://status.achswap.app/api/status).',
+        '- Active route executors: AchRouteExecutorV3 0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb (Arc) and AchRouteExecutorBase 0x57F8C5C1950E70162778EE9643A9455D830407e1 (Base), with 0% AchSwap fee on regular & Developer API swaps. Active Gasless V5 executors: AchSponsoredExecutorV5 0xc71698D0992749315BE73D23F23F1876A3997643 (Arc) and AchSponsoredExecutorBaseV5 0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784 (Base), using fixed defaults or the self-funding dynamic gasless fee curve (tapering down to 0.02% on large trades). LI.FI bridges carry 0.25%. All 33/33 live contracts are source-verified on ArcScan, BaseScan, and Sourcify.',
         '- Each page below is also available as Markdown at the linked .md URL. All pages in one file: ' + SITE + '/llms-full.txt',
         '',
       ];
