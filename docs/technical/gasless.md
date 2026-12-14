@@ -1,24 +1,24 @@
 ---
 sidebar_position: 4
-description: "Truly gasless swap architecture (Arc Mainnet only): zero approval transactions, exact-amount EIP-2612 + Permit2 witness signatures, AchSponsoredExecutorV5 execution, hardened relay checks, and security properties."
+description: "Truly gasless swap architecture on Arc Mainnet (5042) and Base Mainnet (8453): zero approval transactions, exact-amount EIP-2612 + Permit2 witness signatures, AchSponsoredExecutorV5 & AchSponsoredExecutorBaseV5 execution, hardened relay checks, and XP attribution."
 ---
 
 # Gasless architecture
 
-> **Arc Mainnet only:** Gasless swaps are available on **Arc Mainnet (`5042`)** only. `AchSponsoredExecutorV5` is not deployed on Base Mainnet (`8453`), and `POST /api/relay` rejects non-Arc requests.
+Gasless swaps on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** require **zero on-chain approval transactions and $0.00 gas in the user's wallet** for standard EOA wallets (MetaMask, Rabby, Ledger, WalletConnect) and Circle User-Controlled Wallets. Every sponsored input on Arc (`USDC 0x3600`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) supports EIP-2612 `permit()`. **`AchSponsoredExecutorV5`** (Arc) and **`AchSponsoredExecutorBaseV5`** (Base) atomically submit an exact-amount EIP-2612 permit to Permit2 and pull the input via `Permit2.permitWitnessTransferFrom` in the same transaction — leaving **`allowance == 0`** once the swap completes.
 
-Gasless swaps on Arc require **zero on-chain approval transactions and $0.00 gas in the user's wallet** for both standard EOA wallets (MetaMask, Rabby, Ledger, WalletConnect) and Circle User-Controlled Wallets. Every sponsored input on Arc (`USDC 0x3600`, `EURC`, `cirBTC`) is a Circle `FiatTokenV2.2` token supporting EIP-2612 `permit`. **`AchSponsoredExecutorV5`** atomically submits an exact-amount EIP-2612 permit to Permit2 and pulls the input via `Permit2.permitWitnessTransferFrom` in the same transaction — leaving **`allowance == 0`** once the swap completes.
+> **Why `cbETH` is excluded on Base:** Live on-chain verification confirmed `cbETH` (`0x2Ae3…c22`) does not implement EIP-2612 `permit()` (`DOMAIN_SEPARATOR` and `nonces` absent). Base gasless is therefore strictly limited to zero-approval tokens (`USDC`, `EURC`, `cbBTC`).
 
 ## Components
 
 | Component | Role |
 | --- | --- |
 | Wallet (EOA or Circle) | Signs an exact-amount EIP-2612 `permit` (only when `allowance(user, Permit2) < amountIn`) and a Permit2 `PermitWitnessTransferFrom` binding the exact swap. Costs **$0 gas**. |
-| AchSwap app | Validates quotes, fees, and target calldata BEFORE requesting any signature, builds the order, and sends the signatures to the relay. |
-| Relay (`POST /api/relay`) | Enforces a 64 KB body cap / 32 KB calldata cap, verifies both Permit2 and EIP-2612 signatures off-chain against pinned Arc domains, validates target calldata/fees (KyberSwap, LI.FI, `AchRouteExecutorV3`), simulates with live `feeOverrides`, and broadcasts from an allowlisted relayer with per-relayer nonce serialization. |
-| `AchSponsoredExecutorV5` | Applies the exact-amount EIP-2612 permit inside `try/catch` (front-run DoS immune), pulls `order.amountIn` through Permit2, calls the allowlisted target, resets router approval to 0, and verifies the recipient's real balance increase against `minAmountOut`. |
-| Permit2 | Verifies the witness signature (token, amount, spender, nonce, deadline, chain, witness) and consumes the exact permit allowance, leaving `allowance == 0`. |
-| Targets | `AchRouteExecutorV3`, KyberSwap `MetaAggregationRouterV2`, and LI.FI Diamond (no legacy executors). |
+| AchSwap app | Validates quotes, fees, and target calldata BEFORE requesting any signature, builds the order, and sends `{ chainId, order, signature, permitSignature? }` to the relay. |
+| Relay (`POST /api/relay`) | Chain-aware (`5042` & `8453`), reusing the same relayer EOAs with strict per-chain nonce locking (`${chainId}:${relayer}`), per-chain RPC failover pools, and namespaced durable signed-job ledger keys. Enforces a 64 KB body / 32 KB calldata cap, verifies both signatures off-chain against pinned chain domains, checks live dynamic USD floors (failing closed with `503` if a volatile price is unavailable), validates target calldata/fees (`12 bps` on Arc; `baseGaslessFeeBps` default `5 bps` on Base), checks L2 + OP-Stack `GasPriceOracle` L1 fee caps on Base, simulates with live `feeOverrides`, and broadcasts idempotently. |
+| `AchSponsoredExecutorV5` (Arc) / `AchSponsoredExecutorBaseV5` (Base) | Applies the exact-amount EIP-2612 permit inside `try/catch` (front-run DoS immune), pulls `order.amountIn` through Permit2, calls the allowlisted target, resets router approval to 0, and verifies the recipient's real balance increase against `minAmountOut`. |
+| Permit2 | Canonical `0x000000000022D473030F116dDEE9F6B43aC78BA3` on both chains. Verifies the witness signature and consumes the exact permit allowance, leaving `allowance == 0`. |
+| Targets | Arc: `AchRouteExecutorV3`, KyberSwap `MetaAggregationRouterV2`, LI.FI Diamond (`0xA407…d40b`). Base: `AchRouteExecutorBase`, KyberSwap `MetaAggregationRouterV2`, LI.FI Diamond (`0x1231…4EaE`). |
 
 ## Execution modes & flow
 
@@ -74,7 +74,9 @@ Who does what: **you** sign off-chain for the exact trade amount with $0 gas; **
 
 ### 1. Exact-amount EIP-2612 permit (when needed)
 
-Pinned live-verified Arc Mainnet (`5042`) EIP-712 domains (never caller-supplied):
+Pinned live-verified EIP-712 domains (never caller-supplied):
+
+**Arc Mainnet (`5042`):**
 
 | Token | Address | EIP-712 `name` | `version` | `DOMAIN_SEPARATOR` |
 | --- | --- | --- | --- | --- |
@@ -82,14 +84,22 @@ Pinned live-verified Arc Mainnet (`5042`) EIP-712 domains (never caller-supplied
 | EURC | `0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1` | `EURC` | `2` | `0x25fe3beaae16ef5c1cb9757c6efc1bf33f81ecd4c7dae191320372013b7d2175` |
 | cirBTC | `0x171A4217b86A807A64eB94757Db6849fb4bDbAA0` | `Circle Wrapped Bitcoin` | `2` | `0xd7260d1211a6e05536a19be04ef3d17bfef5b4d85bcaba7967244f34b6bb627f` |
 
-Fields enforced both off-chain (relay) and on-chain (`AchSponsoredExecutorV5`):
+**Base Mainnet (`8453`):**
+
+| Token | Address | EIP-712 `name` | `version` | `chainId` |
+| --- | --- | --- | --- | --- |
+| USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` | `USD Coin` | `2` | `8453` |
+| EURC | `0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42` | `EURC` | `2` | `8453` |
+| cbBTC | `0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf` | `Coinbase Wrapped BTC` | `2` | `8453` |
+
+Fields enforced both off-chain (relay) and on-chain (`AchSponsoredExecutorV5` / `AchSponsoredExecutorBaseV5`):
 - `spender` is hardcoded to canonical `PERMIT2` (`0x000000000022D473030F116dDEE9F6B43aC78BA3`).
 - `value` is hardcoded to exact `order.amountIn` (signing `MaxUint256` reverts `PermitFailed()`).
 - `deadline` is hardcoded to `order.deadline`.
 
 ### 2. Permit2 witness (`PermitWitnessTransferFrom`)
 
-Domain: `{ name: "Permit2", chainId: 5042, verifyingContract: 0x000000000022D473030F116dDEE9F6B43aC78BA3 }`.
+Domain: `{ name: "Permit2", chainId: 5042 | 8453, verifyingContract: 0x000000000022D473030F116dDEE9F6B43aC78BA3 }`.
 
 ```text
 PermitWitnessTransferFrom(TokenPermissions permitted,address spender,uint256 nonce,uint256 deadline,SponsoredSwap witness)
@@ -118,13 +128,43 @@ flowchart TD
 - **Mempool front-running:** if an attacker front-runs the EIP-2612 `permit` tx on-chain before the relayer's transaction mines, `executeWithPermit` catches the permit revert, confirms `allowance(user, PERMIT2) >= order.amountIn`, and completes the swap normally.
 - **Expiry and replay:** the relay refuses deadlines more than 3 hours ahead. Permit2 nonces are single-use and can be cancelled early via `invalidateUnorderedNonces`.
 
-## Arc USDC rules
+## Chain-specific native currency rules
+
+### Arc Mainnet (`5042`)
 
 Arc has one USDC balance with two views: the 6-decimal ERC-20 at [`0x3600000000000000000000000000000000000000`](https://arc.etherscan.io/address/0x3600000000000000000000000000000000000000) and the 18-decimal native currency.
 
 - **USDC input** is always signed as `tokenIn = 0x3600…` with a 6-decimal amount (`value = 0` in allowance mode; `spender = 0x0, value = amountIn × 10^12` in native-forward mode). Because no gas is needed for approval or swap execution, users can swap 100% of their USDC balance.
 - **USDC output** is signed as `tokenOut = 0x0000000000000000000000000000000000000000`, with `minAmountOut` in 18-decimal wei. Signing `0x3600…` as output reverts `InvalidOutputToken()`.
 - Raw native input (`address(0)`) is not accepted, and `execute` / `executeWithPermit` are non-payable.
+
+### Base Mainnet (`8453`)
+
+Base uses standard 18-decimal native ETH and pure ERC-20 inputs (no dual-decimal `0x3600` alias):
+
+- **All inputs are pure ERC-20s** (`USDC`, `EURC`, `cbBTC`), and `order.value` is strictly required to be `0` (`BadValue()` otherwise).
+- **Native ETH output** is signed as `tokenOut = 0x0000000000000000000000000000000000000000` with `minAmountOut` in 18-decimal wei. `AchSponsoredExecutorBaseV5` measures `order.recipient.balance` before and after execution (forwarding any ETH received via `receive()`), allowing a $0-ETH wallet to acquire native ETH gaslessly.
+- **ERC-20 outputs** (including Base `USDC` `0x8335…` and `WETH` `0x4200…`) use their exact ERC-20 address and native token decimals.
+- **Base L1+L2 gas protection:** The relay enforces a 10 gwei L2 `maxFeePerGas` ceiling, `baseGaslessMaxGas`, and a combined L2 + OP-Stack `GasPriceOracle` (`0x420000000000000000000000000000000000000F`) `getL1Fee` USD cap (`baseGaslessMaxCostUsd`, default `$0.05`) using the live dynamic ETH price (failing closed with `503` if ETH pricing is unavailable).
+
+## Volume & XP attribution {#xp-attribution}
+
+Both `AchSponsoredExecutorV5` (Arc) and `AchSponsoredExecutorBaseV5` (Base) emit:
+
+```solidity
+event SponsoredExecuted(
+    address indexed user,
+    address indexed tokenIn,
+    address indexed tokenOut,
+    uint256 amountIn, // exact spentIn, net of any refunded leftover input
+    uint256 netOut,
+    address recipient,
+    address target,
+    uint256 nonce
+);
+```
+
+The volume ledger listens directly to `SponsoredExecuted` on both chains, credits **100% of the USD volume and XP to `user`** (never the relayer), values `spentIn` via the 4-layer dynamic pricing engine, and skips duplicate inner `Executed` / `Swapped` events and executor-sent LI.FI transfers in the same transaction. See [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp).
 
 ## Security properties
 
@@ -145,15 +185,33 @@ Additive allowlist changes, `setRelayerEnforcement`, `setOperator`, `unpause()`,
 | Relayers | [`0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC`](https://arc.etherscan.io/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC), [`0x6e0df2d65d309b55B217B5237657302386E75584`](https://arc.etherscan.io/address/0x6e0df2d65d309b55B217B5237657302386E75584) |
 | Relayer enforcement | On |
 
-## Deployment
+## Deployments
+
+### Arc Mainnet (`5042`) — `AchSponsoredExecutorV5`
 
 | Item | Value |
 | --- | --- |
-| AchSponsoredExecutorV5 | [`0xc71698D0992749315BE73D23F23F1876A3997643`](https://arc.etherscan.io/address/0xc71698D0992749315BE73D23F23F1876A3997643) |
+| Contract | [`0xc71698D0992749315BE73D23F23F1876A3997643`](https://arc.etherscan.io/address/0xc71698D0992749315BE73D23F23F1876A3997643#code) (**ArcScan + Sourcify `exact_match`**) |
 | Atomic deployment transaction | [`0x7120…be5d`](https://arc.etherscan.io/tx/0x71200cdb15366c59fd07a6783a6839400aaa552f19bd6d877d92286cf0c1be5d) (block 36202636, 1 tx, zero bootstrap window) |
 | Owner (`Ownable2Step`, from block 0) | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
 | Operator (containment-only: `pause`, `remove*`) | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |
 | Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://arc.etherscan.io/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
+| LI.FI FeeForwarder | [`0xEDff4051B8286d2333149429F019dC10E23570da`](https://arc.etherscan.io/address/0xEDff4051B8286d2333149429F019dC10E23570da) |
+| Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
+
+### Base Mainnet (`8453`) — `AchSponsoredExecutorBaseV5`
+
+| Item | Value |
+| --- | --- |
+| Contract | [`0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784`](https://basescan.org/address/0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784#code) (**BaseScan + Sourcify `exact_match`**) |
+| Atomic deployment transaction | [`0xd6b2…8ad0`](https://basescan.org/tx/0xd6b25407caa83b617e068fbe4f8d2a59569f5567a0b572a6b73bd32412f78ad0) (block 70079234, 1 tx, zero bootstrap window) |
+| Owner (`Ownable2Step`, from block 0) | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://basescan.org/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
+| Operator (containment-only: `pause`, `remove*`) | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://basescan.org/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |
+| Allowlisted inputs | USDC [`0x8335…2913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), EURC [`0x60a3…db42`](https://basescan.org/address/0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42), cbBTC [`0xcbB7…33Bf`](https://basescan.org/address/0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf) |
+| Allowlisted targets & spenders | `AchRouteExecutorBase` [`0x57F8…07e1`](https://basescan.org/address/0x57F8C5C1950E70162778EE9643A9455D830407e1), KyberSwap [`0x6131…37b5`](https://basescan.org/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5), LI.FI Diamond [`0x1231…4EaE`](https://basescan.org/address/0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE) |
+| LI.FI FeeForwarder | [`0xDe2b920506EE931a6A2ABDF566526220214FBbAE`](https://basescan.org/address/0xDe2b920506EE931a6A2ABDF566526220214FBbAE) |
+| Allowlisted relayers | [`0x8bbB…19cC`](https://basescan.org/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC), [`0x6e0d…5584`](https://basescan.org/address/0x6e0df2d65d309b55B217B5237657302386E75584) |
+| Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://basescan.org/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
 | Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
 
 Superseded gasless executors: `AchSponsoredExecutorV4` [`0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A`](https://arc.etherscan.io/address/0xEA51Cc2E31D90A90fcb70FA6f487571E26358d8A) (block 35529173), `AchSponsoredExecutorV3` [`0x5D5B486D032Da0B9d02651375CEe1107D40bef0b`](https://arc.etherscan.io/address/0x5D5B486D032Da0B9d02651375CEe1107D40bef0b) (block 23434238), v2 [`0x114FFB915eF00173D1c986c6FF5d445175622442`](https://arc.etherscan.io/address/0x114FFB915eF00173D1c986c6FF5d445175622442), and v1 [`0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d`](https://arc.etherscan.io/address/0x1bC5c96ce21bc721e97DcBeABe787B9d83Dc8b1d) (v1 and v2 paused 3 October 2026).

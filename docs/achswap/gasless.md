@@ -1,20 +1,25 @@
 ---
 sidebar_position: 2
-description: "Truly gasless swaps on Arc Mainnet: zero approval transactions, $0.00 gas needed, exact-amount EIP-2612 + Permit2 signatures leaving zero standing allowance."
+description: "Truly gasless swaps on Arc Mainnet and Base Mainnet: zero approval transactions, $0.00 gas needed, exact-amount EIP-2612 + Permit2 signatures leaving zero standing allowance, and full XP credit."
 ---
 
 # Gasless swaps
 
-With gasless mode on, you swap on **Arc Mainnet (`5042`)** with **zero approval transactions and $0.00 gas in your wallet**. Instead of sending on-chain transactions, you sign off-chain messages for the exact swap amount, an AchSwap relayer submits the transaction and pays the network fee, and your allowance returns to **zero** when the swap finishes. The relayer cannot alter anything you signed.
+With gasless mode on, you swap on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** with **zero approval transactions and $0.00 gas in your wallet**. Instead of sending on-chain transactions, you sign off-chain messages for the exact swap amount, an AchSwap relayer submits the transaction and pays the network fee, and your allowance returns to **zero** when the swap finishes. The relayer cannot alter anything you signed.
 
-> **Arc Mainnet only:** Gasless swaps are available on Arc Mainnet (`5042`) for standard EOA wallets (MetaMask, Rabby, Ledger, WalletConnect) and Circle User-Controlled Wallets. On Base Mainnet (`8453`), swaps run as normal gas-paying transactions.
+## Supported networks & inputs
 
-## What you can swap
+| Network | Gasless executor | Pay with (zero-approval EIP-2612) | Default minimum | Gasless fee | Native output? |
+| --- | --- | --- | --- | --- | --- |
+| **Arc Mainnet (`5042`)** | `AchSponsoredExecutorV5` (`0xc716…7643`) | `USDC`, `EURC`, `cirBTC` | **$5.00** | **0.12%** (12 bps) | Yes (native USDC) |
+| **Base Mainnet (`8453`)** | `AchSponsoredExecutorBaseV5` (`0x75DF…a784`) | `USDC`, `EURC`, `cbBTC` | **$1.00** | **0.05%** (5 bps default, adjustable) | Yes (native ETH) |
 
-- **Pay with:** `USDC`, `EURC`, or `cirBTC` (all three support native EIP-2612 off-chain permits on Arc). You can swap **100% MAX** of your USDC balance — no gas reserve is required.
-- **Receive:** any token you can route to, including `USDC`.
-- **Routes:** `AchRouteExecutorV3`, KyberSwap, and LI.FI routes, including split and multi-hop routes.
-- **Minimum size:** each input token has a minimum USD value shown on the swap screen. Smaller amounts and exact-output quotes fall back to a normal swap where you pay the gas.
+- **Pay with (strictly zero-approval tokens):**
+  - On **Arc**: `USDC`, `EURC`, or `cirBTC`. You can swap **100% MAX** of your USDC balance — no gas reserve is required.
+  - On **Base**: `USDC`, `EURC`, or `cbBTC`. Because Base gas is far lower than L1/Arc, Base supports smaller minimums (**$1.00** default) and a lower gasless fee (**0.05%** default). You can even swap directly into **native ETH** from a $0-ETH wallet. (`ETH`, `WETH`, and `cbETH` do not implement EIP-2612 `permit()` on Base and therefore run as normal user-paid swaps.)
+- **Receive:** any token you can route to, including native `USDC` on Arc and native `ETH` on Base.
+- **Routes:** `AchRouteExecutorV3` (Arc) / `AchRouteExecutorBase` (Base), KyberSwap, and LI.FI routes, including split and multi-hop routes.
+- **Minimum size:** each input token has a live minimum USD value shown on the swap screen (valued via AchSwap's live dynamic pricing engine — never hardcoded stale prices). Smaller amounts and exact-output quotes fall back to a normal swap where you pay the gas.
 - **Recipient:** always your connected wallet. A swap to a custom recipient goes through as a normal swap where you pay the gas.
 
 Turning gasless mode on takes effect immediately with **no wallet transaction**. Each trade is checked against the rules above: qualifying swaps execute gaslessly, while non-qualifying trades run as normal swaps without asking for gasless signatures.
@@ -22,16 +27,16 @@ Turning gasless mode on takes effect immediately with **no wallet transaction**.
 ## How a gasless swap works
 
 1. **Exact-amount permit signature (no tx, no gas):** If Permit2 does not already have allowance for the swap amount, your wallet asks for an off-chain EIP-2612 `permit` signature authorizing **only the exact swap amount** to Permit2 (`0x000000000022D473030F116dDEE9F6B43aC78BA3`) with the same deadline as your swap. No unlimited approval is requested and no gas is spent.
-2. **Swap order signature (no tx, no gas):** Your wallet asks for a Permit2 witness signature covering the exact input token and amount, `AchSponsoredExecutorV5`, target contract, output token, your minimum output, your address as recipient, and a hash of the exact route calldata. (If you already approved Permit2 previously, only this single signature is prompted.)
-3. **Relay:** AchSwap's relayer verifies both signatures off-chain, checks the route and fees, simulates the swap, and broadcasts `executeWithPermit(...)` while paying the network gas.
-4. **Atomic settlement:** On chain, `AchSponsoredExecutorV5` applies the exact-amount permit, pulls exactly the signed amount via Permit2 (bringing the Permit2 allowance back to **0**), runs the signed route, and verifies your wallet received at least your signed minimum. If anything fails, the entire transaction reverts and nothing leaves your wallet.
+2. **Swap order signature (no tx, no gas):** Your wallet asks for a Permit2 witness signature covering the exact input token and amount, the chain's gasless executor (`AchSponsoredExecutorV5` on Arc or `AchSponsoredExecutorBaseV5` on Base), target contract, output token, your minimum output, your address as recipient, and a hash of the exact route calldata. (If you already approved Permit2 previously, only this single signature is prompted.)
+3. **Relay:** AchSwap's relayer verifies both signatures off-chain, checks the route, live minimum, gas ceiling, and fees, simulates the swap, and broadcasts `executeWithPermit(...)` while paying the network gas.
+4. **Atomic settlement:** On chain, the executor applies the exact-amount permit, pulls exactly the signed amount via Permit2 (bringing the Permit2 allowance back to **0**), runs the signed route, and verifies your wallet received at least your signed minimum. If anything fails, the entire transaction reverts and nothing leaves your wallet.
 
 ```mermaid
 sequenceDiagram
   participant W as Your wallet ($0 gas)
   participant App as AchSwap app
   participant R as Relayer
-  participant E as AchSponsoredExecutorV5
+  participant E as Gasless Executor V5
   W->>App: Sign exact-amount permit + swap witness (no gas)
   App->>R: Order + off-chain signatures
   R->>R: Verify signatures, calldata & simulate
@@ -45,7 +50,19 @@ When a swap will be gasless, a **Gasless** label appears next to the exchange ra
 
 ## Fees
 
-Gasless swaps carry a **0.12% AchSwap fee** on the output (across AchSwap, KyberSwap, and LI.FI routes) to cover relayer gas sponsorship, plus normal pool fees. Regular swaps where you pay your own gas carry **0%** AchSwap fee. See [fees](/technical/fee-structure).
+- **Arc Mainnet (`5042`):** **0.12%** (12 bps) AchSwap fee on the output (across AchSwap, KyberSwap, and LI.FI routes) to cover relayer gas sponsorship.
+- **Base Mainnet (`8453`):** **0.05%** (5 bps default, adjustable) AchSwap fee, reflecting Base's much lower L2 gas cost.
+- Regular swaps where you pay your own gas carry **0%** AchSwap fee on both Arc and Base. See [fees](/technical/fee-structure).
+
+## Do gasless swaps earn XP?
+
+**Yes.** Gasless swaps on both Arc and Base earn XP on the exact same daily swap doubling ladder as regular swaps:
+
+- 100% of the volume and XP is credited to **your signing wallet (`order.user`)**, never to the relayer.
+- Volume is valued from the exact `spentIn` emitted by `SponsoredExecuted` (net of any refunded leftover input) using AchSwap's live dynamic market prices.
+- Inner router calls in the same transaction are automatically deduplicated so each gasless swap is counted **once**.
+
+See [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp) for the full breakdown.
 
 ## Cancelling and expiry
 

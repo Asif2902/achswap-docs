@@ -19,7 +19,11 @@ Click **Connect Wallet** in the app. You can use:
 
 For the Bridge, you can also connect a Solana wallet (Phantom, Backpack or Solflare) when Solana is the source or destination.
 
-Once connected, check that your wallet is on **Arc Mainnet, chain ID 5042**. [Network setup](/getting-started/network-setup) lists the values if you need to add it by hand.
+Once connected, select **Arc Mainnet (`5042`)** or **Base Mainnet (`8453`)** using the network switcher. [Network setup](/getting-started/network-setup) lists the values if you need to add a network by hand.
+
+## Basenames (`*.base.eth`) on Base
+
+If your wallet owns a primary **Basename** (`*.base.eth`) on Base Mainnet, AchSwap automatically resolves and displays it (along with a safe `https://` Basename avatar if set) in the header wallet button and account drawer while using Base, as well as on your [Quests profile and leaderboard](/quests/overview#your-profile). Every Basename is resolved via Base's L2Resolver (`0xC6d5…3BCD`) using ENSIP-19 reverse lookup and **forward-verified** (`addr(namehash(name)) == your wallet`) so no one can spoof your name. Your custom AchSwap `@username` takes precedence on Quests and the leaderboard if you set one.
 
 ## Approvals, in plain terms
 
@@ -28,7 +32,7 @@ Before a contract can move a token out of your wallet, you have to give it permi
 - When you sell a token on AchSwap, your wallet asks for an approval if the swap contract's allowance is too low. By default the app approves exactly the amount of the swap, so the next swap asks again. Turn on **Enable unlimited approval** on the swap page to approve once per token and spender instead; the trade-off is a standing approval. See [approvals](/technical/security#approvals).
 - **USDC needs no approval** on AchSwap routes. The router takes it straight from your balance.
 - KyberSwap and LI.FI routes need their own approvals, to their own contracts.
-- [Gasless swaps](/achswap/gasless) use a one-time approval to Permit2 per token, then a signature for each swap.
+- [Gasless swaps](/achswap/gasless) on Arc (`USDC`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) require **zero approval transactions** and **$0.00 gas**: you sign an exact-amount EIP-2612 permit to Permit2 plus a Permit2 swap witness, and the allowance returns to **0** immediately when the swap settles.
 
 Your wallet shows the token, the spender's address and the amount. Check the spender against the [contract reference](/technical/contract-addresses) if you're unsure. You can review and revoke old approvals at any time with an approval-management tool that supports Arc, or by sending an `approve(spender, 0)` transaction for the token.
 
@@ -49,6 +53,7 @@ Make it a habit to check, in the wallet window itself:
 
 AchSwap never asks for your seed phrase or private key. Nobody from AchSwap will message you first asking you to sign something.
 
-## Keep some USDC for gas
+## Keep some gas (or use Gasless)
 
-Every transaction on Arc pays its fee in USDC from the same balance you trade with. Keep a few cents of USDC in your wallet. When you use **MAX** on USDC, the app leaves a small amount for gas so the transaction doesn't fail.
+- **On Arc Mainnet (`5042`):** transactions pay gas in USDC from the same balance you trade with. When swapping normally, keep a few cents of USDC for gas (or turn on [Gasless swaps](/achswap/gasless) to swap 100% MAX of USDC, EURC, or cirBTC with $0 gas).
+- **On Base Mainnet (`8453`):** normal swaps pay a fraction of a cent in native ETH for gas. If your wallet holds `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions.

@@ -33,7 +33,7 @@ XP replaced the earlier Points program. Task and GM points from it were carried 
 ## If XP is missing
 
 1. **Check the timing.** Swaps, bridges, liquidity and referrals are added after the UTC day ends, by the distribution that runs shortly after 00:00 UTC. Tasks and GM are added at once.
-2. **Check the activity counts.** It must be made through AchSwap, with the same wallet, and (for swaps and bridges) pay AchSwap's fee. Liquidity must be in an [eligible pool](/quests/earning-xp#liquidity), held 24 hours, and in range for V3.
+2. **Check the activity counts.** It must be made through AchSwap with the same wallet. Swaps through `AchRouteExecutorV3` (Arc) or `AchRouteExecutorBase` (Base) count even at 0% fee; gasless swaps count via `SponsoredExecuted` credited to your wallet (`order.user`); KyberSwap and LI.FI routes count when carrying AchSwap's verified integrator fee mark; liquidity must be in an [eligible Arc pool](/quests/earning-xp#liquidity), held 24 hours, and in range for V3.
 3. **Check the ladder.** XP comes per doubling step, so $1.50 of swaps earns the same as $1, and the next step comes at $2.
 4. **Check the history.** The Overview's XP history lists every award by day and source.
 
@@ -43,6 +43,7 @@ Still missing after the next distribution? Email [support@achswap.app](mailto:su
 
 | Date | Change |
 | --- | --- |
+| 2026-12-14 | Base Mainnet swaps (regular via `AchRouteExecutorBase` and gasless via `AchSponsoredExecutorBaseV5`) and Arc V5 gasless swaps (`AchSponsoredExecutorV5`) combine into the daily swap ladder, credited to `order.user` from exact `spentIn` with inner-log deduplication; unified 4-layer dynamic pricing replaces hardcoded non-stable rates; verified `*.base.eth` Basenames display automatically when no custom AchSwap username is set. |
 | 2026-10-08 | Seven badge tiers, one badge per level. Daily GM pays 1 XP, plus 20 on every 30th day in a row. |
 | 2026-10-06 | XP tiers on profiles; invite links can use your username. |
 | 2026-10-05 | Liquidity earns in full whether or not the wallet also swaps. Liquidity must be held a strict 24 hours before it earns. XP is distributed by the daily distribution only; there is nothing to claim. Profile pictures. |

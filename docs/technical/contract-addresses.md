@@ -7,9 +7,9 @@ description: "Every AchSwap contract address on Arc Mainnet (5042) and Base Main
 
 # Contract addresses
 
-Updated **14 December 2026**. AchSwap contracts are deployed on **Arc Mainnet** (chain ID **5042**, links to [ArcScan](https://arc.etherscan.io)) and **Base Mainnet** (chain ID **8453**, swap-only, links to [BaseScan](https://basescan.org)).
+Updated **14 December 2026**. AchSwap contracts are deployed on **Arc Mainnet** (chain ID **5042**, links to [ArcScan](https://arc.etherscan.io)) and **Base Mainnet** (chain ID **8453**, swaps + zero-approval gasless swaps, links to [BaseScan](https://basescan.org)).
 
-Earlier Arc Mainnet contracts (AchSwap V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, and `AchSponsoredExecutorV3`) are source-verified on ArcScan (checked 20 October 2026). The **Arc V3** (`AchRouteExecutorV3`, V3 adapters, deployed 9 December 2026), **Arc Gasless V5** (`AchSponsoredExecutorV5`, deployed 14 December 2026), and unified **Base Mainnet** (`AchRouteExecutorBase` + 23 adapters, deployed 11 December 2026) contracts are live and sealed on chain and are queued for explorer source verification. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
+All **33 / 33 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`) — plus earlier Arc Mainnet contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) — are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify (`exact_match`)**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
 
 - Jump to **[Arc Mainnet (5042)](#arc-mainnet-5042)**
 - Jump to **[Base Mainnet (8453)](#base-mainnet-8453)**
@@ -163,7 +163,7 @@ Protocol names are taken from on-chain evidence. For V2 factories that is the LP
 
 ## Gasless
 
-Gasless execution is **Arc Mainnet only** (not deployed on Base Mainnet).
+Zero-approval Gasless V5 execution is live and source-verified on **Arc Mainnet (`AchSponsoredExecutorV5`)** and **Base Mainnet (`AchSponsoredExecutorBaseV5`, listed under [Base Mainnet](#gasless-base))**.
 
 | Contract | Address | Notes |
 | --- | --- | --- |
@@ -287,9 +287,9 @@ For live Arc transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [
 
 ## Base Mainnet (8453)
 
-**Network:** Base Mainnet, chain ID **8453**. Swap-only deployment (deployed 9 December 2026). Every address below links to [BaseScan](https://basescan.org).
+**Network:** Base Mainnet, chain ID **8453**. Swaps + zero-approval Gasless V5 (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; all 25 contracts source-verified on [BaseScan](https://basescan.org) and Sourcify `exact_match`).
 
-AchSwap does **not** deploy V2/V3 liquidity contracts or a gasless sponsored executor on Base. Liquidity pools and zero-approval gasless swaps remain **Arc Mainnet only**. **Agent Wallet (Automatic mode) on Base is next upcoming**, while Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
+AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools and Daily GM remain Arc Mainnet only). **Agent Wallet (Automatic mode) on Base is next upcoming**, while Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
 
 ### Core tokens and infrastructure
 
@@ -297,10 +297,20 @@ AchSwap does **not** deploy V2/V3 liquidity contracts or a gasless sponsored exe
 | --- | --- | --- |
 | Native ETH | `0x0000000000000000000000000000000000000000` | Gas currency, 18 decimals (sentinel address, not a contract). |
 | WETH9 | [`0x4200000000000000000000000000000000000006`](https://basescan.org/address/0x4200000000000000000000000000000000000006) | Canonical Base wrapped ETH (`nativeAlias`, `nativeScale = 1`). |
-| USDC | [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | Native Circle USDC (6 decimals). |
-| EURC | [`0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42`](https://basescan.org/address/0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42) | Native Circle EURC (6 decimals). |
+| USDC | [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | Native Circle USDC (6 decimals, EIP-2612 gasless input). |
+| EURC | [`0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42`](https://basescan.org/address/0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42) | Native Circle EURC (6 decimals, EIP-2612 gasless input). |
+| cbBTC | [`0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf`](https://basescan.org/address/0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf) | Coinbase Wrapped BTC (8 decimals, EIP-2612 gasless input). |
 | Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://basescan.org/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) | Canonical Permit2 singleton. |
 | Multicall3 | [`0xcA11bde05977b3631167028862bE2a173976CA11`](https://basescan.org/address/0xcA11bde05977b3631167028862bE2a173976CA11) | Canonical Multicall3 singleton. |
+| Base L2Resolver (Basenames) | [`0xC6d566A56A1aFf6508b41f6c90ff131615583BCD`](https://basescan.org/address/0xC6d566A56A1aFf6508b41f6c90ff131615583BCD) | Official Basenames (`*.base.eth`) ENSIP-19 reverse + forward resolver. |
+
+### Gasless (Base) {#gasless-base}
+
+| Contract | Address | Notes |
+| --- | --- | --- |
+| AchSponsoredExecutorBaseV5 | [`0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784`](https://basescan.org/address/0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784#code) | Active **zero-approval-tx** Base gasless executor (`executeWithPermit` + `execute`, strictly `USDC`, `EURC`, `cbBTC` inputs, supports native ETH outputs, `order.value == 0`). Atomic 1-tx deploy [`0xd6b2…8ad0`](https://basescan.org/tx/0xd6b25407caa83b617e068fbe4f8d2a59569f5567a0b572a6b73bd32412f78ad0) (block `70079234`). Safe-owned from block 0 (`0x0dbd…BCf0`), containment-only operator (`0x5820…DC11`). BaseScan + Sourcify `exact_match`. |
+| LI.FI FeeForwarder (Base) | [`0xDe2b920506EE931a6A2ABDF566526220214FBbAE`](https://basescan.org/address/0xDe2b920506EE931a6A2ABDF566526220214FBbAE) | Verified LI.FI Base fee forwarder for gasless swaps. |
+| Relayers (shared EOAs with Arc) | [`0x8bbB…19cC`](https://basescan.org/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC), [`0x6e0d…5584`](https://basescan.org/address/0x6e0df2d65d309b55B217B5237657302386E75584) | On the executor's relayer allowlist with per-chain nonce & job isolation. |
 
 ### Swap execution (Base)
 

@@ -6,8 +6,8 @@ description: "AchSwap's XP program: levels and badges, profiles, the leaderboard
 
 # Quests and XP
 
-:::info Status, 20 October 2026
-**XP and the Quests page are live.** Swaps, bridges and liquidity on Arc Mainnet are counted and added to wallets every day, and the Quests page at [trade.achswap.app/quests](https://trade.achswap.app/quests) is open to everyone: your XP, level, tasks, GM, invite link and the leaderboard.
+:::info Status, 14 December 2026
+**XP and the Quests page are live across Arc and Base.** Verified regular and gasless swaps on **both Arc Mainnet (`5042`) and Base Mainnet (`8453`)**, bridges, and eligible Arc liquidity are counted and distributed every day after 00:00 UTC. On-chain liquidity XP and Daily GM check-ins operate on Arc Mainnet only (there is no AchSwap-hosted liquidity on Base). Visit [trade.achswap.app/quests](https://trade.achswap.app/quests) to view your XP, level, tasks, invite link, and the leaderboard.
 :::
 
 :::note XP is not a token
@@ -50,7 +50,8 @@ Every wallet starts at level 1. The first levels come within a day; each level a
 ## Your profile
 
 - **Username:** shown on the leaderboard instead of your wallet address. 3 to 20 characters: letters, numbers and underscores. Your first username earns 20 XP, once. You can change it later; a name another wallet uses is taken.
-- **Profile picture:** click your avatar on the Overview. PNG, JPEG, WebP or GIF, up to 2 MB. It is cropped to a square (a GIF shows its first frame) and shown on your profile and the leaderboard. You can remove it at any time.
+- **Basenames (`*.base.eth`):** if your wallet owns a primary **Basename** on Base Mainnet (resolved via Base's L2Resolver using ENSIP-19 reverse records with strict forward-address verification to prevent spoofing), AchSwap automatically displays your verified `name.base.eth` (and safe `https://` Basename avatar if set) in the wallet button on Base and across your Quests profile and leaderboard. Display precedence on Quests & Leaderboard is: **custom AchSwap username** → **verified `*.base.eth` Basename** → **shortened `0x…` address**. You can still set a custom AchSwap username at any time to claim the one-time 20 XP task.
+- **Profile picture:** click your avatar on the Overview. PNG, JPEG, WebP or GIF, up to 2 MB. It is cropped to a square (a GIF shows its first frame) and shown on your profile and the leaderboard (taking precedence over a Basename avatar). You can remove it at any time.
 
 Setting a username or a picture asks your wallet to sign a message. Signing costs no gas and moves no funds.
 
