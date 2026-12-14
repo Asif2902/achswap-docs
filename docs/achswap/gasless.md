@@ -50,9 +50,9 @@ When a swap will be gasless, a **Gasless** label appears next to the exchange ra
 
 ## Fees
 
-- **Arc Mainnet (`5042`):** **0.12%** (12 bps) AchSwap fee on the output (across AchSwap, KyberSwap, and LI.FI routes) to cover relayer gas sponsorship.
-- **Base Mainnet (`8453`):** **0.05%** (5 bps default, adjustable) AchSwap fee, reflecting Base's much lower L2 gas cost.
-- Regular swaps where you pay your own gas carry **0%** AchSwap fee on both Arc and Base. See [fees](/technical/fee-structure).
+- **Regular swaps (user-paid gas):** **0%** AchSwap fee on both Arc and Base.
+- **Gasless swaps:** AchSwap supports both a fixed rate (**0.12%** default on Arc; **0.05%** default on Base) and a **self-funding dynamic fee curve** that recovers live network gas on small swaps (enabling minimums as low as **$1.00**) and smoothly tapers down to **0.02%** (`~$20` on a `$100,000` trade) for large swaps.
+- The exact percentage and estimated USD fee for your trade size are always shown in **Trade details** before you sign. See the full formula and schedule in [Dynamic gasless fee curve](/technical/fee-structure#dynamic-gasless-fees).
 
 ## Do gasless swaps earn XP?
 

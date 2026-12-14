@@ -1,7 +1,14 @@
 // @ts-check
 
-/** @type {import('@docusaurus/types').Config} */
-const config = {
+/** @returns {Promise<import('@docusaurus/types').Config>} */
+module.exports = async function createConfig() {
+  const [{ default: remarkMath }, { default: rehypeKatex }] = await Promise.all([
+    import('remark-math'),
+    import('rehype-katex'),
+  ]);
+
+  /** @type {import('@docusaurus/types').Config} */
+  const config = {
   title: 'AchSwap Documentation',
   tagline: 'The DEX aggregator on Arc Mainnet',
   url: 'https://docs.achswap.app',
@@ -48,6 +55,9 @@ const config = {
           breadcrumbs: true,
           routeBasePath: '/',
           showLastUpdateTime: true,
+          // Keep single `$` currency amounts ($1, $5, $100k) as plain text; render `$$...$$` display math via KaTeX.
+          remarkPlugins: [[remarkMath, { singleDollarTextMath: false }]],
+          rehypePlugins: [rehypeKatex],
         },
         blog: false,
         theme: {
@@ -271,4 +281,5 @@ const config = {
   ],
 };
 
-module.exports = config;
+  return config;
+};

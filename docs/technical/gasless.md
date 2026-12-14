@@ -147,6 +147,17 @@ Base uses standard 18-decimal native ETH and pure ERC-20 inputs (no dual-decimal
 - **ERC-20 outputs** (including Base `USDC` `0x8335…` and `WETH` `0x4200…`) use their exact ERC-20 address and native token decimals.
 - **Base L1+L2 gas protection:** The relay enforces a 10 gwei L2 `maxFeePerGas` ceiling, `baseGaslessMaxGas`, and a combined L2 + OP-Stack `GasPriceOracle` (`0x420000000000000000000000000000000000000F`) `getL1Fee` USD cap (`baseGaslessMaxCostUsd`, default `$0.05`) using the live dynamic ETH price (failing closed with `503` if ETH pricing is unavailable).
 
+## Dynamic fee engine & relayer gas oracle {#dynamic-fees}
+
+Each chain can run in either **flat** or **dynamic** gasless fee mode (configured live in `/admin` with zero contract redeployment):
+
+- **Server-authoritative pricing:** Every quote route (`/api/quote`, `/api/kyber/route`, `/api/kyber/build`, `/api/lifi/quote`) and `POST /api/relay` computes the required fee in integer basis points directly from `(chainId, tokenIn, amountIn)`, the 4-layer live USD price oracle (`fail-closed` with `503` when unavailable), and a 60-second quantized live gas oracle (`G_c`). Client-supplied fee parameters are never trusted.
+- **Arc smart-tip relayer pricing:** On Arc Mainnet, the relayer queries `eth_feeHistory` across recent blocks so uncontested (`< 50%` full) blocks pay `0` priority tip on top of the `20 gwei` base fee (~`$0.007–$0.010` per sponsored swap instead of paying inflated node priority defaults), making `$1` gasless swaps economically sustainable inside the `100 bps` on-chain partner-fee ceiling.
+- **Zero-friction signing tolerance:** The gas oracle maintains a rolling 2-window lookback (`min(G_current, G_previous)`) alongside a `+3%` USD drift band for volatile sponsored inputs (`EURC`, `cirBTC`, `cbBTC`; `0%` on `USDC`). Honest users taking 20–45 seconds to sign in their wallet are never spuriously rejected mid-signature, while fee-shaving attacks are blocked.
+- **Actual gas overrun guard & silent revert cooldown:** During `estimateGas`, the relayer verifies that actual simulated network gas stays within `expectedFeeUsd + maxGasOverrunUsd` (blocking intentionally bloated routes on tiny trades while letting normal `$1` swaps pass cleanly). Separately, a silent per-wallet circuit breaker pauses gasless for 30 minutes if one wallet triggers 3 on-chain reverted sponsored broadcasts in an hour (blocking front-run revert griefing without affecting normal users).
+
+See the full mathematical specification, monotonicity & subadditivity proof, and reference tables in [Dynamic gasless fee curve](/technical/fee-structure#dynamic-gasless-fees).
+
 ## Volume & XP attribution {#xp-attribution}
 
 Both `AchSponsoredExecutorV5` (Arc) and `AchSponsoredExecutorBaseV5` (Base) emit:

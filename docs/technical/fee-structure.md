@@ -40,12 +40,67 @@ The swap screen compares every provider by what its route is expected to deliver
 
 ## Gasless swaps
 
-| Network | Gasless fee | Default minimum |
-| --- | --- | --- |
-| **Arc Mainnet (`5042`)** | **0.12%** (12 bps) | **$5.00** |
-| **Base Mainnet (`8453`)** | **0.05%** (5 bps default, adjustable) | **$1.00** |
+| Network | Flat mode default | Dynamic mode range | Minimum trade |
+| --- | --- | --- | --- |
+| **Arc Mainnet (`5042`)** | **0.12%** (12 bps) | **1.00% → 0.02%** (`100 bps → 1 bp` floor) | Down to **$1.00** (dynamic) / **$5.00** (flat) |
+| **Base Mainnet (`8453`)** | **0.05%** (5 bps) | **0.38% → 0.02%** (`100 bps` cap → `1 bp` floor) | **$1.00** |
 
 The gasless fee is paid directly to the AchSwap treasury Safe across AchSwap, KyberSwap, and LI.FI routes to cover relayer gas sponsorship, while the relayer pays network gas. Regular swaps where you pay your own gas carry **0%** AchSwap fee on both networks. Gasless swaps earn full daily swap XP on both chains — see [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp).
+
+### Dynamic gasless fee curve {#dynamic-gasless-fees}
+
+Flat percentage fees overcharge large trades (`$100,000 × 0.12% = $120`) while under-recovering network gas on `$1–$5` trades. When dynamic gasless pricing is active on a chain, AchSwap computes an integer basis-point fee from the trade's USD notional **V** and the chain's live sampled typical relayer gas cost **G_c** (USD):
+
+$$
+\text{rawBps}(V, G_c) = \underbrace{\frac{G_c \cdot m}{V} \cdot 10{,}000}_{\text{live gas recovery}} \;+\; \underbrace{\text{minBps} + \frac{\text{baseBps} - \text{minBps}}{1 + V / K}}_{\text{hyperbolic declining spread}}
+$$
+
+$$
+\text{feeBps}(V, G_c) = \operatorname{clamp}\!\left(\left\lceil \text{rawBps}(V, G_c) \right\rceil,\ \text{minBps},\ \text{maxBps}\right)
+$$
+
+It looks dense at first glance, but it is just **two simple pieces added together**:
+
+1. **Live gas recovery** — recovers the relayer's real network gas cost (`G_c × m`, where `m = 1.20` buffers multi-hop and EIP-2612 permit overhead) divided by the trade size `V`. On a `$1` swap this pays for gas; on a `$10,000` swap it shrinks to virtually `0 bps`.
+2. **Hyperbolic declining spread** — starts at `baseBps` on small trades and smoothly decays halfway toward the whale floor `minBps` at half-life `K` (`$2,500` on Arc, `$1,500` on Base), with **zero step-function cliffs**.
+
+#### Why it cannot be gamed by splitting trades
+
+Because both terms are strictly decreasing in trade size `V`, the clamped integer rate `feeBps(V)` is **monotonically non-increasing**. For any split of one trade into smaller chunks `A > 0` and `B > 0`:
+
+$$
+\text{feeBps}(A) \ge \text{feeBps}(A + B) \quad \land \quad \text{feeBps}(B) \ge \text{feeBps}(A + B)
+$$
+
+$$
+\implies A \cdot \text{feeBps}(A) + B \cdot \text{feeBps}(B) \;\ge\; (A + B) \cdot \text{feeBps}(A + B)
+$$
+
+Splitting a `$100,000` trade into smaller gasless swaps **always costs strictly more** in total USD fees (and pays the gas-recovery term on every split). Every integer basis-point output (`0..100 bps`) maps identically across `AchRouteExecutorV3`/`AchRouteExecutorBase`, KyberSwap, and LI.FI.
+
+#### Automatic gas-spike floor protection
+
+During normal network conditions both chains support down to **$1.00** gasless swaps. If L1/L2 gas spikes sharply so that even `maxBps` (`1.00%`) cannot cover `G_c` within the chain's small overrun allowance `δ`, the effective minimum floats upward automatically and returns to `$1.00` as soon as gas normalizes:
+
+$$
+V_{\min}(G_c) = \max\!\left(V_{\text{base}},\ \frac{\max(0,\ G_c - \delta)}{\text{maxBps} / 10{,}000}\right)
+$$
+
+#### Reference dynamic fee schedule
+
+*Reference parameters: **Base** (`G ≈ $0.0025`, `m = 1.20`, `baseBps = 8`, `minBps = 1`, `K = $1,500`, `maxBps = 100`) and **Arc** (`G ≈ $0.0084`, `m = 1.20`, `baseBps = 12`, `minBps = 1`, `K = $2,500`, `maxBps = 100`).*
+
+| Trade size | Base dynamic fee | Base fee (USD) | Arc dynamic fee | Arc fee (USD) |
+| --- | --- | --- | --- | --- |
+| **$1** | **0.38%** (38 bps) | ~$0.0038 | **1.00%** (100 bps) | ~$0.010 |
+| **$2** | **0.23%** (23 bps) | ~$0.0046 | **0.63%** (63 bps) | ~$0.0126 |
+| **$5** | **0.14%** (14 bps) | ~$0.0070 | **0.33%** (33 bps) | ~$0.0165 |
+| **$10** | **0.11%** (11 bps) | ~$0.011 | **0.23%** (23 bps) | ~$0.023 |
+| **$50** | **0.09%** (9 bps) | ~$0.045 | **0.14%** (14 bps) | ~$0.070 |
+| **$500** | **0.07%** (7 bps) | ~$0.35 | **0.11%** (11 bps) | ~$0.55 |
+| **$1,000** | **0.06%** (6 bps) | ~$0.60 | **0.09%** (9 bps) | ~$0.90 |
+| **$10,000** | **0.02%** (2 bps) | ~$2.00 | **0.04%** (4 bps) | ~$4.00 |
+| **$100,000** | **0.02%** (2 bps) | ~$20.00 | **0.02%** (2 bps) | ~$20.00 |
 
 ## Automatic mode
 
