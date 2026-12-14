@@ -23,6 +23,12 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-15: Base routing freshness, live indexing reliability, and simulation coverage improvements
+
+- **Same-block quote freshness & split accuracy on Base:** Competitive Base liquidity pools now refresh at the exact quoting block before finalizing large or multi-branch swaps, improving execution accuracy across concentrated liquidity, Curve, and Metric Prop-AMM routes while preserving gas scoring and strict latency limits.
+- **Base indexing & failover reliability:** Upgraded Base log catch-up, RPC lane isolation, and live PancakeSwap V3 & fork swap tracking while keeping the 30-block freshness safeguard intact.
+- **Expanded on-chain simulation coverage:** Improved pre-execution simulation verification across both Arc and Base so verified quotes cover a much wider set of ERC-20 token storage layouts without relying on paid RPC extensions.
+
 ### 2026-12-14 (update): Base Gasless V5 (`AchSponsoredExecutorBaseV5`), 33/33 verified contracts, dynamic pricing engine, Basenames, and multi-chain gasless XP
 
 - **Truly gasless swaps on Base (`AchSponsoredExecutorBaseV5`):** Deployed and source-verified **`AchSponsoredExecutorBaseV5`** (`0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784`, atomic 1-tx deploy [`0xd6b2…8ad0`](https://basescan.org/tx/0xd6b25407caa83b617e068fbe4f8d2a59569f5567a0b572a6b73bd32412f78ad0), block `70079234`) with Safe (`0x0dbd…BCf0`) as `onlyOwner` from block 0 and containment-only Operator (`0x5820…DC11`). Supports **zero-approval, $0-ETH** swaps strictly on EIP-2612 tokens (`USDC`, `EURC`, `cbBTC`; `cbETH` omitted because it lacks EIP-2612 `permit()`), including gasless swaps directly into native ETH (`address(0)`), with a **$1.00** default minimum, **0.05%** (5 bps) default Base gasless fee (admin-adjustable), OP-Stack `GasPriceOracle` L1+L2 gas cost caps, and per-chain relayer nonce/job isolation reusing the existing relayer EOAs.
