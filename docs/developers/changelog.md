@@ -23,6 +23,16 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-16: Non-custodial Limit Orders on Arc & Base, public orderbook REST API, and 38/38 verified contracts
+
+- **Non-custodial Limit Orders on Arc (`5042`) & Base (`8453`):**
+  - Core settlement runs on **verbatim audited 1inch Limit Order Protocol v4.3.5** — reusing Base's canonical deployment [`0x1111…2A65`](https://basescan.org/address/0x111111125421cA6dc452d289314280a0f8842A65) unchanged and deploying CreateX vanity **`AchLimitOrderProtocol`** ([`0x00000000889E…2aeB`](https://arc.etherscan.io/address/0x00000000889E547Cee4774354dF428D4eD9C2aeB), block `36523413`) on Arc — keeping maker funds in their own wallets with zero lockup, partial fills, and off-chain EIP-712 / EIP-1271 signing.
+  - Deployed minimal Safe-owned **`AchFeeTaker`** ([Arc `0xA197…2259`](https://arc.etherscan.io/address/0xA197E93A67A33ADcB071B83f574c736Cd3752259), [Base `0xD009…551d`](https://basescan.org/address/0xD009e9b285833f74A84A4068FA006755bf83551d); ~98-line subclass of audited 1inch `FeeTaker` v4.3.5) collecting a **0.05%** (`5 bps`) fill fee directly to the AchSwap Safe (`0x0dbd…BCf0`) while allowing **0-second head-start permissionless public keeper fills** (`extraData[6] == 0x00`).
+  - Deployed stateless fallback helper **`AchLimitFiller`** ([Arc `0x9FD2…7596`](https://arc.etherscan.io/address/0x9FD2abd409d4972E059a252f3d5B54F129B77596), [Base `0x6E9F…458A`](https://basescan.org/address/0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A)) with an immutable 2-target swap allowlist (`AchRouteExecutorV3`/`AchRouteExecutorBase` + `KyberSwap`), 1-tx containment operator controls, and zero maker approvals.
+  - **38 / 38 live contracts source-verified:** Every active Arc and Base contract (swap executors, adapters, Gasless V5 executors, and Limit Orders contracts) is verified on **ArcScan, BaseScan, and Sourcify (`exact_match`)**.
+- **Public Limit Orderbook REST API (`/api/limit-orders`):**
+  - Added `POST /api/limit-orders` (submit signed EOA or EIP-1271 orders with **$1.00** default minimum and `500 bps` fat-finger protection), `GET /api/limit-orders?maker=…` (maker orders & fills), `GET /api/limit-orders/book` (auth-free public keeper feed, readable even when creation is paused), `POST /api/limit-orders/:orderHash/sync`, `GET /api/limit-orders/cancel-calldata`, and `GET /api/limit-orders/status`. See [Limit orders architecture & integrator guide](/technical/limit-orders).
+
 ### 2026-12-15 (update): Self-funding dynamic gasless fee engine, Arc smart-tip optimization, and token metadata reliability
 
 - **Self-funding dynamic gasless fee engine (zero contract redeployment):** Added an optional dynamic fee curve for gasless swaps on both Arc Mainnet (`5042`) and Base Mainnet (`8453`) that recovers live sampled relayer gas on small trades (supporting gasless minimums down to **$1.00**) and smoothly tapers down to **0.02%** (`2 bps`) for large trades, strictly subadditive to prevent split-trade fee gaming and bounded by the on-chain `100 bps` cap. Includes a 2-window quantized gas oracle (60s buckets with 3% volatile price drift tolerance), an actual simulated gas overrun cap, and a silent per-wallet revert cooldown.
@@ -83,6 +93,14 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 - `/swap` transactions are simulated from the sender before they are returned.
 
 ## Documentation
+
+### 2026-12-16
+
+- Added the complete **Limit Orders** documentation suite: the user guide ([Limit orders](/achswap/limit-orders)) and technical deep dive ([Limit orders architecture & audit deep dive](/technical/limit-orders)), covering contract inheritance/sequence/competition Mermaid diagrams, reused-vs-custom audit boundaries, KaTeX fee and partial-fill math, and permissionless integrator / public keeper bot examples.
+- Synchronized [Contract addresses](/technical/contract-addresses), [Smart contracts](/technical/smart-contracts), [Fees](/technical/fee-structure), [Architecture](/technical/architecture), [Security](/technical/security), [FAQ](/technical/faq), [Introduction](/), and `llms.txt` to **38 / 38 verified contracts** and full Limit Orders coverage.
+- Added high-level Pricing V2 continuous split optimization formulas (KKT optimality, chain-rule marginal derivatives, gas-aware pruning, and Pairwise Frank-Wolfe) to [Routing engine](/technical/routing-engine).
+- Standardized gasless documentation wording across all guides and technical pages so every page consistently explains that network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee (matching the app's **"Gas covered"** UI).
+- Removed the separate landing page so `docs.achswap.app/` opens directly into [Introduction](/) (with 301 redirects from `/introduction`), and upgraded all Mermaid diagrams with non-clipping responsive fitting and a click-to-expand fullscreen zoom lightbox.
 
 ### 2026-12-15
 
