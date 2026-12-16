@@ -205,6 +205,7 @@ module.exports = async function createConfig() {
             {label: 'Developer API', to: '/developers/developer-api'},
             {label: 'Contract addresses', to: '/technical/contract-addresses'},
             {label: 'Security', to: '/technical/security'},
+            {label: 'Download full docs (.md)', to: 'pathname:///achswap-docs.md', download: 'achswap-docs.md'},
             {label: 'llms.txt (for AI agents)', href: 'https://docs.achswap.app/llms.txt'},
           ],
         },
@@ -246,6 +247,16 @@ module.exports = async function createConfig() {
       // The Markdown index for LLMs and coding agents (https://llmstxt.org).
       tagName: 'link',
       attributes: {rel: 'alternate', type: 'text/plain', title: 'llms.txt', href: '/llms.txt'},
+    },
+    {
+      // Single downloadable Markdown bundle of the complete documentation, regenerated on every deploy.
+      tagName: 'link',
+      attributes: {
+        rel: 'alternate',
+        type: 'text/markdown',
+        title: 'AchSwap Complete Documentation (achswap-docs.md)',
+        href: '/achswap-docs.md',
+      },
     },
     {
       // Who publishes the docs, and the site's search, for search engines. Facts only.

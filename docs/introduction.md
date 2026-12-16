@@ -59,3 +59,5 @@ On either chain, turning on [Gasless swaps](/achswap/gasless) lets you trade eli
 3. Read [add liquidity](/achswap/add-liquidity) before depositing into an Arc pool.
 
 Building on AchSwap? Start with the [Developer API](/developers/developer-api). Every verified contract address is in the [contract reference](/technical/contract-addresses).
+
+**For AI agents & offline reading:** Download the complete documentation as a single auto-generated Markdown file ([achswap-docs.md](https://docs.achswap.app/achswap-docs.md)) — regenerated automatically on every deploy — or use the page index at [llms.txt](https://docs.achswap.app/llms.txt).
