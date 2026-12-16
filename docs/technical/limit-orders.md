@@ -115,7 +115,7 @@ One of the core security decisions in AchSwap Limit Orders is **not inventing a 
 | **`AchFeeTaker`** | [`0xA197…2259`](https://arc.etherscan.io/address/0xA197E93A67A33ADcB071B83f574c736Cd3752259) (block `36523415`) | [`0xD009…551d`](https://basescan.org/address/0xD009e9b285833f74A84A4068FA006755bf83551d) (block `70823327`) | **Custom thin subclass (~98 LOC)** inheriting verbatim 1inch `FeeTaker` v4.3.5. Overrides only `_getFeeAmounts` (12 lines) to treat an empty whitelist (`extraData[6] == 0x00`) as open to all public fillers (`0s` head-start) while preserving exact upstream fee math and `Ownable2Step`. | **No** | **No** (forwards 100% inside `postInteraction`) |
 | **`AchLimitFiller`** | [`0x9FD2…7596`](https://arc.etherscan.io/address/0x9FD2abd409d4972E059a252f3d5B54F129B77596) (block `36523420`) | [`0x6E9F…458A`](https://basescan.org/address/0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A) (block `70823333`) | **Custom (~472 LOC)** stateless flash-callback helper used exclusively by AchSwap's fallback keeper EOAs. Public bots never need to call it. | **No** | **No** (resting balance = `0`, approvals reset to `0`) |
 
-All five newly deployed contracts (3 on Arc, 2 on Base) were compiled with `solc 0.8.30` (`viaIR: true`, `optimizerRuns: 1_000_000`, `evmVersion: cancun`) and are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify (`exact_match`)**.
+All five newly deployed contracts (3 on Arc, 2 on Base) were compiled with `solc 0.8.30` (`viaIR: true`, `optimizerRuns: 1_000_000`, `evmVersion: cancun`) and are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**.
 
 ### Arc LOP diff vs upstream 1inch v4.3.5 {#exact-diff-of-achlimitorderprotocol-vs-upstream-1inch-lop-v435-arc-only}
 
@@ -268,7 +268,7 @@ An order compatible with AchSwap's public orderbook and `AchFeeTaker` encodes `m
 ```ts
 import {
   Contract,
-  TypedDataEncoder,
+  JsonRpcProvider,
   Wallet,
   concat,
   getAddress,
@@ -279,6 +279,7 @@ import {
   zeroPadValue,
 } from "ethers";
 
+const ARC_RPC = "https://rpc.mainnet.arc.io";
 const ARC_LOP = "0x00000000889E547Cee4774354dF428D4eD9C2aeB";
 const ARC_FEE_TAKER = "0xA197E93A67A33ADcB071B83f574c736Cd3752259";
 const ACHSWAP_SAFE = "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0";
@@ -314,65 +315,74 @@ function packExtension(feeTaker: string, extraData: string): string {
   return concat([zeroPadValue(toBeHex(offsets), 32), ...fields]);
 }
 
-// 3. Build MakerTraits & bind extension hash into salt
-const extension = packExtension(ARC_FEE_TAKER, encodeFeeTakerExtraData(ACHSWAP_SAFE));
-const extHash160 = BigInt(keccak256(extension)) & ((1n << 160n) - 1n);
-const rand96 = BigInt(hexlify(randomBytes(12)));
-const salt = (rand96 << 160n) | extHash160;
+async function createLimitOrder() {
+  const provider = new JsonRpcProvider(ARC_RPC);
+  const signer = new Wallet(process.env.PRIVATE_KEY!, provider);
+  const makerAddress = await signer.getAddress();
 
-const expiry = BigInt(Math.floor(Date.now() / 1000) + 86400); // 24h
-const currentEpoch = 0n; // read protocol.epoch(maker, 0) on chain!
+  // 3. Build MakerTraits & bind extension hash into salt
+  const extension = packExtension(ARC_FEE_TAKER, encodeFeeTakerExtraData(ACHSWAP_SAFE));
+  const extHash160 = BigInt(keccak256(extension)) & ((1n << 160n) - 1n);
+  const rand96 = BigInt(hexlify(randomBytes(12)));
+  const salt = (rand96 << 160n) | extHash160;
 
-const makerTraits =
-  (1n << 254n) | // ALLOW_MULTIPLE_FILLS
-  (1n << 251n) | // POST_INTERACTION_CALL
-  (1n << 250n) | // NEED_CHECK_EPOCH_MANAGER
-  (1n << 249n) | // HAS_EXTENSION
-  (currentEpoch << 120n) |
-  (expiry << 80n);
+  const expiry = BigInt(Math.floor(Date.now() / 1000) + 86400); // 24h
+  const lop = new Contract(ARC_LOP, ["function epoch(address,uint96) view returns (uint256)"], provider);
+  const currentEpoch: bigint = await lop.epoch(makerAddress, 0);
 
-// 4. Gross up net target output by 100,050 / 100,000 (ceil) so maker nets >= targetNetOut
-const targetNetOut = 930_000n; // e.g., 0.93 EURC (6 decimals)
-const takingAmount = (targetNetOut * 100_050n + 99_999n) / 100_000n;
+  const makerTraits =
+    (1n << 254n) | // ALLOW_MULTIPLE_FILLS
+    (1n << 251n) | // POST_INTERACTION_CALL
+    (1n << 250n) | // NEED_CHECK_EPOCH_MANAGER
+    (1n << 249n) | // HAS_EXTENSION
+    (currentEpoch << 120n) |
+    (expiry << 80n);
 
-const order = {
-  salt: salt.toString(),
-  maker: makerAddress,
-  receiver: "0x0000000000000000000000000000000000000000", // 0x0 => maker receives output
-  makerAsset: "0x3600000000000000000000000000000000000000", // Arc USDC
-  takerAsset: "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1", // Arc EURC
-  makingAmount: "1000000", // 1.00 USDC
-  takingAmount: takingAmount.toString(),
-  makerTraits: makerTraits.toString(),
-};
+  // 4. Gross up net target output by 100,050 / 100,000 (ceil) so maker nets >= targetNetOut
+  const targetNetOut = 930_000n; // e.g., 0.93 EURC (6 decimals)
+  const takingAmount = (targetNetOut * 100_050n + 99_999n) / 100_000n;
 
-const domain = {
-  name: "AchSwap Limit Orders",
-  version: "4",
-  chainId: 5042,
-  verifyingContract: ARC_LOP,
-};
+  const order = {
+    salt: salt.toString(),
+    maker: makerAddress,
+    receiver: "0x0000000000000000000000000000000000000000", // 0x0 => maker receives output
+    makerAsset: "0x3600000000000000000000000000000000000000", // Arc USDC
+    takerAsset: "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1", // Arc EURC
+    makingAmount: "1000000", // 1.00 USDC
+    takingAmount: takingAmount.toString(),
+    makerTraits: makerTraits.toString(),
+  };
 
-const types = {
-  Order: [
-    { name: "salt", type: "uint256" },
-    { name: "maker", type: "address" },
-    { name: "receiver", type: "address" },
-    { name: "makerAsset", type: "address" },
-    { name: "takerAsset", type: "address" },
-    { name: "makingAmount", type: "uint256" },
-    { name: "takingAmount", type: "uint256" },
-    { name: "makerTraits", type: "uint256" },
-  ],
-};
+  const domain = {
+    name: "AchSwap Limit Orders",
+    version: "4",
+    chainId: 5042,
+    verifyingContract: ARC_LOP,
+  };
 
-// Sign off-chain ($0 gas) and submit to AchSwap's public orderbook
-const signature = await signer.signTypedData(domain, types, order);
-await fetch("https://trade.achswap.app/api/limit-orders", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ chainId: 5042, order, extension, signature }),
-});
+  const types = {
+    Order: [
+      { name: "salt", type: "uint256" },
+      { name: "maker", type: "address" },
+      { name: "receiver", type: "address" },
+      { name: "makerAsset", type: "address" },
+      { name: "takerAsset", type: "address" },
+      { name: "makingAmount", type: "uint256" },
+      { name: "takingAmount", type: "uint256" },
+      { name: "makerTraits", type: "uint256" },
+    ],
+  };
+
+  // Sign off-chain ($0 gas) and submit to AchSwap's public orderbook
+  const signature = await signer.signTypedData(domain, types, order);
+  await fetch("https://trade.achswap.app/api/limit-orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chainId: 5042, order, extension, signature }),
+  });
+}
+
+createLimitOrder().catch(console.error);
 ```
 
 ### B. Filling orders permissionlessly as a public keeper / MEV bot

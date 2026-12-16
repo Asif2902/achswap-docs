@@ -25,9 +25,12 @@ In Automatic mode your AI assistant trades for you without asking each time: you
    | --- | --- |
    | Per trade | $500 |
    | Per day, all your AI apps together | $2,000 |
-   | Slippage | 1% (0.5%, 2%, 3% or your own, up to AchSwap's 3% cap) |
+   | Slippage | **1% default** (presets `0.5%`, `2%`, `3%`, or custom from `0.05%` up to AchSwap's hard **3% max ceiling**) |
    | Tokens | AchSwap's verified tokens only |
-   | Active for | 30 days (or 7, or 90) |
+   | Session duration | **30 days default** (`7`, `30`, or `90` days max per AI app session; separate from the 1-year on-chain agent-wallet permissions below) |
+
+   - **Slippage default vs. cap:** `1%` is simply the starting default pre-selected for new AI app sessions. You can adjust it anywhere between `0.05%` and `3%`, while AchSwap enforces **3%** as a hard upper cap so an AI app can never submit high-slippage trades.
+   - **Session duration vs. on-chain permission expiry:** Your AI app's **7 / 30 / 90-day session** is enforced by AchSwap's API for that specific app, whereas the four **on-chain agent-wallet permissions** signed during first-time setup expire after **1 year** (via `TimestampEnforcer`) so you don't need to re-sign wallet-level delegations every time you renew an app session. You can revoke the on-chain permissions early at any time.
 
 3. Sign in with your wallet. The page shows your agent wallet.
 4. **The first time only:** press **Set up agent wallet** and sign four permissions (trading, liquidity, bridges, gas). They are free signatures, not transactions. You can also do this on the Agent wallet page.
@@ -74,7 +77,7 @@ Automatic mode adds no fee. Each trade pays its regular fees, as in the app: **0
 - **One AI app, or all:** on the Agent wallet page, **Stop** next to an app (or **Stop all**). It takes one free signature and works at once: that app is back to Manual.
 - **From the chat:** ask the assistant to switch back to Manual. It can switch to Manual, never to Automatic.
 - **Everything, on chain:** **Revoke on chain** at the bottom of the Agent wallet page disables the agent wallet's permissions with transactions from your own wallet. No AchSwap server can undo it. Your funds stay in the agent wallet; withdraw them whenever you like.
-- **Expiry:** each AI app's Automatic mode ends when its period does (7, 30 or 90 days).
+- **Expiry:** each AI app's Automatic mode session ends when its chosen period does (`7`, `30`, or `90` days, enforced by AchSwap's API). The underlying on-chain agent-wallet permissions remain valid for up to **1 year** (so you can reconnect or keep other AI apps active without re-running wallet setup), unless you **Revoke on chain** earlier.
 
 ## What protects your funds
 

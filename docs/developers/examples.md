@@ -171,6 +171,7 @@ A few things it does on purpose:
 Use the zero address as `tokenIn` and an 18-decimal amount. There's no approval: `approval` is `null` and `tx.value` carries the amount.
 
 ```ts
+// Uses `call`, `Swap`, and `account` from `swap.ts` above.
 const swap = await call<Swap>("swap", {
   tokenIn: "0x0000000000000000000000000000000000000000",
   tokenOut: "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1",
@@ -256,6 +257,7 @@ print("swap", send(call))
 Use `/quote` while the user is choosing, and `/swap` only when they click to confirm. Converting amounts for display:
 
 ```ts
+// Uses `call` from `swap.ts` above.
 import { formatUnits } from "viem";
 
 const quote = await call<{ amountOut: string; minAmountOut: string; priceImpactBps: number | null }>("quote", {
@@ -276,20 +278,22 @@ Re-quote every 15 to 30 seconds while the user is looking at a price, and on eve
 The [errors page](/developers/errors-and-limits#when-to-retry) explains which errors to retry. In short:
 
 ```ts
+// Uses `call`, `Quote`, and `trade` from `swap.ts` above.
 async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
   for (let i = 1; ; i++) {
     try {
       return await fn();
-    } catch (e: any) {
-      const retryable = e.status === 429 || e.status === 502 || e.status === 503 || e.status === 504;
+    } catch (e: unknown) {
+      const err = e as { status?: number; retryAfter?: number };
+      const retryable = err.status === 429 || err.status === 502 || err.status === 503 || err.status === 504;
       if (!retryable || i >= attempts) throw e;
-      const wait = e.retryAfter ? Number(e.retryAfter) * 1000 : 500 * 2 ** i;
+      const wait = err.retryAfter ? Number(err.retryAfter) * 1000 : 500 * 2 ** i;
       await new Promise((r) => setTimeout(r, wait));
     }
   }
 }
 
-const quote = await withRetry(() => call("quote", body));
+const quote = await withRetry(() => call<Quote>("quote", trade));
 ```
 
 A `409 SIMULATION_FAILED` is not worth retrying unchanged: build a fresh `/swap` instead, or tell the user the price moved.

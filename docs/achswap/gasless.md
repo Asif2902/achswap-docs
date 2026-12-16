@@ -11,8 +11,8 @@ With gasless mode on, you swap on **Arc Mainnet (`5042`)** and **Base Mainnet (`
 
 | Network | Gasless executor | Pay with (zero-approval EIP-2612) | Default minimum | Execution fee | Native output? |
 | --- | --- | --- | --- | --- | --- |
-| **Arc Mainnet (`5042`)** | `AchSponsoredExecutorV5` (`0xc716…7643`) | `USDC`, `EURC`, `cirBTC` | **$1.00** (dynamic) / **$5.00** (flat) | Dynamic curve (**1.00% → 0.02%**) or **0.12%** flat | Yes (native USDC) |
-| **Base Mainnet (`8453`)** | `AchSponsoredExecutorBaseV5` (`0x75DF…a784`) | `USDC`, `EURC`, `cbBTC` | **$1.00** | Dynamic curve (**0.38% → 0.02%**) or **0.05%** flat | Yes (native ETH) |
+| **Arc Mainnet (`5042`)** | `AchSponsoredExecutorV5` (`0xc716…7643`) | `USDC`, `EURC`, `cirBTC` | **$1.00** (dynamic) / **$5.00** (flat) | Dynamic (**1.00%** at $1 → **0.02%** large; 1% cap) or **0.12%** flat | Yes (native USDC) |
+| **Base Mainnet (`8453`)** | `AchSponsoredExecutorBaseV5` (`0x75DF…a784`) | `USDC`, `EURC`, `cbBTC` | **$1.00** | Dynamic (**~0.38%** at $1 → **0.02%** large; 1% cap) or **0.05%** flat | Yes (native ETH) |
 
 - **Pay with (strictly zero-approval tokens):**
   - On **Arc**: `USDC`, `EURC`, or `cirBTC`. You can swap **100% MAX** of your USDC balance — no gas reserve is required.
@@ -28,7 +28,7 @@ Turning gasless mode on takes effect immediately with **no wallet transaction**.
 
 1. **Exact-amount permit signature (no tx, no gas):** If Permit2 does not already have allowance for the swap amount, your wallet asks for an off-chain EIP-2612 `permit` signature authorizing **only the exact swap amount** to Permit2 (`0x000000000022D473030F116dDEE9F6B43aC78BA3`) with the same deadline as your swap. No unlimited approval is requested and no gas is spent.
 2. **Swap order signature (no tx, no gas):** Your wallet asks for a Permit2 witness signature covering the exact input token and amount, the chain's gasless executor (`AchSponsoredExecutorV5` on Arc or `AchSponsoredExecutorBaseV5` on Base), target contract, output token, your minimum output, your address as recipient, and a hash of the exact route calldata. (If you already approved Permit2 previously, only this single signature is prompted.)
-3. **Relay:** AchSwap's relayer verifies both signatures off-chain, checks the route, live minimum, gas ceiling, and fees, simulates the swap, and broadcasts `executeWithPermit(...)`. Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
+3. **Relay:** AchSwap's relayer verifies both signatures off-chain, checks the route, live minimum, gas ceiling, and fees, simulates the swap, and broadcasts `executeWithPermit(...)` while covering the network gas.
 4. **Atomic settlement:** On chain, the executor applies the exact-amount permit, pulls exactly the signed amount via Permit2 (bringing the Permit2 allowance back to **0**), runs the signed route, and verifies your wallet received at least your signed minimum. If anything fails, the entire transaction reverts and nothing leaves your wallet.
 
 ```mermaid
@@ -46,7 +46,7 @@ sequenceDiagram
   E-->>W: Output >= your signed minimum
 ```
 
-When a swap will be gasless, a **Gasless** label appears next to the exchange rate and **Network cost** / **Est. gas** shows **"Gas covered"**. Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee shown transparently in **Trade details** before you sign.
+When a swap will be gasless, a **Gasless** label appears next to the exchange rate, **Network cost** / **Est. gas** shows **"Gas covered"**, and the active execution fee is shown transparently in **Trade details** before you sign.
 
 ## Fees
 

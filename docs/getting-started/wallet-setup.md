@@ -32,7 +32,7 @@ Before a contract can move a token out of your wallet, you have to give it permi
 - When you sell a token on AchSwap, your wallet asks for an approval if the swap contract's allowance is too low. By default the app approves exactly the amount of the swap, so the next swap asks again. Turn on **Enable unlimited approval** on the swap page to approve once per token and spender instead; the trade-off is a standing approval. See [approvals](/technical/security#approvals).
 - **Native gas currencies need no approval** on AchSwap routes: native USDC on Arc (`AchRouteExecutorV3`) and native ETH on Base (`AchRouteExecutorBase`) execute straight from your wallet balance.
 - KyberSwap and LI.FI routes need their own approvals, to their own contracts.
-- [Gasless swaps](/achswap/gasless) on Arc (`USDC`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) require **zero approval transactions** and **no native gas token** in your wallet: you sign an exact-amount EIP-2612 permit to Permit2 plus a Permit2 swap witness, network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee, and the allowance returns to **0** immediately when the swap settles.
+- [Gasless swaps](/achswap/gasless) on Arc (`USDC`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) require **zero approval transactions** and **no native gas token** in your wallet: you sign an exact-amount EIP-2612 permit to Permit2 plus a Permit2 swap witness (see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)), and the allowance returns to **0** immediately when the swap settles.
 
 Your wallet shows the token, the spender's address and the amount. Check the spender against the [contract reference](/technical/contract-addresses) if you're unsure. You can review and revoke old approvals at any time with an approval-management tool that supports Arc, or by sending an `approve(spender, 0)` transaction for the token.
 
@@ -55,5 +55,5 @@ AchSwap never asks for your seed phrase or private key. Nobody from AchSwap will
 
 ## Keep some gas (or use Gasless)
 
-- **On Arc Mainnet (`5042`):** transactions pay gas in USDC from the same balance you trade with. When swapping normally, keep a few cents of USDC for gas — or turn on [Gasless swaps](/achswap/gasless) to swap 100% MAX of USDC, EURC, or cirBTC without keeping a gas reserve (network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee).
-- **On Base Mainnet (`8453`):** normal swaps pay a fraction of a cent in native ETH for gas. If your wallet holds `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
+- **On Arc Mainnet (`5042`):** transactions pay gas in USDC from the same balance you trade with. When swapping normally, keep a few cents of USDC for gas — or turn on [Gasless swaps](/achswap/gasless) to swap 100% MAX of USDC, EURC, or cirBTC without keeping a gas reserve.
+- **On Base Mainnet (`8453`):** normal swaps pay a fraction of a cent in native ETH for gas. If your wallet holds `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions.

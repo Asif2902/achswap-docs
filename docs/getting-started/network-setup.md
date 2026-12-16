@@ -7,7 +7,7 @@ description: "Add Arc Mainnet (chain ID 5042) and Base Mainnet (chain ID 8453) t
 
 # Network setup
 
-AchSwap runs on **Arc Mainnet**. Most wallets add it automatically when the app asks. If yours doesn't, add it with these values:
+AchSwap runs on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)**. Most wallets add either network automatically when the app asks. If yours doesn't, add **Arc Mainnet** with these values (see [Base Mainnet](#base-mainnet-8453) below for Base):
 
 | Wallet field | Value |
 | --- | --- |
@@ -60,7 +60,7 @@ The full list, with the protocol contracts, is in the [contract reference](/tech
 
 ## Base Mainnet (8453)
 
-AchSwap supports **token swaps**, **zero-approval gasless swaps (`AchSponsoredExecutorBaseV5`)**, **verified Basenames (`*.base.eth`)**, **swap XP**, and **bridging** on **Base Mainnet**. AchSwap V2/V3 liquidity pools and Daily GM check-ins remain **Arc Mainnet only**. **Agent Wallet (Automatic mode) on Base is next upcoming**, while **Base Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
+AchSwap supports **token swaps**, **zero-approval gasless swaps (`AchSponsoredExecutorBaseV5`)**, **non-custodial limit orders**, **verified Basenames (`*.base.eth`)**, **swap XP**, and **bridging** on **Base Mainnet**. AchSwap V2/V3 liquidity pools and Daily GM check-ins remain **Arc Mainnet only**. **Agent Wallet (Automatic mode) on Base is next upcoming**, while **Base Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
 
 | Wallet field | Value |
 | --- | --- |
@@ -70,7 +70,7 @@ AchSwap supports **token swaps**, **zero-approval gasless swaps (`AchSponsoredEx
 | Currency symbol | ETH |
 | Block explorer | [basescan.org](https://basescan.org) |
 
-- **Gas & wrapping:** Base uses **ETH** for network fees (L2 execution + OP-Stack L1 data fee). Inside AchSwap's swap UI you can wrap and unwrap `ETH ↔ WETH` (`0x4200000000000000000000000000000000000006`) directly, and native ETH swaps through `AchRouteExecutorBase` require no separate approval. If you hold `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
+- **Gas & wrapping:** Base uses **ETH** for network fees (L2 execution + OP-Stack L1 data fee). Inside AchSwap's swap UI you can wrap and unwrap `ETH ↔ WETH` (`0x4200000000000000000000000000000000000006`) directly, and native ETH swaps through `AchRouteExecutorBase` require no separate approval. If you hold `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions (see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)).
 - **Core tokens:** `WETH9` (`0x4200000000000000000000000000000000000006`), `USDC` (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`), `EURC` (`0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42`), `cbBTC` (`0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf`), plus 80+ verified Base tokens including tokenized RWAs.
 
 See the [Base contract reference](/technical/contract-addresses#base-mainnet-8453) for `AchRouteExecutorBase` (`0x57F8…07e1`), `AchSponsoredExecutorBaseV5` (`0x75DF…a784`), its 23 adapters, and all 88 configured DEX sources.

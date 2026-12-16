@@ -13,7 +13,7 @@ This page sets out what AchSwap's contracts enforce, what you are trusting when 
 | | Status |
 | --- | --- |
 | Independent third-party audit | **None published yet** for AchSwap's custom executors, adapters, `AchFeeTaker`, or `AchLimitFiller`. All internal multi-pass security audit fixes (Batches 1–14 across Arc/Base routing, pricing, indexing, RPC, MCP/Agent Wallet, Gasless V5 contract/relayer hardening, and Limit Orders settlement/keeper invariants) have been completed and verified via Foundry unit/fuzz/fork suites and live mainnet checks. Limit order core settlement runs on **verbatim audited 1inch Limit Order Protocol v4.3.5** bytecode. An internal review is not an independent third-party audit. |
-| Source verification | **38 / 38 live contracts verified.** Every live contract across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5` `0x75DF…a784`, `AchFeeTaker`, `AchLimitFiller`), plus earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`), is source-verified on [ArcScan](https://arc.etherscan.io) / [BaseScan](https://basescan.org) (Etherscan V2) and **Sourcify (`exact_match`)**. |
+| Source verification | **38 / 38 live contracts verified.** Every live contract across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller` — 11 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5` `0x75DF…a784`, `AchFeeTaker`, `AchLimitFiller` — 27 contracts), plus earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`), is source-verified on [ArcScan](https://arc.etherscan.io) / [BaseScan](https://basescan.org) (Etherscan V2) and **Sourcify**. |
 
 Source verification shows you what the code is. It says nothing about whether the code is safe. Decide for yourself how much to trust any smart contract.
 
@@ -23,7 +23,7 @@ For an AchSwap route, the [route executor](/technical/swap-execution) guarantees
 
 - **It only spends your input.** It pulls tokens from the address that calls it, and only the input amount of that call.
 - **Your minimum is enforced on what you actually receive.** The executor measures the recipient's balance before and after, after all fees. Below your minimum, the whole transaction reverts.
-- **One fee, capped.** Currently **0% (0 bps)** on regular swaps. On gasless swaps, network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees) (tapering from up to 1.00% on $1 trades down to 0.02% on large trades, or a configured flat rate), paid straight to the AchSwap treasury Safe in the same transaction when non-zero. Both the protocol fee and the partner fee slot are hard-capped at **1% (100 bps)** in contract bytecode. Any protocol fee increase waits 48 hours, and a transaction built under an older `feeConfigVersion` reverts instead of paying a higher fee.
+- **One fee, capped.** Currently **0% (0 bps)** on regular swaps and a [dynamic gasless execution fee](/technical/fee-structure#dynamic-gasless-fees) (or configured flat rate) on gasless swaps, paid straight to the AchSwap treasury Safe in the same transaction when non-zero. Both the protocol fee and the partner fee slot are hard-capped at **1% (100 bps)** in contract bytecode. Any protocol fee increase waits 48 hours, and a transaction built under an older `feeConfigVersion` reverts instead of paying a higher fee.
 - **Nothing is held.** There is no vault and no balance between transactions; leftovers of a call are refunded in that call.
 - **Changes are delayed.** New adapters and fee increases take effect two days after they are scheduled, so they are visible on chain before they apply. The owner can pause execution or disable an adapter immediately. Live fee settings, active adapters, and any pending 48-hour timelocks are tracked on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
 
@@ -46,7 +46,7 @@ An approval lets a contract move a token from your wallet, up to an amount. On A
 
 The swap page has an **Enable unlimited approval** switch, off by default. With it on, swap approvals are for an unlimited amount, so later swaps of that token skip the approval step; the trade-off is that the spender can move any amount of that token while the approval stands.
 
-USDC needs no approval on AchSwap routes: it can be paid from your native balance.
+On **Arc**, USDC needs no approval on AchSwap routes because it can be paid directly from your native balance. On **Base**, USDC (`0x8335…2913`) is a normal ERC-20 and requires an approval on regular swaps (no approval transaction is needed when using [gasless mode](/achswap/gasless)); native ETH needs no approval on Base AchSwap routes.
 
 An approval stays in place after the swap. Review and revoke approvals you no longer need from your wallet or an explorer's approval tool. Approving Permit2 lets anyone with a valid **signature from you** move that token through Permit2, so only sign Permit2 messages on sites you trust, and read what they authorize.
 

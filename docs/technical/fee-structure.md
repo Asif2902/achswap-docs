@@ -40,12 +40,12 @@ The swap screen compares every provider by what its route is expected to deliver
 
 ## Gasless swaps
 
-| Network | Flat mode default | Dynamic mode range | Minimum trade |
-| --- | --- | --- | --- |
-| **Arc Mainnet (`5042`)** | **0.12%** (12 bps) | **1.00% → 0.02%** (`100 bps → 1 bp` floor) | Down to **$1.00** (dynamic) / **$5.00** (flat) |
-| **Base Mainnet (`8453`)** | **0.05%** (5 bps) | **0.38% → 0.02%** (`100 bps` cap → `1 bp` floor) | **$1.00** |
+| Network | Flat mode default | Dynamic mode ($1 trade → large trades) | Cap / configured floor | Minimum trade |
+| --- | --- | --- | --- | --- |
+| **Arc Mainnet (`5042`)** | **0.12%** (12 bps) | **1.00% → 0.02%** (100 bps at $1 → rounds up to 2 bps on large trades) | **100 bps (1%)** on-chain cap; **1 bp** configured floor (ceiling-rounds to 2 bps) | Down to **$1.00** (dynamic) / **$5.00** (flat) |
+| **Base Mainnet (`8453`)** | **0.05%** (5 bps) | **~0.38% → 0.02%** (~38 bps at $1 → rounds up to 2 bps on large trades) | **100 bps (1%)** on-chain cap; **1 bp** configured floor (ceiling-rounds to 2 bps) | **$1.00** |
 
-Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee (or the chain's configured flat fee) paid directly to the AchSwap treasury Safe across AchSwap, KyberSwap, and LI.FI routes. Regular swaps where you pay your own gas carry **0%** AchSwap fee on both networks. Gasless swaps earn full daily swap XP on both chains — see [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp).
+Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee (or the chain's configured flat fee) paid directly to the AchSwap treasury Safe across AchSwap, KyberSwap, and LI.FI routes. Because the dynamic formula adds a strictly positive gas-recovery and hyperbolic spread term above the configured `1 bp` (`minBps`) floor and applies ceiling rounding (`⌈rawBps⌉`), large trades settle at **2 bps (`0.02%`)** rather than `1 bp`. Regular swaps where you pay your own gas carry **0%** AchSwap fee on both networks. Gasless swaps earn full daily swap XP on both chains — see [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp).
 
 ### Dynamic gasless fee curve {#dynamic-gasless-fees}
 

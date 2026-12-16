@@ -29,7 +29,7 @@ Their source is not verified on ArcScan. They sit at the same addresses as MetaM
 
 ## The permissions
 
-Every permission allows no value transfer, can be redeemed only by AchSwap's listed relayers, and expires after a year. The three trading permissions are each a list of actions (LogicalOrWrapperEnforcer): a redemption names one action, and the chain checks all of that action's caveats.
+Every on-chain permission allows no value transfer, can be redeemed only by AchSwap's listed relayers, and carries a **1-year on-chain expiry** (`TimestampEnforcer`). This 1-year window is the outer wallet-level delegation lifetime so users do not need to re-sign all four delegations whenever they reconnect an AI app; each individual AI app session carries a shorter **7, 30, or 90-day** off-chain expiry enforced by AchSwap's API (see [What AchSwap checks off chain](#what-achswap-checks-off-chain)). The three trading permissions are each a list of actions (`LogicalOrWrapperEnforcer`): a redemption names one action, and the chain checks all of that action's caveats.
 
 | Permission | Action | Allowed, and nothing else |
 | --- | --- | --- |
@@ -47,8 +47,8 @@ A bridge whose calldata differs from the pinned layout reverts on chain; AchSwap
 
 The chain fences where funds can go and what can be called. It does not check prices or the user's limits; AchSwap's API does, before anything is sent:
 
-- the AI app's session: signed by the owner, not stopped, not expired;
-- the limits the owner signed: per trade, per 24 hours across all their AI apps, slippage, verified tokens only;
+- the AI app's session: signed by the owner, not stopped, and within its **7, 30, or 90-day** session window (separate from the 1-year on-chain delegation lifetime);
+- the limits the owner signed: per trade, per 24 hours across all their AI apps, slippage (**1% default**, customizable from `0.05%` up to AchSwap's hard **3% max ceiling**), verified tokens only;
 - swaps: built from AchSwap's router plan and refused when the price impact is above the slippage; the minimum received is enforced by the executor;
 - bridges: LI.FI's quote through the three covered bridges, checked byte by byte against the bridge permission, and refused when LI.FI's guaranteed output is worth less than the input minus its fees and the slippage;
 - liquidity: each step decoded and checked (recipients, minimums against the pool, the pool's price against the market);

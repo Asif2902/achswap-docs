@@ -37,7 +37,7 @@ description: Definitions of the terms used across the AchSwap documentation, fro
 
 **Fee tier:** A V3 pool's swap fee rate. Pools for the same pair can have different tiers.
 
-**Gas:** The network fee for executing a transaction — paid in native USDC on Arc Mainnet (`5042`) and native ETH (L2 execution + OP-Stack L1 data fee) on Base Mainnet (`8453`). In [gasless mode](/achswap/gasless), network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
+**Gas:** The network fee for executing a transaction — paid in native USDC on Arc Mainnet (`5042`) and native ETH (L2 execution + OP-Stack L1 data fee) on Base Mainnet (`8453`), or covered by AchSwap's relayer in [gasless mode](/achswap/gasless) (see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)).
 
 **GM:** The daily check-in on the Quests page: 1 XP per UTC day, and 20 more on every 30th day in a row. See [how to earn XP](/quests/earning-xp#daily-gm).
 
@@ -63,7 +63,7 @@ description: Definitions of the terms used across the AchSwap documentation, fro
 
 **Price impact:** How much less the route pays than market reference prices, before the AchSwap fee: the trade's effect on the price plus pool and hook fees. Negative when the route pays more than the reference. It is distinct from slippage tolerance.
 
-**Relayer:** An allowlisted wallet that submits gasless swaps — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee. In Automatic mode, AchSwap's relayer sends the agent wallet's transactions and takes their gas back from it.
+**Relayer:** An allowlisted wallet that submits [gasless swaps](/achswap/gasless) (covering network gas; see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)). In Automatic mode, AchSwap's relayer sends the agent wallet's transactions and takes their gas back from it.
 
 **Route:** The sequence of pools and tokens a swap trades through, including any splits.
 

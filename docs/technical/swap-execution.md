@@ -264,7 +264,7 @@ Every fee or recipient change increments `feeConfig().version`, invalidating quo
 The simplest integration on Arc is the [Developer API](/developers/developer-api), which returns a verified plan and builds/simulates the transaction. To encode a `v3` route directly (ethers v6):
 
 ```ts
-import { AbiCoder, Contract, ZeroAddress, getAddress } from "ethers";
+import { AbiCoder, Contract, JsonRpcProvider, Wallet, ZeroAddress, getAddress } from "ethers";
 
 // Arc Mainnet: AchRouteExecutorV3 (Base Mainnet: 0x57F8C5C1950E70162778EE9643A9455D830407e1)
 const EXECUTOR = "0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb";
@@ -272,8 +272,11 @@ const FLAG_SINGLE_PULL = 0x01;
 const coder = AbiCoder.defaultAbiCoder();
 const hex = (value: bigint | number, bytes: number) => BigInt(value).toString(16).padStart(bytes * 2, "0");
 
+type RouteStep = { adapterId: number; tokenOut: string; data: string };
+type RouteBranch = { amountIn: bigint; steps: RouteStep[] };
+
 // Packed v3 linear route: [{ amountIn, steps: [{ adapterId, tokenOut, data }] }].
-function encodeRouteV3(branches, flags = FLAG_SINGLE_PULL) {
+function encodeRouteV3(branches: RouteBranch[], flags = FLAG_SINGLE_PULL): string {
   let out = "0x" + hex(3, 1) + hex(flags, 1) + hex(branches.length, 1);
   for (const b of branches) {
     out += hex(b.amountIn, 16) + hex(b.steps.length, 1);
@@ -285,22 +288,39 @@ function encodeRouteV3(branches, flags = FLAG_SINGLE_PULL) {
   return out;
 }
 
-// One branch with one step: tokenIn -> tokenOut on a fee-keyed V3 pool.
-// Adapter 3's poolFor(tokenIn, tokenOut, v3Factory, 500) must return a non-zero pool.
-const route = encodeRouteV3([{ amountIn, steps: [{ adapterId: 3, tokenOut, data: coder.encode(["address", "int24"], [v3Factory, 500]) }] }]);
+async function executeDirectRoute() {
+  const provider = new JsonRpcProvider("https://rpc.mainnet.arc.io");
+  const signer = new Wallet(process.env.PRIVATE_KEY!, provider);
+  const recipient = await signer.getAddress();
 
-const executor = new Contract(EXECUTOR, [
-  "function feeConfig() view returns (address protocolFeeRecipient, uint16 protocolFeeBps, uint64 version)",
-  "function execute((address tokenIn, address tokenOut, address recipient, uint256 amountIn, uint256 minNetAmountOut, uint256 deadline, uint64 feeConfigVersion) request, (address recipient, uint16 bps) partner, bytes route) payable returns (uint256)",
-], signer);
+  const tokenIn = "0x3600000000000000000000000000000000000000"; // Arc USDC (6 decimals)
+  const tokenOut = "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1"; // Arc EURC (6 decimals)
+  const v3Factory = "0xf0db7b58379503491d857dB50AC9ece64c653918"; // Uniswap V3 factory on Arc
+  const amountIn = 10_000_000n; // 10 USDC
+  const minNetAmountOut = 8_500_000n; // set from a fresh quote + slippage
+  const deadline = BigInt(Math.floor(Date.now() / 1000) + 1200);
 
-const [, , version] = await executor.feeConfig();
-// Approve EXECUTOR for amountIn of tokenIn first (native USDC on Arc / native ETH on Base needs no approval).
-await executor.execute(
-  { tokenIn, tokenOut, recipient, amountIn, minNetAmountOut, deadline, feeConfigVersion: version },
-  { recipient: ZeroAddress, bps: 0 },
-  route,
-);
+  // One branch with one step: tokenIn -> tokenOut on a fee-keyed V3 pool.
+  // Adapter 3's poolFor(tokenIn, tokenOut, v3Factory, 500) must return a non-zero pool.
+  const route = encodeRouteV3([
+    { amountIn, steps: [{ adapterId: 3, tokenOut, data: coder.encode(["address", "int24"], [v3Factory, 500]) }] },
+  ]);
+
+  const executor = new Contract(EXECUTOR, [
+    "function feeConfig() view returns (address protocolFeeRecipient, uint16 protocolFeeBps, uint64 version)",
+    "function execute((address tokenIn, address tokenOut, address recipient, uint256 amountIn, uint256 minNetAmountOut, uint256 deadline, uint64 feeConfigVersion) request, (address recipient, uint16 bps) partner, bytes route) payable returns (uint256)",
+  ], signer);
+
+  const [, , version] = await executor.feeConfig();
+  // Approve EXECUTOR for amountIn of tokenIn first (native USDC on Arc / native ETH on Base needs no approval).
+  await executor.execute(
+    { tokenIn, tokenOut, recipient, amountIn, minNetAmountOut, deadline, feeConfigVersion: version },
+    { recipient: ZeroAddress, bps: 0 },
+    route,
+  );
+}
+
+executeDirectRoute().catch(console.error);
 ```
 
 Always simulate with `eth_call` before sending and set `minNetAmountOut` from a fresh quote. ERC-20 approvals granted to `AchRouteExecutor` or `AchRouteExecutorV2` do not carry over to `AchRouteExecutorV3`.

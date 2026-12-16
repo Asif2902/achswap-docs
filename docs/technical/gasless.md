@@ -22,7 +22,7 @@ Gasless swaps on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** require 
 
 ## Execution modes & flow
 
-`AchSponsoredExecutorV5` supports two entry points:
+Both `AchSponsoredExecutorV5` (Arc) and `AchSponsoredExecutorBaseV5` (Base) support two entry points:
 
 1. **`executeWithPermit(order, signature, permitSignature)`** — **0 approval txs, no native gas token required.** Used whenever `allowance(user, PERMIT2) < order.amountIn`.
 2. **`execute(order, signature)`** — **1 signature, backwards compatible.** Used when the user already has `allowance(user, PERMIT2) >= order.amountIn`.
@@ -32,7 +32,7 @@ sequenceDiagram
   actor You
   participant App
   participant R as Relay
-  participant Ex as AchSponsoredExecutorV5
+  participant Ex as Gasless Executor V5 (Arc / Base)
   participant Tok as Input Token (EIP-2612)
   participant P2 as Permit2
   participant T as Target
@@ -57,18 +57,18 @@ sequenceDiagram
 
 Who does what: **you** sign off-chain for the exact trade amount without needing native gas; **AchSwap's relayer** covers the on-chain network gas (recovered through a dynamic execution fee) and can only submit what you signed; **the executor** enforces every invariant on chain and leaves zero standing allowance.
 
-1. The app gets a quote. Gasless applies to exact-input swaps from `USDC`, `EURC`, or `cirBTC` through KyberSwap, LI.FI, or `AchRouteExecutorV3` above the configured USD minimum.
+1. The app gets a quote. Gasless applies to exact-input swaps from `USDC`, `EURC`, or `cirBTC` on Arc — or `USDC`, `EURC`, or `cbBTC` on Base — through KyberSwap, LI.FI, `AchRouteExecutorV3` (Arc), or `AchRouteExecutorBase` (Base) above the configured USD minimum.
 2. Before asking for any signature, the app validates quote freshness, slippage, fee mode, and decoded target calldata (`assertKyberSwapBuild`, `assertLifiSwapTransaction`, or `validateExecutorPlan` + live `feeConfig()`).
 3. The app reads `allowance(wallet, PERMIT2)` fresh on chain.
    - If `allowance < amountIn`: reads `nonces(wallet)` on `tokenIn`, prompts Signature 1 (exact-amount EIP-2612 permit to `PERMIT2` with `value = amountIn`, `deadline = order.deadline`), then Signature 2 (Permit2 witness), and submits `executeWithPermit`.
    - If `allowance >= amountIn`: prompts only Signature 2 (Permit2 witness) and submits `execute`.
-4. The relay validates all fields, verifies both signatures off-chain against pinned Arc EIP-712 domains, decodes and validates target calldata (blocking wash-swaps, hidden fees, and unauthorized recipients), simulates with realistic `feeOverrides`, and broadcasts under a per-relayer nonce lock and durable idempotency ledger.
-5. On chain, `AchSponsoredExecutorV5`:
+4. The relay validates all fields, verifies both signatures off-chain against pinned Arc (`5042`) or Base (`8453`) EIP-712 domains, decodes and validates target calldata (blocking wash-swaps, hidden fees, and unauthorized recipients), simulates with realistic `feeOverrides`, and broadcasts under a per-chain, per-relayer nonce lock and durable idempotency ledger.
+5. On chain, `AchSponsoredExecutorV5` (Arc) / `AchSponsoredExecutorBaseV5` (Base):
    - checks `paused`, allowlisted relayer, input token, target, spender, value rules, and deadline;
    - (in `executeWithPermit`) enforces canonical low-`s` ECDSA for EOAs, submits exact-amount `permit` inside `try/catch` (front-run DoS immune), and reverts `PermitFailed()` if `allowance < order.amountIn`;
    - calls `Permit2.permitWitnessTransferFrom` with a witness recomputed from `order` (consuming the exact permit allowance back to `0`);
    - verifies exact input delta (`TaxedInputUnsupported()` if short), approves exact `amountIn` to `spender`, calls `target` with a 512-byte revert cap, and resets approval to `0`;
-   - refunds any unused input (emitting exact net `spentIn` in `SponsoredExecuted`), forwards held output (using `0x3600.safeTransfer` for whole 6-decimal USDC to neutralize EIP-7702 `receive()` gas bombs), and verifies the recipient's real balance increase `>= minAmountOut`.
+   - refunds any unused input (emitting exact net `spentIn` in `SponsoredExecuted`), forwards held output (on Arc, using `0x3600.safeTransfer` for whole 6-decimal USDC to neutralize EIP-7702 `receive()` gas bombs; on Base, forwarding ERC-20 outputs or native ETH received via `receive()`), and verifies the recipient's real balance increase `>= minAmountOut`.
 
 ## Signatures & pinned domains {#the-signature}
 
@@ -107,7 +107,7 @@ SponsoredSwap(address target,address spender,address tokenOut,uint256 minAmountO
 TokenPermissions(address token,uint256 amount)
 ```
 
-- `spender` is `AchSponsoredExecutorV5`, and `callDataHash` is `keccak256(callData)`.
+- `spender` is `AchSponsoredExecutorV5` (Arc) or `AchSponsoredExecutorBaseV5` (Base), and `callDataHash` is `keccak256(callData)`.
 - The executor recomputes the witness from `order`. Any tampered field causes Permit2 to reject with `InvalidSigner`.
 - `executor.signingDigest(order)` returns the exact digest a wallet signs.
 
@@ -187,14 +187,14 @@ The volume ledger listens directly to `SponsoredExecuted` on both chains, credit
 
 ## Configuration
 
-Additive allowlist changes, `setRelayerEnforcement`, `setOperator`, `unpause()`, and rescues are strictly `onlyOwner` (Arc Safe). The containment operator may only call `pause()` and `remove*`.
+Additive allowlist changes, `setRelayerEnforcement`, `setOperator`, `unpause()`, and rescues are strictly `onlyOwner` (AchSwap treasury Safe `0x0dbd…BCf0` on both Arc and Base). The containment operator may only call `pause()` and `remove*`.
 
-| List | Entries |
-| --- | --- |
-| Input tokens | USDC [`0x3600000000000000000000000000000000000000`](https://arc.etherscan.io/address/0x3600000000000000000000000000000000000000), EURC [`0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1`](https://arc.etherscan.io/address/0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1), cirBTC [`0x171A4217b86A807A64eB94757Db6849fb4bDbAA0`](https://arc.etherscan.io/address/0x171A4217b86A807A64eB94757Db6849fb4bDbAA0) |
-| Targets and approval spenders | AchRouteExecutorV3 [`0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb`](https://arc.etherscan.io/address/0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb), KyberSwap [`0x6131B5fae19EA4f9D964eAc0408E4408b66337b5`](https://arc.etherscan.io/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5), LI.FI [`0xA4072583658Fae592A3506A42431cb6316a8d40b`](https://arc.etherscan.io/address/0xA4072583658Fae592A3506A42431cb6316a8d40b) |
-| Relayers | [`0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC`](https://arc.etherscan.io/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC), [`0x6e0df2d65d309b55B217B5237657302386E75584`](https://arc.etherscan.io/address/0x6e0df2d65d309b55B217B5237657302386E75584) |
-| Relayer enforcement | On |
+| List | Arc Mainnet (`AchSponsoredExecutorV5`) | Base Mainnet (`AchSponsoredExecutorBaseV5`) |
+| --- | --- | --- |
+| Input tokens | USDC [`0x3600…0000`](https://arc.etherscan.io/address/0x3600000000000000000000000000000000000000), EURC [`0xbEf5…21c1`](https://arc.etherscan.io/address/0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1), cirBTC [`0x171A…bAA0`](https://arc.etherscan.io/address/0x171A4217b86A807A64eB94757Db6849fb4bDbAA0) | USDC [`0x8335…2913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913), EURC [`0x60a3…db42`](https://basescan.org/address/0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42), cbBTC [`0xcbB7…33Bf`](https://basescan.org/address/0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf) |
+| Targets & approval spenders | `AchRouteExecutorV3` [`0xC787…c1Cb`](https://arc.etherscan.io/address/0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb), KyberSwap [`0x6131…37b5`](https://arc.etherscan.io/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5), LI.FI [`0xA407…d40b`](https://arc.etherscan.io/address/0xA4072583658Fae592A3506A42431cb6316a8d40b) | `AchRouteExecutorBase` [`0x57F8…07e1`](https://basescan.org/address/0x57F8C5C1950E70162778EE9643A9455D830407e1), KyberSwap [`0x6131…37b5`](https://basescan.org/address/0x6131B5fae19EA4f9D964eAc0408E4408b66337b5), LI.FI [`0x1231…4EaE`](https://basescan.org/address/0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE) |
+| Relayers | [`0x8bbB…19cC`](https://arc.etherscan.io/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC), [`0x6e0d…5584`](https://arc.etherscan.io/address/0x6e0df2d65d309b55B217B5237657302386E75584) | [`0x8bbB…19cC`](https://basescan.org/address/0x8bbB0990B9Ba9DeFDb10389e59955886F79B19cC), [`0x6e0d…5584`](https://basescan.org/address/0x6e0df2d65d309b55B217B5237657302386E75584) |
+| Relayer enforcement | On | On |
 
 ## Deployments
 

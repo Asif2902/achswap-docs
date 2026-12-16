@@ -15,7 +15,7 @@ AchSwap is a **multi-chain DEX aggregator on Arc Mainnet (`5042`) and Base Mainn
 | | | Status |
 | --- | --- | --- |
 | [Swap](/achswap/swap) | Trade tokens on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** at **0% AchSwap fee**, comparing AchSwap's indexed routers against KyberSwap and LI.FI. | Live (Arc & Base) |
-| [Gasless swaps](/achswap/gasless) | Pay with `USDC`, `EURC`, or `cirBTC` on Arc — or `USDC`, `EURC`, or `cbBTC` on Base — with **zero approval transactions** (exact-amount EIP-2612 + Permit2 on `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5`). Network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees). | Live (Arc & Base) |
+| [Gasless swaps](/achswap/gasless) | Pay with `USDC`, `EURC`, or `cirBTC` on Arc — or `USDC`, `EURC`, or `cbBTC` on Base — with **zero approval transactions** (exact-amount EIP-2612 + Permit2 on `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5`) and a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees). | Live (Arc & Base) |
 | [Limit orders](/achswap/limit-orders) | Non-custodial, zero-lockup limit orders with partial fills, `$0` placement gas, **0.05%** fill fee, and 0-second permissionless keeper settlement on audited 1inch Limit Order Protocol v4.3.5. | Live (Arc & Base) |
 | [Liquidity](/achswap/add-liquidity) | Deposit into AchSwap V2 or V3 pools and earn trading fees. | Live (Arc) |
 | [Bridge](/achswap/bridge) | Move tokens between Arc, Base, and 65+ chains, Solana included. | Live, through LI.FI (external) |
@@ -50,7 +50,7 @@ Native AchSwap routes settle in one atomic transaction at **0% AchSwap fee** on 
 - **Arc Mainnet (`5042`):** Gas is paid in **USDC** from the same balance you trade (`0x3600…0000` 6-decimal ERC-20 and 18-decimal native currency are two views of one balance). Native USDC swaps through `AchRouteExecutorV3` need no approval.
 - **Base Mainnet (`8453`):** Gas is paid in **ETH** (L2 execution + OP-Stack L1 data fee). Native ETH swaps through `AchRouteExecutorBase` wrap/unwrap `WETH9` automatically with no approval.
 
-On either chain, turning on [Gasless swaps](/achswap/gasless) lets you trade eligible EIP-2612 tokens with **zero approval transactions and no native gas token required** — network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees).
+On either chain, turning on [Gasless swaps](/achswap/gasless) lets you trade eligible EIP-2612 tokens with **zero approval transactions and no native gas token required** (see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)).
 
 ## Where to start
 

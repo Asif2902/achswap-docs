@@ -9,7 +9,7 @@ For step-by-step help with a failed swap, approval, gasless swap, bridge, liquid
 
 ### Which networks does this documentation cover?
 
-**Arc Mainnet** (chain ID **5042**) and **Base Mainnet** (chain ID **8453**). Regular swaps, zero-approval Gasless V5 swaps, Explore, Analytics, Bridging, and swap XP are live on both chains; V2/V3 liquidity pools, Daily GM, Developer API (`/api/v1`), and Agent Wallets are live on Arc (Agent Wallet on Base is next upcoming; Base Developer API is on hold pending full Base pool onboarding). See [network setup](/getting-started/network-setup).
+**Arc Mainnet** (chain ID **5042**) and **Base Mainnet** (chain ID **8453**). Regular swaps, zero-approval Gasless V5 swaps, non-custodial Limit Orders, Explore, Analytics, Bridging, and swap XP are live on both chains; V2/V3 liquidity pools, Daily GM, Developer API (`/api/v1`), and Agent Wallets are live on Arc (Agent Wallet on Base is next upcoming; Base Developer API is on hold pending full Base pool onboarding). See [network setup](/getting-started/network-setup).
 
 ### Why does USDC appear as both native and ERC-20?
 
@@ -52,7 +52,7 @@ The route executor requires every transfer to move exactly the requested amount.
 
 ### What is the AchSwap fee, and where does it go?
 
-Regular swaps charge **0%** AchSwap fee on both Arc and Base (across AchSwap, KyberSwap, LI.FI, and the Arc Developer API). On gasless swaps, network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees) (supporting minimums down to **$1.00** while smoothly tapering down to **0.02%** / `~$20` on `$100,000` for large trades, or a configured flat rate: **0.12%** default on Arc, **0.05%** default on Base). Bridges carry **0.25%**. When a fee applies on an AchSwap route, it is collected once from final output and sent directly to the AchSwap treasury Safe in the same transaction. See [fees](/technical/fee-structure).
+Regular swaps charge **0%** AchSwap fee on both Arc and Base (across AchSwap, KyberSwap, LI.FI, and the Arc Developer API). Gasless swaps use a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees) (supporting minimums down to **$1.00** and tapering down to **0.02%** / `~$20` on `$100,000` for large trades, or a configured flat rate: **0.12%** default on Arc, **0.05%** default on Base). Limit orders carry **0.05%** on fill, and bridges carry **0.25%**. When a fee applies on an AchSwap route, it is collected once from final output and sent directly to the AchSwap treasury Safe in the same transaction. See [fees](/technical/fee-structure).
 
 ### How does exact output work?
 
@@ -60,11 +60,11 @@ When you enter the amount to receive, AchSwap's router finds the smallest input 
 
 ### Does AchSwap have gasless swaps on Arc and Base?
 
-Yes — on both **Arc Mainnet** (`AchSponsoredExecutorV5`, inputs: `USDC`, `EURC`, `cirBTC`) and **Base Mainnet** (`AchSponsoredExecutorBaseV5`, inputs: `USDC`, `EURC`, `cbBTC`, including gasless swaps straight into native ETH). Gasless V5 requires **zero approval transactions**, **no native gas token** in your wallet, and leaves **zero standing Permit2 allowance** after the swap: you sign an exact-amount EIP-2612 permit and a Permit2 witness off chain, and network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee. See [gasless swaps](/achswap/gasless).
+Yes — on both **Arc Mainnet** (`AchSponsoredExecutorV5`, inputs: `USDC`, `EURC`, `cirBTC`) and **Base Mainnet** (`AchSponsoredExecutorBaseV5`, inputs: `USDC`, `EURC`, `cbBTC`, including gasless swaps straight into native ETH). Gasless V5 requires **zero approval transactions**, **no native gas token** in your wallet, and leaves **zero standing Permit2 allowance** after the swap: you sign an exact-amount EIP-2612 permit and a Permit2 witness off chain, and an allowlisted relayer submits the swap. See [gasless swaps](/achswap/gasless) and [gasless fees](/technical/fee-structure#dynamic-gasless-fees).
 
 ### Are the contracts verified?
 
-Yes. All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTaker`, `AchLimitFiller`) — plus earlier Arc contracts — are source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and **Sourcify (`exact_match`)**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status) and [contract addresses](/technical/contract-addresses).
+Yes. All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller` — 11 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTaker`, `AchLimitFiller` — 27 contracts) — plus earlier Arc contracts — are source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and **Sourcify**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status) and [contract addresses](/technical/contract-addresses).
 
 ### Does AchSwap have V4 liquidity on Arc Mainnet?
 

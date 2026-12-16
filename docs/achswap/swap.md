@@ -11,7 +11,7 @@ description: "How swaps work on AchSwap across Arc Mainnet (5042) and Base Mainn
 2. Choose your input and output tokens, and enter an amount.
 3. Review the estimated output, minimum received, price impact, AchSwap fee (`0%` on regular swaps), and route before confirming.
 
-Your wallet may ask for an ERC-20 approval for the route's spender on regular swaps. Keep a little **USDC on Arc** or **ETH on Base** for gas — or enable [gasless mode](/achswap/gasless) to trade eligible tokens with zero approval transactions (network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee).
+Your wallet may ask for an ERC-20 approval for the route's spender on regular swaps. Keep a little **USDC on Arc** or **ETH on Base** for gas — or enable [gasless mode](/achswap/gasless) to trade eligible tokens with zero approval transactions (see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)).
 
 Every quote compares three providers in parallel: AchSwap's indexed router, **KyberSwap**, and **LI.FI**. The app displays the route expected to deliver the most tokens after fees and network gas: see [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen). The DEXs AchSwap's routers cover on Arc and Base are listed under [liquidity sources](/achswap/smart-routing#liquidity-sources).
 
@@ -52,7 +52,7 @@ Two things are worth knowing about this flow:
 - **Nothing is sent until you confirm in your wallet.** Quotes and transaction building happen off chain. The approval (if needed) and the swap are the only transactions, and you sign both.
 - **The contract depends on the winning provider and chain.** An AchSwap route executes on `AchRouteExecutorV3` (Arc) or `AchRouteExecutorBase` (Base); a KyberSwap or LI.FI route executes on that provider's contract. Each spender requires its own ERC-20 approval. See [architecture](/technical/architecture).
 
-With [gasless mode](/achswap/gasless) enabled on Arc or Base, you sign off chain (zero approval transactions, no native gas token required) and an allowlisted relayer submits the swap — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee. On EIP-5792-capable wallets, regular approvals and swaps bundle into one confirmation automatically — see [batch transactions](/achswap/batch-transactions).
+With [gasless mode](/achswap/gasless) enabled on Arc or Base, you sign off chain (zero approval transactions, no native gas token required) and an allowlisted relayer submits the swap (see [gasless fees](/technical/fee-structure#dynamic-gasless-fees)). On EIP-5792-capable wallets, regular approvals and swaps bundle into one confirmation automatically — see [batch transactions](/achswap/batch-transactions).
 
 ## Native currencies (USDC on Arc, ETH on Base)
 

@@ -9,7 +9,7 @@ description: "Every AchSwap contract address on Arc Mainnet (5042) and Base Main
 
 Updated **16 December 2026**. AchSwap contracts are deployed on **Arc Mainnet** (chain ID **5042**, links to [ArcScan](https://arc.etherscan.io)) and **Base Mainnet** (chain ID **8453**, swaps + zero-approval gasless swaps + non-custodial limit orders, links to [BaseScan](https://basescan.org)).
 
-All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTaker`, `AchLimitFiller`) — plus earlier Arc Mainnet contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) — are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify (`exact_match`)**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
+All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller` — 11 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTaker`, `AchLimitFiller` — 27 contracts) — plus earlier Arc Mainnet contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) — are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
 
 - Jump to **[Arc Mainnet (5042)](#arc-mainnet-5042)**
 - Jump to **[Base Mainnet (8453)](#base-mainnet-8453)**
@@ -279,7 +279,7 @@ Adapters of the previous aggregator's quote engine, by slot:
 
 ### Limit orders (Arc) {#limit-orders-arc}
 
-Non-custodial limit orders on Arc Mainnet (`5042`), deployed 15 December 2026 (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, EVM `cancun`), source-verified on ArcScan + Sourcify `exact_match`. See [Limit orders architecture & integrator guide](/technical/limit-orders).
+Non-custodial limit orders on Arc Mainnet (`5042`), deployed 15 December 2026 (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, EVM `cancun`), source-verified on ArcScan and Sourcify. See [Limit orders architecture & integrator guide](/technical/limit-orders).
 
 | Contract | Address | Notes |
 | --- | --- | --- |
@@ -293,7 +293,7 @@ For live Arc transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [
 
 ## Base Mainnet (8453)
 
-**Network:** Base Mainnet, chain ID **8453**. Swaps + zero-approval Gasless V5 (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; all 25 contracts source-verified on [BaseScan](https://basescan.org) and Sourcify `exact_match`).
+**Network:** Base Mainnet, chain ID **8453**. Swaps, zero-approval Gasless V5, and non-custodial Limit Orders (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; limit order contracts deployed 15 December 2026; all **27** AchSwap contracts source-verified on [BaseScan](https://basescan.org) and Sourcify).
 
 AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools and Daily GM remain Arc Mainnet only). **Agent Wallet (Automatic mode) on Base is next upcoming**, while Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
 
@@ -320,7 +320,7 @@ AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools a
 
 ### Limit orders (Base) {#limit-orders-base}
 
-Non-custodial limit orders on Base Mainnet (`8453`) reuse the canonical live **1inch Limit Order Protocol v4** (`0x1111…2A65`) unchanged, paired with verified `AchFeeTaker` and `AchLimitFiller` deployed 15 December 2026 (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, BaseScan + Sourcify `exact_match`). See [Limit orders architecture & integrator guide](/technical/limit-orders).
+Non-custodial limit orders on Base Mainnet (`8453`) reuse the canonical live **1inch Limit Order Protocol v4** (`0x1111…2A65`) unchanged, paired with verified `AchFeeTaker` and `AchLimitFiller` deployed 15 December 2026 (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, source-verified on BaseScan and Sourcify). See [Limit orders architecture & integrator guide](/technical/limit-orders).
 
 | Contract | Address | Notes |
 | --- | --- | --- |
@@ -372,7 +372,7 @@ Non-custodial limit orders on Base Mainnet (`8453`) reuse the canonical live **1
 
 ### Configured Base sources (88 verified entries across 23 adapters)
 
-The unified 23-adapter release covers 88 verified Base DEX factories and singletons: 18 V2 factories (Adapter `2`), 21 V3 & Slipstream factories (Adapter `3`), Uniswap V4 with swap-hooks (Adapter `4`), Virtuals Bonding `V1`/`V2`/`V4` (Adapter `6`), PancakeSwap Infinity CL V2 (Adapter `8`), 7 Solidly V2 factories incl. Mode 4 (Adapter `9`), 9 Algebra Integral/V1.9 factories (Adapter `10`), Curve's 5 Base factories (Adapter `11`), Fluid DEX T1 (Adapter `12`), WOOFi V2.2 (Adapter `13`), DODO V2 `DPP`/`DVM`/`DSP` (Adapter `14`), Maverick V2 (Adapter `15`), Sky/Spark PSM3 (Adapter `16`), Balancer V2 + Gyro ECLP (Adapter `17`), Balancer V3 + Frontier Finance (Adapter `18`), PancakeSwap Infinity Bin (Adapter `19`), 12 Safe-allowlisted ERC-4626 vaults incl. 5 Aave V3 Static aTokens (Adapter `20`), Metric Prop-AMM (Adapter `21`), Oracle AMMs `ElfoMofi`/`LiquidFi`/`Spire` (Adapter `22`), iZiSwap (Adapter `23`), EulerSwap V2 (Adapter `24`), 3 Liquidity Book factories (`SectorOne`, `E3`, `Umbrae`, Adapter `25`), and `MantaAMMV2` + `Syntropia` Prop-AMMs (Adapter `26`). See `shared/base-contracts.js` for the complete checksummed registry.
+The unified 23-adapter release covers 88 verified Base DEX factories and singletons: 18 V2 factories (Adapter `2`), 21 V3 & Slipstream factories (Adapter `3`), Uniswap V4 with swap-hooks (Adapter `4`), Virtuals Bonding `V1`/`V2`/`V4` (Adapter `6`), PancakeSwap Infinity CL V2 (Adapter `8`), 7 Solidly V2 factories incl. Mode 4 (Adapter `9`), 9 Algebra Integral/V1.9 factories (Adapter `10`), Curve's 5 Base factories (Adapter `11`), Fluid DEX T1 (Adapter `12`), WOOFi V2.2 (Adapter `13`), DODO V2 `DPP`/`DVM`/`DSP` (Adapter `14`), Maverick V2 (Adapter `15`), Sky/Spark PSM3 (Adapter `16`), Balancer V2 + Gyro ECLP (Adapter `17`), Balancer V3 + Frontier Finance (Adapter `18`), PancakeSwap Infinity Bin (Adapter `19`), 12 Safe-allowlisted ERC-4626 vaults incl. 5 Aave V3 Static aTokens (Adapter `20`), Metric Prop-AMM (Adapter `21`), Oracle AMMs `ElfoMofi`/`LiquidFi`/`Spire` (Adapter `22`), iZiSwap (Adapter `23`), EulerSwap V2 (Adapter `24`), 3 Liquidity Book factories (`SectorOne`, `E3`, `Umbrae`, Adapter `25`), and `MantaAMMV2` + `Syntropia` Prop-AMMs (Adapter `26`). Expand the adapter tables below (and inspect each verified adapter contract on [BaseScan](https://basescan.org)) for the checksummed factory and singleton addresses.
 
 <details>
 <summary>Adapter 2 — V2 constant-product pairs (all 18 factories)</summary>
