@@ -5,7 +5,7 @@ description: "Truly gasless swap architecture on Arc Mainnet (5042) and Base Mai
 
 # Gasless architecture
 
-Gasless swaps on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** require **zero on-chain approval transactions and $0.00 gas in the user's wallet** for standard EOA wallets (MetaMask, Rabby, Ledger, WalletConnect) and Circle User-Controlled Wallets. Every sponsored input on Arc (`USDC 0x3600`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) supports EIP-2612 `permit()`. **`AchSponsoredExecutorV5`** (Arc) and **`AchSponsoredExecutorBaseV5`** (Base) atomically submit an exact-amount EIP-2612 permit to Permit2 and pull the input via `Permit2.permitWitnessTransferFrom` in the same transaction — leaving **`allowance == 0`** once the swap completes.
+Gasless swaps on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** require **zero on-chain approval transactions and no native gas token in the user's wallet** for standard EOA wallets (MetaMask, Rabby, Ledger, WalletConnect) and Circle User-Controlled Wallets. Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee (or the chain's configured flat fee). Every sponsored input on Arc (`USDC 0x3600`, `EURC`, `cirBTC`) and Base (`USDC`, `EURC`, `cbBTC`) supports EIP-2612 `permit()`. **`AchSponsoredExecutorV5`** (Arc) and **`AchSponsoredExecutorBaseV5`** (Base) atomically submit an exact-amount EIP-2612 permit to Permit2 and pull the input via `Permit2.permitWitnessTransferFrom` in the same transaction — leaving **`allowance == 0`** once the swap completes.
 
 > **Why `cbETH` is excluded on Base:** Live on-chain verification confirmed `cbETH` (`0x2Ae3…c22`) does not implement EIP-2612 `permit()` (`DOMAIN_SEPARATOR` and `nonces` absent). Base gasless is therefore strictly limited to zero-approval tokens (`USDC`, `EURC`, `cbBTC`).
 
@@ -13,7 +13,7 @@ Gasless swaps on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** require 
 
 | Component | Role |
 | --- | --- |
-| Wallet (EOA or Circle) | Signs an exact-amount EIP-2612 `permit` (only when `allowance(user, Permit2) < amountIn`) and a Permit2 `PermitWitnessTransferFrom` binding the exact swap. Costs **$0 gas**. |
+| Wallet (EOA or Circle) | Signs an exact-amount EIP-2612 `permit` (only when `allowance(user, Permit2) < amountIn`) and a Permit2 `PermitWitnessTransferFrom` binding the exact swap. Off-chain signatures only (no native gas token required). |
 | AchSwap app | Validates quotes, fees, and target calldata BEFORE requesting any signature, builds the order, and sends `{ chainId, order, signature, permitSignature? }` to the relay. |
 | Relay (`POST /api/relay`) | Chain-aware (`5042` & `8453`), reusing the same relayer EOAs with strict per-chain nonce locking (`${chainId}:${relayer}`), per-chain RPC failover pools, and namespaced durable signed-job ledger keys. Enforces a 64 KB body / 32 KB calldata cap, verifies both signatures off-chain against pinned chain domains, checks live dynamic USD floors (failing closed with `503` if a volatile price is unavailable), validates target calldata/fees (`12 bps` on Arc; `baseGaslessFeeBps` default `5 bps` on Base), checks L2 + OP-Stack `GasPriceOracle` L1 fee caps on Base, simulates with live `feeOverrides`, and broadcasts idempotently. |
 | `AchSponsoredExecutorV5` (Arc) / `AchSponsoredExecutorBaseV5` (Base) | Applies the exact-amount EIP-2612 permit inside `try/catch` (front-run DoS immune), pulls `order.amountIn` through Permit2, calls the allowlisted target, resets router approval to 0, and verifies the recipient's real balance increase against `minAmountOut`. |
@@ -24,7 +24,7 @@ Gasless swaps on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** require 
 
 `AchSponsoredExecutorV5` supports two entry points:
 
-1. **`executeWithPermit(order, signature, permitSignature)`** — **0 approval txs, $0 gas required.** Used whenever `allowance(user, PERMIT2) < order.amountIn`.
+1. **`executeWithPermit(order, signature, permitSignature)`** — **0 approval txs, no native gas token required.** Used whenever `allowance(user, PERMIT2) < order.amountIn`.
 2. **`execute(order, signature)`** — **1 signature, backwards compatible.** Used when the user already has `allowance(user, PERMIT2) >= order.amountIn`.
 
 ```mermaid
@@ -36,15 +36,15 @@ sequenceDiagram
   participant Tok as Input Token (EIP-2612)
   participant P2 as Permit2
   participant T as Target
-  Note over You,App: Zero approval txs, $0 gas in wallet
+  Note over You,App: Zero approval txs, no gas token needed
   App->>App: Validate quote, fees & target calldata
   App->>You: Sig 1: exact-amount EIP-2612 permit (if allowance < amountIn)
-  You-->>App: Permit signature (no gas)
+  You-->>App: Permit signature (off-chain)
   App->>You: Sig 2: Permit2 witness for exact swap
-  You-->>App: Swap signature (no gas)
+  You-->>App: Swap signature (off-chain)
   App->>R: Order + signatures
   R->>R: Off-chain verify + calldata audit + simulate (with feeOverrides)
-  R->>Ex: executeWithPermit (relayer pays gas)
+  R->>Ex: executeWithPermit (relayer covers gas)
   Ex->>Tok: try permit(user, PERMIT2, exact amountIn, order.deadline)
   Ex->>Tok: require allowance(user, PERMIT2) >= amountIn
   Ex->>P2: permitWitnessTransferFrom (exact amountIn -> allowance back to 0)
@@ -55,7 +55,7 @@ sequenceDiagram
   Note over Ex: Any check fails: everything reverts atomically
 ```
 
-Who does what: **you** sign off-chain for the exact trade amount with $0 gas; **the relayer** pays the gas and can only submit what you signed; **the executor** enforces every invariant on chain and leaves zero standing allowance.
+Who does what: **you** sign off-chain for the exact trade amount without needing native gas; **AchSwap's relayer** covers the on-chain network gas (recovered through a dynamic execution fee) and can only submit what you signed; **the executor** enforces every invariant on chain and leaves zero standing allowance.
 
 1. The app gets a quote. Gasless applies to exact-input swaps from `USDC`, `EURC`, or `cirBTC` through KyberSwap, LI.FI, or `AchRouteExecutorV3` above the configured USD minimum.
 2. Before asking for any signature, the app validates quote freshness, slippage, fee mode, and decoded target calldata (`assertKyberSwapBuild`, `assertLifiSwapTransaction`, or `validateExecutorPlan` + live `feeConfig()`).

@@ -80,22 +80,24 @@ module.exports = function llmsTxtPlugin(context) {
         return {id, title: data.title || h1 || id, description: data.description || '', markdown};
       });
 
+      const pageUrl = (id) => (id === 'introduction' ? `${SITE}/` : `${SITE}/${id}/`);
+
       for (const page of pages) {
         const file = path.join(outDir, `${page.id}.md`);
         fs.mkdirSync(path.dirname(file), {recursive: true});
-        fs.writeFileSync(file, `<!-- Source: ${SITE}/${page.id}/ -->\n\n${page.markdown}`);
+        fs.writeFileSync(file, `<!-- Source: ${pageUrl(page.id)} -->\n\n${page.markdown}`);
       }
 
       const lines = [
         '# AchSwap Documentation',
         '',
-        '> AchSwap is a multi-chain DEX aggregator on Arc Mainnet (chain ID 5042) and Base Mainnet (chain ID 8453). For each swap it compares its own indexed router (simulating every route on chain) against KyberSwap and LI.FI, and executes the route expected to deliver the most after fees and gas. It also offers zero-approval Gasless V5 swaps on Arc and Base (with a self-funding dynamic fee curve), AchSwap V2 and V3 liquidity pools on Arc, a LI.FI bridge interface, AI assistant MCP + Agent Wallet access, and a REST Developer API on Arc.',
+        '> AchSwap is a multi-chain DEX aggregator on Arc Mainnet (chain ID 5042) and Base Mainnet (chain ID 8453). For each swap it compares its own indexed router (simulating every route on chain) against KyberSwap and LI.FI, and executes the route expected to deliver the most after fees and gas. It also offers zero-approval Gasless V5 swaps (network gas is covered by AchSwap\'s relayer and recovered through a dynamic execution fee), non-custodial Limit Orders on audited 1inch LOP v4.3.5, AchSwap V2 and V3 liquidity pools on Arc, a LI.FI bridge interface, AI assistant MCP + Agent Wallet access, and a REST Developer API on Arc.',
         '',
         'Key facts:',
         '',
         '- Networks: Arc Mainnet (chain ID 5042, USDC gas — 18-decimal native and 6-decimal ERC-20 at 0x3600000000000000000000000000000000000000 share one balance) and Base Mainnet (chain ID 8453, ETH gas, 88 verified DEX sources across 23 adapters, Basenames *.base.eth).',
         '- App: https://trade.achswap.app. Developer Portal: https://developer.achswap.app. Developer API base URL (Arc Mainnet): https://trade.achswap.app/api/v1 (POST /quote, POST /swap, GET /tokens, GET /volume; API key required). Status page: https://status.achswap.app (JSON: https://status.achswap.app/api/status).',
-        '- Active route executors: AchRouteExecutorV3 0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb (Arc) and AchRouteExecutorBase 0x57F8C5C1950E70162778EE9643A9455D830407e1 (Base), with 0% AchSwap fee on regular & Developer API swaps. Active Gasless V5 executors: AchSponsoredExecutorV5 0xc71698D0992749315BE73D23F23F1876A3997643 (Arc) and AchSponsoredExecutorBaseV5 0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784 (Base), using fixed defaults or the self-funding dynamic gasless fee curve (tapering down to 0.02% on large trades). LI.FI bridges carry 0.25%. All 33/33 live contracts are source-verified on ArcScan, BaseScan, and Sourcify.',
+        '- Active route executors: AchRouteExecutorV3 0xC78789b1c32DF7Dc2d92CE5795777AC5F3E0c1Cb (Arc) and AchRouteExecutorBase 0x57F8C5C1950E70162778EE9643A9455D830407e1 (Base), with 0% AchSwap fee on regular & Developer API swaps. Active Gasless V5 executors: AchSponsoredExecutorV5 0xc71698D0992749315BE73D23F23F1876A3997643 (Arc) and AchSponsoredExecutorBaseV5 0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784 (Base), where network gas is covered by AchSwap\'s relayer and recovered through a dynamic execution fee (tapering down to 0.02% on large trades). Non-custodial Limit Orders (0.05% fee on fill via AchFeeTaker, 0-second permissionless keeper fills): AchLimitOrderProtocol 0x00000000889E3eC443B3219D5C624531845C2aeB (Arc) and canonical 1inch LOP v4.3.5 0x111111125421cA6dc452d289314280a0f8842A65 (Base). LI.FI bridges carry 0.25%. All 38/38 live contracts are source-verified on ArcScan, BaseScan, and Sourcify.',
         '- Each page below is also available as Markdown at the linked .md URL. All pages in one file: ' + SITE + '/llms-full.txt',
         '',
       ];
@@ -112,7 +114,7 @@ module.exports = function llmsTxtPlugin(context) {
       }
       fs.writeFileSync(path.join(outDir, 'llms.txt'), lines.join('\n'));
 
-      const full = pages.map((p) => `<!-- Source: ${SITE}/${p.id}/ -->\n\n${p.markdown}`).join('\n\n---\n\n');
+      const full = pages.map((p) => `<!-- Source: ${pageUrl(p.id)} -->\n\n${p.markdown}`).join('\n\n---\n\n');
       fs.writeFileSync(path.join(outDir, 'llms-full.txt'), `# AchSwap Documentation (full text)\n\n${full}`);
     },
   };

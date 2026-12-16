@@ -49,6 +49,41 @@ $$
 
 where `out_net(r)` is the route's quoted output after pool fees and any applicable AchSwap fee (**0%** on regular and Developer API swaps; fixed or [self-funding dynamic fee](/technical/fee-structure#dynamic-gasless-fees) on gasless swaps), `C_gas(r)` is the route's estimated gas cost in USD (Arc USDC execution gas, or Base L2 execution plus OP-Stack L1 data fee), `P_out` is the output token's reference price in USD, and `δ_src` is the empirical execution-slippage calibration (`0` for AchSwap simulated routes and LI.FI; `0.12 bp` for KyberSwap). See [how the best route is chosen](/achswap/smart-routing#how-the-best-route-is-chosen).
 
+### Continuous split optimization (KKT & Pairwise Frank-Wolfe) {#continuous-split-optimization}
+
+Rather than splitting large trades on a coarse percentage grid, Pricing V2 treats multi-pool liquidity splitting as a **convex optimization problem** over candidate paths `i = 1, ..., n` with total input `X`:
+
+$$
+\max_{x_1,\dots,x_n \ge 0} \sum_{i=1}^{n} f_i(x_i) \qquad \text{subject to} \qquad \sum_{i=1}^{n} x_i = X
+$$
+
+Because each AMM output curve `f_i(x)` is concave and increasing in input size, the **Karush–Kuhn–Tucker (KKT)** optimality condition states that at the global maximum, every active branch executes at the exact same marginal output rate `λ`:
+
+$$
+f_i'(x_i^*) = \lambda \quad (\text{if } x_i^* > 0), \qquad f_i'(0) \le \lambda \quad (\text{if } x_i^* = 0)
+$$
+
+1. **Analytic & piecewise inverse marginals `x_i(λ)`:** For constant-product pools with reserves `(R_in, R_out)` and post-fee factor `φ`, the marginal-rate inverse has an exact `O(1)` closed form:
+
+$$
+x_i(\lambda) = \operatorname{clamp}\!\left(\frac{\sqrt{R_{\text{out},i}\, R_{\text{in},i}\, \phi_i / \lambda} - R_{\text{in},i}}{\phi_i},\; 0,\; x_{\max,i}\right)
+$$
+
+   Concentrated-liquidity pools (V3, Slipstream, Uniswap V4, Lunya, PancakeSwap Infinity CL) build piecewise tick-segment tables inverted via binary search.
+2. **Multi-hop chain rule:** For a path of `m` sequential pools `f_1, ..., f_m`, the end-to-end marginal output rate is the product of each hop's marginal derivative along the path:
+
+$$
+F_{\text{path}}'(x) = \prod_{k=1}^{m} f_k'\!\bigl(y_{k-1}(x)\bigr), \qquad y_0(x) = x,\quad y_k(x) = f_k\bigl(y_{k-1}(x)\bigr)
+$$
+
+3. **1D root solving & gas-aware pruning:** A bounded 1D root solver finds the unique clearing marginal price `λ*` satisfying `∑ x_i(λ*) = X`. Backward greedy pruning then removes any branch whose incremental output improvement does not outweigh its marginal on-chain execution gas:
+
+$$
+\Delta \text{out}_{\text{branch}} < \frac{C_{\text{gas,branch}}}{P_{\text{out}}}
+$$
+
+4. **Pairwise Frank-Wolfe polish over exact integer math:** Whenever candidate paths share an underlying liquidity pool inside a `v4` DAG, their derivatives are coupled. A final **Pairwise Frank-Wolfe** step shifts flow from the lowest-marginal active branch to the highest-marginal branch directly on exact integer (`BigInt`) pool evaluations, before on-chain `eth_call` verification confirms the final delivery.
+
 ## Verification
 
 Before an AchSwap quote is shown, its exact `execute()` call is simulated against live chain state (`eth_call` / `eth_simulateV1`) at the quote's block, and the quote shown is what that simulation actually paid out:

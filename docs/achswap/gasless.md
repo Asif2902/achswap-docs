@@ -1,18 +1,18 @@
 ---
 sidebar_position: 2
-description: "Truly gasless swaps on Arc Mainnet and Base Mainnet: zero approval transactions, $0.00 gas needed, exact-amount EIP-2612 + Permit2 signatures leaving zero standing allowance, and full XP credit."
+description: "Zero-approval gasless swaps on Arc Mainnet and Base Mainnet: no native gas token required, exact-amount EIP-2612 + Permit2 signatures leaving zero standing allowance — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee."
 ---
 
 # Gasless swaps
 
-With gasless mode on, you swap on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** with **zero approval transactions and $0.00 gas in your wallet**. Instead of sending on-chain transactions, you sign off-chain messages for the exact swap amount, an AchSwap relayer submits the transaction and pays the network fee, and your allowance returns to **zero** when the swap finishes. The relayer cannot alter anything you signed.
+With gasless mode on, you swap on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** with **zero approval transactions and no native gas token needed in your wallet**. Instead of sending on-chain transactions, you sign off-chain messages for the exact swap amount, **network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee**, and your allowance returns to **zero** when the swap finishes. The relayer cannot alter anything you signed.
 
 ## Supported networks & inputs
 
-| Network | Gasless executor | Pay with (zero-approval EIP-2612) | Default minimum | Gasless fee | Native output? |
+| Network | Gasless executor | Pay with (zero-approval EIP-2612) | Default minimum | Execution fee | Native output? |
 | --- | --- | --- | --- | --- | --- |
-| **Arc Mainnet (`5042`)** | `AchSponsoredExecutorV5` (`0xc716…7643`) | `USDC`, `EURC`, `cirBTC` | **$5.00** | **0.12%** (12 bps) | Yes (native USDC) |
-| **Base Mainnet (`8453`)** | `AchSponsoredExecutorBaseV5` (`0x75DF…a784`) | `USDC`, `EURC`, `cbBTC` | **$1.00** | **0.05%** (5 bps default, adjustable) | Yes (native ETH) |
+| **Arc Mainnet (`5042`)** | `AchSponsoredExecutorV5` (`0xc716…7643`) | `USDC`, `EURC`, `cirBTC` | **$1.00** (dynamic) / **$5.00** (flat) | Dynamic curve (**1.00% → 0.02%**) or **0.12%** flat | Yes (native USDC) |
+| **Base Mainnet (`8453`)** | `AchSponsoredExecutorBaseV5` (`0x75DF…a784`) | `USDC`, `EURC`, `cbBTC` | **$1.00** | Dynamic curve (**0.38% → 0.02%**) or **0.05%** flat | Yes (native ETH) |
 
 - **Pay with (strictly zero-approval tokens):**
   - On **Arc**: `USDC`, `EURC`, or `cirBTC`. You can swap **100% MAX** of your USDC balance — no gas reserve is required.
@@ -28,30 +28,30 @@ Turning gasless mode on takes effect immediately with **no wallet transaction**.
 
 1. **Exact-amount permit signature (no tx, no gas):** If Permit2 does not already have allowance for the swap amount, your wallet asks for an off-chain EIP-2612 `permit` signature authorizing **only the exact swap amount** to Permit2 (`0x000000000022D473030F116dDEE9F6B43aC78BA3`) with the same deadline as your swap. No unlimited approval is requested and no gas is spent.
 2. **Swap order signature (no tx, no gas):** Your wallet asks for a Permit2 witness signature covering the exact input token and amount, the chain's gasless executor (`AchSponsoredExecutorV5` on Arc or `AchSponsoredExecutorBaseV5` on Base), target contract, output token, your minimum output, your address as recipient, and a hash of the exact route calldata. (If you already approved Permit2 previously, only this single signature is prompted.)
-3. **Relay:** AchSwap's relayer verifies both signatures off-chain, checks the route, live minimum, gas ceiling, and fees, simulates the swap, and broadcasts `executeWithPermit(...)` while paying the network gas.
+3. **Relay:** AchSwap's relayer verifies both signatures off-chain, checks the route, live minimum, gas ceiling, and fees, simulates the swap, and broadcasts `executeWithPermit(...)`. Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
 4. **Atomic settlement:** On chain, the executor applies the exact-amount permit, pulls exactly the signed amount via Permit2 (bringing the Permit2 allowance back to **0**), runs the signed route, and verifies your wallet received at least your signed minimum. If anything fails, the entire transaction reverts and nothing leaves your wallet.
 
 ```mermaid
 sequenceDiagram
-  participant W as Your wallet ($0 gas)
+  participant W as Your wallet (no gas token needed)
   participant App as AchSwap app
   participant R as Relayer
   participant E as Gasless Executor V5
-  W->>App: Sign exact-amount permit + swap witness (no gas)
+  W->>App: Sign exact-amount permit + swap witness (off-chain)
   App->>R: Order + off-chain signatures
   R->>R: Verify signatures, calldata & simulate
-  R->>E: Submit executeWithPermit (relayer pays gas)
+  R->>E: Submit executeWithPermit (relayer covers gas)
   E->>W: Apply exact permit & pull via Permit2 (allowance -> 0)
   E->>E: Run signed route
   E-->>W: Output >= your signed minimum
 ```
 
-When a swap will be gasless, a **Gasless** label appears next to the exchange rate, **Network cost** shows `"Free · Gasless"`, and the confirmation details show **$0.00** paid by you.
+When a swap will be gasless, a **Gasless** label appears next to the exchange rate and **Network cost** / **Est. gas** shows **"Gas covered"**. Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee shown transparently in **Trade details** before you sign.
 
 ## Fees
 
 - **Regular swaps (user-paid gas):** **0%** AchSwap fee on both Arc and Base.
-- **Gasless swaps:** AchSwap supports both a fixed rate (**0.12%** default on Arc; **0.05%** default on Base) and a **self-funding dynamic fee curve** that recovers live network gas on small swaps (enabling minimums as low as **$1.00**) and smoothly tapers down to **0.02%** (`~$20` on a `$100,000` trade) for large swaps.
+- **Gasless swaps:** Network gas is covered by AchSwap's relayer and recovered through a **dynamic execution fee** that accounts for live network gas on small swaps (enabling minimums as low as **$1.00**) and smoothly tapers down to **0.02%** (`~$20` on a `$100,000` trade) for large swaps (or a flat rate when flat mode is configured: **0.12%** default on Arc, **0.05%** default on Base).
 - The exact percentage and estimated USD fee for your trade size are always shown in **Trade details** before you sign. See the full formula and schedule in [Dynamic gasless fee curve](/technical/fee-structure#dynamic-gasless-fees).
 
 ## Do gasless swaps earn XP?

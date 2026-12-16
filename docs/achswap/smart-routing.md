@@ -29,7 +29,7 @@ An AchSwap route executes atomically in **one transaction** on **`AchRouteExecut
 
 - Every split, merge, and hop runs in one atomic call. If any leg fails, the entire swap reverts and you keep your input tokens.
 - Regular swaps carry **0% AchSwap fee** (`0 bps`, read live from `feeConfig()` on chain).
-- [Gasless swaps](/achswap/gasless) work on AchSwap routes too — with **zero approval transactions and $0.00 gas** — for `USDC`, `EURC`, and `cirBTC` on Arc and `USDC`, `EURC`, and `cbBTC` on Base, using either the chain's flat gasless fee or the [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees).
+- [Gasless swaps](/achswap/gasless) work on AchSwap routes too — with **zero approval transactions** — for `USDC`, `EURC`, and `cirBTC` on Arc and `USDC`, `EURC`, and `cbBTC` on Base. Network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees) (or the chain's configured flat fee).
 - You receive at least `minNetAmountOut` (set by your slippage tolerance and measured on your wallet's real balance delta), or the transaction reverts.
 - Native **USDC on Arc** and native **ETH on Base** execute directly with no ERC-20 approval transaction.
 
@@ -156,7 +156,7 @@ At $1,000, the split route's extra cent of gas is easily outweighed by its bette
 | **Quoted output** | What the route pays if pool state does not move before execution. For AchSwap routes, this is verified by on-chain simulation at the quote's block. |
 | **Minimum received** | Quoted output minus your slippage tolerance. Enforced on chain: below this, the transaction reverts. |
 | **What you receive** | Actual tokens delivered when mined — usually close to the quote, never below the minimum. |
-| **Network cost** | Paid from your wallet's gas balance (USDC on Arc, ETH on Base), or $0 in gasless mode. Not deducted from quoted output. |
+| **Network cost** | Paid from your wallet's gas balance (USDC on Arc, ETH on Base). In gasless mode it displays **"Gas covered"** — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee included in your quote. |
 
 **Freshness.** Quotes auto-refresh every 30 seconds by default, and immediately whenever you change tokens or amounts. Identical requests within a few seconds may share a cached quote. Configure refresh interval, slippage, and deadline in [swap settings](/achswap/swap#settings).
 

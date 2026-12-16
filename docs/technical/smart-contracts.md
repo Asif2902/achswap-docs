@@ -7,10 +7,10 @@ description: "AchSwap's contracts on Arc Mainnet (5042) and Base Mainnet (8453):
 
 AchSwap deploys completely isolated smart-contract suites per chain:
 
-- **Arc Mainnet (`5042`):** V2 and V3 liquidity, **`AchRouteExecutorV3`** + 6 consolidated adapters (IDs `2, 3, 4, 5, 6, 8`), **`AchSponsoredExecutorV5`** (`0xc716…7643`, zero-approval gasless swaps), and the native USDC periphery helper (`AchArcNativeUsdcAdapter`).
-- **Base Mainnet (`8453`):** **`AchRouteExecutorBase`** (`0x57F8…07e1`) + 23 adapters (IDs `2, 3, 4, 6, 8–26`) covering 88 verified Base DEX sources, vaults, and prop-AMMs, plus **`AchSponsoredExecutorBaseV5`** (`0x75DF…a784`, zero-approval gasless swaps for `USDC`, `EURC`, and `cbBTC`). No AchSwap V2/V3 liquidity contracts are deployed on Base. Agent Wallet (Automatic mode) on Base is **next upcoming**; Base Developer Portal / API expansion is **on hold** pending full onboarding across Base liquidity pools.
+- **Arc Mainnet (`5042`):** V2 and V3 liquidity, **`AchRouteExecutorV3`** + 6 consolidated adapters (IDs `2, 3, 4, 5, 6, 8`), **`AchSponsoredExecutorV5`** (`0xc716…7643`, zero-approval gasless swaps), **Limit Orders** (`AchLimitOrderProtocol` `0x00000000889E…2aeB`, `AchFeeTaker`, `AchLimitFiller`), and the native USDC periphery helper (`AchArcNativeUsdcAdapter`).
+- **Base Mainnet (`8453`):** **`AchRouteExecutorBase`** (`0x57F8…07e1`) + 23 adapters (IDs `2, 3, 4, 6, 8–26`) covering 88 verified Base DEX sources, vaults, and prop-AMMs, **`AchSponsoredExecutorBaseV5`** (`0x75DF…a784`, zero-approval gasless swaps for `USDC`, `EURC`, and `cbBTC`), and **Limit Orders** (reusing canonical 1inch LOP v4 `0x1111…2A65` + `AchFeeTaker` + `AchLimitFiller`). No AchSwap V2/V3 liquidity contracts are deployed on Base. Agent Wallet (Automatic mode) on Base is **next upcoming**; Base Developer Portal / API expansion is **on hold** pending full onboarding across Base liquidity pools.
 
-All **33 / 33 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`) — plus earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) — are **source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and Sourcify (`exact_match`)**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Every address and deployment transaction is in the [address reference](/technical/contract-addresses).
+All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTaker`, `AchLimitFiller`) — plus earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) — are **source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and Sourcify (`exact_match`)**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Every address and deployment transaction is in the [address reference](/technical/contract-addresses).
 
 ## AchSwap V2 and V3 (Arc Mainnet)
 
@@ -43,15 +43,24 @@ The executors do not discover routes. AchSwap's [routing engine](/technical/rout
 
 **`AchSponsoredExecutorV5`** (`0xc71698D0992749315BE73D23F23F1876A3997643`, Arc `5042`, deployed atomically in 1 tx on 14 December 2026) and **`AchSponsoredExecutorBaseV5`** (`0x75DF8C95b31F0Dac9a68720C072f3d5da40Aa784`, Base `8453`, deployed atomically in 1 tx on 14 December 2026) run **zero-approval-tx** gasless swaps:
 
-1. If Permit2 lacks allowance, the user signs an exact-amount EIP-2612 `permit` to Permit2 (`value = order.amountIn`, `deadline = order.deadline`) off chain with $0 gas.
+1. If Permit2 lacks allowance, the user signs an exact-amount EIP-2612 `permit` to Permit2 (`value = order.amountIn`, `deadline = order.deadline`) off chain (no native gas token needed).
 2. The user signs a Permit2 `PermitWitnessTransferFrom` binding the entire swap (`target`, `spender`, `tokenOut`, `minAmountOut`, `recipient`, `value`, `callDataHash`).
-3. An allowlisted relayer submits `executeWithPermit(...)` (or `execute(...)` if allowance already exists) and pays network gas.
+3. An allowlisted relayer submits `executeWithPermit(...)` (or `execute(...)` if allowance already exists); network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
 4. On chain, the executor applies the exact permit inside `try/catch` (mempool front-run DoS immune), pulls `order.amountIn` via Permit2 (returning allowance to `0`), calls an allowlisted target (`AchRouteExecutorV3` / `AchRouteExecutorBase`, KyberSwap, or LI.FI), resets router approval to `0`, and enforces `minAmountOut` on the recipient's actual balance delta.
 
 - **Arc inputs:** `USDC (0x3600)`, `EURC`, and `cirBTC`. Output tokens are unrestricted (including native USDC).
 - **Base inputs:** `USDC`, `EURC`, and `cbBTC` (`cbETH` is excluded because it lacks EIP-2612 `permit()`). Output tokens are unrestricted — including native ETH (`address(0)`) with `order.value == 0` strictly enforced on chain.
 
 See [gasless architecture](/technical/gasless) and [dynamic gasless fees](/technical/fee-structure#dynamic-gasless-fees).
+
+## Limit Orders (Arc & Base)
+
+Non-custodial, zero-lockup limit orders run on **verbatim audited 1inch Limit Order Protocol v4.3.5** settlement (`0x1111…2A65` reused directly on Base; CreateX vanity `AchLimitOrderProtocol` `0x00000000889E…2aeB` deployed on Arc) paired with two minimal Safe-owned contracts:
+
+- **`AchFeeTaker`** (`Arc: 0xA197…2259`, `Base: 0xD009…551d`) — ~98-line subclass of audited 1inch `FeeTaker` v4.3.5 collecting `0.05%` (`50 / 1e5`) to the Safe while allowing permissionless `0s` head-start public keeper fills (`extraData[6] == 0x00`).
+- **`AchLimitFiller`** (`Arc: 0x9FD2…7596`, `Base: 0x6E9F…458A`) — stateless flash-callback helper used solely by AchSwap's fallback keeper with an immutable 2-target swap allowlist (`AchRouteExecutorV3`/`AchRouteExecutorBase` + `KyberSwap` only). Users **never** approve `AchLimitFiller` or any keeper EOA.
+
+See [Limit orders architecture & audit deep dive](/technical/limit-orders) for contract inheritance diagrams, exact fee/partial-fill math, and permissionless integrator examples.
 
 ## Native USDC helper (Arc)
 
@@ -70,11 +79,12 @@ The ERC-20 USDC at `0x3600000000000000000000000000000000000000` has 6 decimals. 
 | `AchRouteExecutorV3` & `AchRouteExecutorBase` | Unpause after a pause. Activate a scheduled adapter after the 48-hour timelock. Disable an adapter. Lower the fee immediately, or schedule/execute a fee increase (max 1%) after 48 hours. Change the fee recipient (48-hour delay + acceptance). Update `operator`. Transfer ownership (2-step). | Schedule a new adapter (starts 48-hour timelock). Cancel a pending adapter. Emergency `pause()`. | Move user funds. Apply a new fee to a plan signed under an older `feeConfigVersion`. Reuse an existing adapter ID for new bytecode. Renounce ownership. |
 | Execution adapters | Clear a denied Uniswap V4 hook (`setHookDenied(hook, false)`, adapter 4 only). Curate ERC-4626 vaults (Base adapter 20). | Deny a Uniswap V4 hook (`setHookDenied(hook, true)`, deny-only, adapter 4 only). | Change factories, fees, callback selectors, or PoolManagers. Call an adapter directly (only the executor can). |
 | `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5` | Add or remove input tokens, targets, spenders, and relayers. Unpause. Rescue tokens/native value sent by mistake to `owner()`. Update `operator`. | Emergency `pause()` and containment `remove*` (cannot add entries or unpause). | Alter a signed swap, pull more than `amountIn`, leave a standing Permit2 allowance, or bypass Permit2 verification. |
+| `AchLimitOrderProtocol` (Arc), `AchFeeTaker` & `AchLimitFiller` | `pause()` / `unpause()` Arc LOP and `AchLimitFiller`; `addKeeper` / `removeKeeper` / `setOperator` / `rescueTokens` on `AchLimitFiller`. | Emergency `pause()` and `removeKeeper()` on `AchLimitFiller` only (1-tx containment). | Move maker funds, block maker cancellations (`cancelOrder`/`increaseEpoch`), alter signed prices, add swap targets to `AchLimitFiller`, or `renounceOwnership()`. |
 
 Live executor state is tracked on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
 
 ## Verification
 
-All **33 / 33 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`) — compiled with `solc 0.8.24` (`via-IR`, optimizer 200 runs, EVM `cancun`) — as well as earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) are **source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and Sourcify (`exact_match`)**.
+All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTaker`, `AchLimitFiller`) — compiled with `solc 0.8.24` (`via-IR`, optimizer 200 runs, EVM `cancun`) — as well as earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`) are **source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and Sourcify (`exact_match`)**.
 
 See [fees](/technical/fee-structure) and [smart routing](/achswap/smart-routing).

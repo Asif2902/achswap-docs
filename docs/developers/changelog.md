@@ -92,7 +92,7 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 ### 2026-12-08
 
 - Added the [System status](/help/status) guide documenting **[status.achswap.app](https://status.achswap.app)**, the 8 monitored components, retry and confirmation thresholds, live `AchRouteExecutorV2` fee/adapter/48-hour timelock reads, and the `GET https://status.achswap.app/api/status` JSON feed.
-- Added a **Status** link to the documentation footer and `llms.txt`, and cross-linked the status page from [Introduction](/introduction), [Troubleshooting](/help/troubleshooting), [Developer API](/developers/developer-api), [Errors and limits](/developers/errors-and-limits), [Fees](/technical/fee-structure), [Smart contracts](/technical/smart-contracts), and [Security](/technical/security).
+- Added a **Status** link to the documentation footer and `llms.txt`, and cross-linked the status page from [Introduction](/), [Troubleshooting](/help/troubleshooting), [Developer API](/developers/developer-api), [Errors and limits](/developers/errors-and-limits), [Fees](/technical/fee-structure), [Smart contracts](/technical/smart-contracts), and [Security](/technical/security).
 - Clarified in [Fees](/technical/fee-structure) that the current **0% (0 bps)** protocol fee on regular and Developer API swaps is a promotional rate (not permanent) read live from `feeConfig()` on chain, with any increase subject to the 48-hour timelock.
 
 ### 2026-12-07

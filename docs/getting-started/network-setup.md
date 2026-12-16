@@ -70,7 +70,7 @@ AchSwap supports **token swaps**, **zero-approval gasless swaps (`AchSponsoredEx
 | Currency symbol | ETH |
 | Block explorer | [basescan.org](https://basescan.org) |
 
-- **Gas & wrapping:** Base uses **ETH** for network fees (L2 execution + OP-Stack L1 data fee). Inside AchSwap's swap UI you can wrap and unwrap `ETH ↔ WETH` (`0x4200000000000000000000000000000000000006`) directly, and native ETH swaps through `AchRouteExecutorBase` require no separate approval. If you hold `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions.
+- **Gas & wrapping:** Base uses **ETH** for network fees (L2 execution + OP-Stack L1 data fee). Inside AchSwap's swap UI you can wrap and unwrap `ETH ↔ WETH` (`0x4200000000000000000000000000000000000006`) directly, and native ETH swaps through `AchRouteExecutorBase` require no separate approval. If you hold `USDC`, `EURC`, or `cbBTC` with `$0.00` ETH, turn on [Gasless swaps](/achswap/gasless) to swap directly into native ETH or any other token with zero approval transactions — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
 - **Core tokens:** `WETH9` (`0x4200000000000000000000000000000000000006`), `USDC` (`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`), `EURC` (`0x60a3E35Cc302bFA44Cb288Bc5a4F316Fdb1adb42`), `cbBTC` (`0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf`), plus 80+ verified Base tokens including tokenized RWAs.
 
 See the [Base contract reference](/technical/contract-addresses#base-mainnet-8453) for `AchRouteExecutorBase` (`0x57F8…07e1`), `AchSponsoredExecutorBaseV5` (`0x75DF…a784`), its 23 adapters, and all 88 configured DEX sources.

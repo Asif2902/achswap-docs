@@ -10,8 +10,8 @@ This walks you through your first swap on AchSwap on **Arc Mainnet (`5042`)** or
 ## What you need
 
 - An EVM wallet such as MetaMask, Bitget Wallet, or any WalletConnect-compatible wallet. See [wallet setup](/getting-started/wallet-setup).
-- **On Arc Mainnet:** a small amount of **USDC** for gas (USDC is both the gas currency and an ERC-20 token), or eligible tokens (`USDC`, `EURC`, `cirBTC`) if you use [Gasless swaps](/achswap/gasless) with `$0.00` gas.
-- **On Base Mainnet:** a fraction of a cent of **ETH** for gas, or eligible tokens (`USDC`, `EURC`, `cbBTC`) if you use [Gasless swaps](/achswap/gasless) with `$0.00` ETH.
+- **On Arc Mainnet:** a small amount of **USDC** for gas (USDC is both the gas currency and an ERC-20 token), or eligible tokens (`USDC`, `EURC`, `cirBTC`) in [Gasless swaps](/achswap/gasless) (no gas reserve required — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee).
+- **On Base Mainnet:** a fraction of a cent of **ETH** for gas, or eligible tokens (`USDC`, `EURC`, `cbBTC`) in [Gasless swaps](/achswap/gasless) even with `$0.00` ETH in your wallet (network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee).
 
 If your funds are on another network, use the [Bridge](/achswap/bridge) first.
 
@@ -24,10 +24,10 @@ If your funds are on another network, use the [Bridge](/achswap/bridge) first.
 5. **Read the quote.** Before you confirm, check:
    - **Minimum received:** the least you will receive after slippage. If prices move past your tolerance, the swap reverts and you keep your tokens.
    - **Price impact:** how much your trade moves the price against market reference prices. Under 1% is typical for liquid pairs; amber above 2%, orange above 5%, and red at 15%+ (which requires explicit confirmation).
-   - **Network cost:** estimated gas (USDC on Arc, ETH on Base — or `$0.00` in [gasless mode](/achswap/gasless)).
+   - **Network cost:** estimated gas (USDC on Arc, ETH on Base — or **"Gas covered"** in [gasless mode](/achswap/gasless), where network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee).
 6. **Approve or sign.**
    - **Regular swaps:** Native USDC on Arc and native ETH on Base need no approval on AchSwap routes. For ERC-20 inputs, your wallet asks for an exact-amount approval by default (or turn on **Enable unlimited approval** to approve once per token and spender).
-   - **Gasless swaps:** Zero approval transactions and `$0.00` gas — just sign the exact-amount permit and Permit2 witness off chain.
+   - **Gasless swaps:** Zero approval transactions and no native gas token needed — sign the exact-amount permit and Permit2 witness off chain; network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
 7. **Confirm the swap** in your wallet. The app tracks confirmation and links straight to [ArcScan](https://arc.etherscan.io) or [BaseScan](https://basescan.org).
 
 ```mermaid
@@ -52,6 +52,6 @@ flowchart TD
 
 ## Next steps
 
-- Turn on [gasless swaps](/achswap/gasless) to trade with zero approval transactions and `$0.00` gas on Arc or Base.
+- Turn on [gasless swaps](/achswap/gasless) to trade with zero approval transactions on Arc or Base — network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
 - [Add liquidity](/achswap/add-liquidity) on Arc to earn trading fees.
 - Check [Quests and XP](/quests/overview): verified swaps on both Arc and Base automatically count toward daily XP.

@@ -155,10 +155,10 @@ module.exports = async function createConfig() {
       },
       items: [
         {
-          to: '/getting-started/quick-start',
+          to: '/',
           label: 'Guides',
           position: 'left',
-          activeBaseRegex: '^/(introduction|getting-started|achswap|quests|help)',
+          activeBaseRegex: '^/(?:$|getting-started|achswap|quests|help)',
         },
         {
           to: '/developers/developer-api',
@@ -200,7 +200,7 @@ module.exports = async function createConfig() {
         {
           title: 'Docs',
           items: [
-            {label: 'Introduction', to: '/introduction'},
+            {label: 'Introduction', to: '/'},
             {label: 'Quick start', to: '/getting-started/quick-start'},
             {label: 'Developer API', to: '/developers/developer-api'},
             {label: 'Contract addresses', to: '/technical/contract-addresses'},

@@ -3,5 +3,9 @@
   "outputDirectory": "build",
   "installCommand": "npm install",
   "framework": "docusaurus",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/introduction", "destination": "/", "permanent": true },
+    { "source": "/introduction/", "destination": "/", "permanent": true }
+  ]
 }

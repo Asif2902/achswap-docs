@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Fees
-description: "Every fee on AchSwap: 0% regular swaps on Arc and Base, 0.12% Arc gasless / 0.05% default Base gasless, 0.25% bridges, partner fees, pool fees and gas."
+description: "Every fee on AchSwap: 0% regular swaps on Arc and Base, dynamic gasless execution fees recovering relayer network gas, 0.05% limit orders, 0.25% bridges, partner fees, pool fees and gas."
 ---
 
 # Fees
@@ -24,15 +24,15 @@ On-chain limits:
 - Every fee or recipient change bumps the fee-configuration version. A transaction built under the old version reverts instead of paying the new fee, so you always pay the fee your quote showed.
 - You can verify the current live `feeConfig()` and any scheduled 48-hour timelocked fee or recipient changes at [status.achswap.app](https://status.achswap.app) (see [System status](/help/status)).
 
-Integrators who call the executor directly (or through the Developer API) may add their own **partner fee** of up to 1%, which is paid to their address in the same transaction. The AchSwap app does not add a partner fee on regular swaps (on gasless swaps, it collects the chain's gasless fee to the AchSwap treasury Safe to cover relayer gas: **0.12%** on Arc, **0.05% default** on Base).
+Integrators who call the executor directly (or through the Developer API) may add their own **partner fee** of up to 1%, which is paid to their address in the same transaction. The AchSwap app does not add a partner fee on regular swaps. On gasless swaps, network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee (or the chain's configured flat rate: **0.12%** default on Arc, **0.05%** default on Base) sent directly to the AchSwap treasury Safe.
 
 ## LI.FI
 
-LI.FI is a separate provider. The app charges **0% AchSwap fee on regular LI.FI same-chain swaps**, **0.12% on Arc gasless LI.FI swaps**, **0.05% (default) on Base gasless LI.FI swaps**, and **0.25% on LI.FI bridge transfers**, on top of the route's own costs shown by LI.FI. Review the live quote, because the provider and route determine the total.
+LI.FI is a separate provider. The app charges **0% AchSwap fee on regular LI.FI same-chain swaps**, the chain's active gasless execution fee on gasless LI.FI swaps (dynamic curve or configured flat rate), and **0.25% on LI.FI bridge transfers**, on top of the route's own costs shown by LI.FI. Review the live quote, because the provider and route determine the total.
 
 ## KyberSwap
 
-KyberSwap is a separate provider. The app charges **0% AchSwap fee on regular KyberSwap swaps**, **0.12% on Arc gasless KyberSwap swaps**, and **0.05% (default) on Base gasless KyberSwap swaps**, on top of the route's own costs shown by KyberSwap.
+KyberSwap is a separate provider. The app charges **0% AchSwap fee on regular KyberSwap swaps** and the chain's active gasless execution fee on gasless KyberSwap swaps (dynamic curve or configured flat rate), on top of the route's own costs shown by KyberSwap.
 
 ## Comparing providers
 
@@ -45,7 +45,7 @@ The swap screen compares every provider by what its route is expected to deliver
 | **Arc Mainnet (`5042`)** | **0.12%** (12 bps) | **1.00% → 0.02%** (`100 bps → 1 bp` floor) | Down to **$1.00** (dynamic) / **$5.00** (flat) |
 | **Base Mainnet (`8453`)** | **0.05%** (5 bps) | **0.38% → 0.02%** (`100 bps` cap → `1 bp` floor) | **$1.00** |
 
-The gasless fee is paid directly to the AchSwap treasury Safe across AchSwap, KyberSwap, and LI.FI routes to cover relayer gas sponsorship, while the relayer pays network gas. Regular swaps where you pay your own gas carry **0%** AchSwap fee on both networks. Gasless swaps earn full daily swap XP on both chains — see [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp).
+Network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee (or the chain's configured flat fee) paid directly to the AchSwap treasury Safe across AchSwap, KyberSwap, and LI.FI routes. Regular swaps where you pay your own gas carry **0%** AchSwap fee on both networks. Gasless swaps earn full daily swap XP on both chains — see [Gasless swaps and XP](/quests/earning-xp#gasless-swaps-and-xp).
 
 ### Dynamic gasless fee curve {#dynamic-gasless-fees}
 
@@ -102,6 +102,15 @@ $$
 | **$10,000** | **0.02%** (2 bps) | ~$2.00 | **0.04%** (4 bps) | ~$4.00 |
 | **$100,000** | **0.02%** (2 bps) | ~$20.00 | **0.02%** (2 bps) | ~$20.00 |
 
+## Limit orders {#limit-orders}
+
+| Network | Protocol fee (on fill) | Placing / expiry gas | Execution gas | Default minimum size |
+| --- | --- | --- | --- | --- |
+| **Arc Mainnet (`5042`)** | **0.05%** (`5 bps` via `AchFeeTaker`) | **$0 gas** (off-chain EIP-712; 1 ERC-20 approve once) | **Gas covered on fill** | **$1.00** (configurable in `/admin`) |
+| **Base Mainnet (`8453`)** | **0.05%** (`5 bps` via `AchFeeTaker`) | **$0 gas** (off-chain EIP-712; 1 ERC-20 approve once) | **Gas covered on fill** | **$1.00** (configurable in `/admin`) |
+
+The `0.05%` (`50 / 100,000`) fee is cryptographically bound inside each order's `extension` and paid atomically to the AchSwap Safe (`0x0dbd…BCf0`) only when an order fills (partially or in full). Maker net output is grossed up with ceiling rounding so you always receive at least your signed target price after the fee. See [Limit orders architecture & fee math](/technical/limit-orders#3-exact-mathematical-specification).
+
 ## Automatic mode
 
 Automatic mode adds no fee of its own. Each trade pays its route's regular fees: **0%** AchSwap fee on swaps and **0.25%** on bridges. The relayer pays the gas and takes back exactly what it paid from the agent wallet's USDC, at most 1 USDC a day. See [Automatic mode](/ai/automatic-mode#gas).
@@ -114,6 +123,6 @@ Each pool charges its own trading fee, which goes to its liquidity providers (on
 - the fee tier for V3 pools;
 - the pool's current fee for V4, Slipstream and Lunya pools.
 
-Every quote already includes these fees. Gas is paid in USDC on Arc Mainnet and varies with the transaction and network conditions. A failed transaction can still consume gas.
+Every quote already includes these fees. On regular swaps, gas is paid in USDC on Arc Mainnet and ETH on Base Mainnet and varies with the transaction and network conditions; a failed regular transaction can still consume gas. On gasless swaps, network gas is covered by AchSwap's relayer and recovered through a dynamic execution fee.
 
 See [swap execution](/technical/swap-execution), [contract addresses](/technical/contract-addresses#swap-execution), [security](/technical/security) for what the fee limits guarantee, and the [API reference](/developers/api-reference#fees) for how partner fees are calculated.

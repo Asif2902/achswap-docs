@@ -1,20 +1,22 @@
 ---
 sidebar_position: 1
+slug: /
 title: "AchSwap: DEX aggregator on Arc & Base"
 sidebar_label: Introduction
-description: AchSwap is a multi-chain DEX aggregator on Arc Mainnet (5042) and Base Mainnet (8453). It compares its own indexed routers with KyberSwap and LI.FI, offers zero-approval gasless swaps, V2/V3 liquidity on Arc, a LI.FI bridge, AI assistant access, and a Developer API.
+description: AchSwap is a multi-chain DEX aggregator on Arc Mainnet (5042) and Base Mainnet (8453). It compares its own indexed routers with KyberSwap and LI.FI, offers zero-approval gasless swaps, non-custodial limit orders, V2/V3 liquidity on Arc, a LI.FI bridge, AI assistant access, and a Developer API.
 ---
 
 # AchSwap
 
-AchSwap is a **multi-chain DEX aggregator on Arc Mainnet (`5042`) and Base Mainnet (`8453`)**. For every swap it compares its own indexed router — which reads pools across every supported DEX on that chain and simulates every candidate on chain — with the KyberSwap and LI.FI aggregators, and routes through whichever path is expected to leave you the most after fees and gas. It also offers zero-approval gasless swaps on both chains, V2 and V3 liquidity pools on Arc, a cross-chain XP program, a bridge powered by LI.FI, AI assistant integration (MCP + Agent Wallets), and a Developer API. You keep full custody the whole time: every action is a transaction or off-chain signature from your own wallet, or, in Automatic mode, executed strictly within the on-chain permissions your wallet signed.
+AchSwap is a **multi-chain DEX aggregator on Arc Mainnet (`5042`) and Base Mainnet (`8453`)**. For every swap it compares its own indexed router — which reads pools across every supported DEX on that chain and simulates every candidate on chain — with the KyberSwap and LI.FI aggregators, and routes through whichever path is expected to leave you the most after fees and gas. It also offers zero-approval gasless swaps and non-custodial limit orders on both chains, V2 and V3 liquidity pools on Arc, a cross-chain XP program, a bridge powered by LI.FI, AI assistant integration (MCP + Agent Wallets), and a Developer API. You keep full custody the whole time: every action is a transaction or off-chain signature from your own wallet, or, in Automatic mode, executed strictly within the on-chain permissions your wallet signed.
 
 ## What you can do
 
 | | | Status |
 | --- | --- | --- |
 | [Swap](/achswap/swap) | Trade tokens on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)** at **0% AchSwap fee**, comparing AchSwap's indexed routers against KyberSwap and LI.FI. | Live (Arc & Base) |
-| [Gasless swaps](/achswap/gasless) | Pay with `USDC`, `EURC`, or `cirBTC` on Arc — or `USDC`, `EURC`, or `cbBTC` on Base — with **zero approval transactions and $0.00 gas** (exact-amount EIP-2612 + Permit2 on `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5`), backed by a [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees). | Live (Arc & Base) |
+| [Gasless swaps](/achswap/gasless) | Pay with `USDC`, `EURC`, or `cirBTC` on Arc — or `USDC`, `EURC`, or `cbBTC` on Base — with **zero approval transactions** (exact-amount EIP-2612 + Permit2 on `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5`). Network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees). | Live (Arc & Base) |
+| [Limit orders](/achswap/limit-orders) | Non-custodial, zero-lockup limit orders with partial fills, `$0` placement gas, **0.05%** fill fee, and 0-second permissionless keeper settlement on audited 1inch Limit Order Protocol v4.3.5. | Live (Arc & Base) |
 | [Liquidity](/achswap/add-liquidity) | Deposit into AchSwap V2 or V3 pools and earn trading fees. | Live (Arc) |
 | [Bridge](/achswap/bridge) | Move tokens between Arc, Base, and 65+ chains, Solana included. | Live, through LI.FI (external) |
 | [Explore](/achswap/explore) | Browse and search Arc and Base tokens by price, volume, and liquidity, with on-chain Multicall3 `decimals()` verification and multi-source logo enrichment. | Live (Arc & Base) |
@@ -38,8 +40,8 @@ Native AchSwap routes settle in one atomic transaction at **0% AchSwap fee** on 
 
 ## Multi-chain status & roadmap
 
-- **Arc Mainnet (`5042`) — Full Suite Live:** Swaps (`AchRouteExecutorV3`), zero-approval Gasless V5 (`AchSponsoredExecutorV5`), V2/V3 liquidity, Quests & XP, AI MCP + Agent Wallet, and Developer API & Portal (`/api/v1`).
-- **Base Mainnet (`8453`) — Swaps, Gasless V5, Basenames & XP Live:** Native swap aggregation across 88 verified Base DEX sources via `AchRouteExecutorBase` (23 adapters), KyberSwap, and LI.FI at 0% regular fee; zero-approval Gasless V5 (`AchSponsoredExecutorBaseV5`) for `USDC`, `EURC`, and `cbBTC`; verified `*.base.eth` Basenames; and combined Arc + Base swap XP. (All 33/33 live contracts across Arc and Base are source-verified on ArcScan, BaseScan, and Sourcify.)
+- **Arc Mainnet (`5042`) — Full Suite Live:** Swaps (`AchRouteExecutorV3`), zero-approval Gasless V5 (`AchSponsoredExecutorV5`), non-custodial Limit Orders (`AchLimitOrderProtocol` + `AchFeeTaker`), V2/V3 liquidity, Quests & XP, AI MCP + Agent Wallet, and Developer API & Portal (`/api/v1`).
+- **Base Mainnet (`8453`) — Swaps, Gasless V5, Limit Orders, Basenames & XP Live:** Native swap aggregation across 88 verified Base DEX sources via `AchRouteExecutorBase` (23 adapters), KyberSwap, and LI.FI at 0% regular fee; zero-approval Gasless V5 (`AchSponsoredExecutorBaseV5`) for `USDC`, `EURC`, and `cbBTC`; non-custodial Limit Orders on canonical 1inch LOP v4.3.5 + `AchFeeTaker`; verified `*.base.eth` Basenames; and combined Arc + Base swap XP. (All 38/38 live contracts across Arc and Base are source-verified on ArcScan, BaseScan, and Sourcify.)
 - **Agent Wallet on Base — Next upcoming:** Extending [Automatic mode and the agent wallet](/ai/automatic-mode) (already live on Arc Mainnet) to Base Mainnet is the next upcoming milestone.
 - **Developer Portal & API on Base — On hold:** Expanding the [Developer Portal](https://developer.achswap.app) and `/api/v1` to Base Mainnet is a long-running process and is currently **on hold** until AchSwap completes onboarding and gains full access across all Base liquidity pools (including permissioned and private liquidity pools). The Arc Mainnet Developer API and Developer Portal remain live and unaffected.
 
@@ -48,7 +50,7 @@ Native AchSwap routes settle in one atomic transaction at **0% AchSwap fee** on 
 - **Arc Mainnet (`5042`):** Gas is paid in **USDC** from the same balance you trade (`0x3600…0000` 6-decimal ERC-20 and 18-decimal native currency are two views of one balance). Native USDC swaps through `AchRouteExecutorV3` need no approval.
 - **Base Mainnet (`8453`):** Gas is paid in **ETH** (L2 execution + OP-Stack L1 data fee). Native ETH swaps through `AchRouteExecutorBase` wrap/unwrap `WETH9` automatically with no approval.
 
-On either chain, turning on [Gasless swaps](/achswap/gasless) lets you trade eligible EIP-2612 tokens with **$0.00 gas** and **zero approval transactions**.
+On either chain, turning on [Gasless swaps](/achswap/gasless) lets you trade eligible EIP-2612 tokens with **zero approval transactions and no native gas token required** — network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees).
 
 ## Where to start
 
