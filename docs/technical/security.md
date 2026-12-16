@@ -6,14 +6,14 @@ description: Trust assumptions, approvals, gasless authorization, verification s
 
 # Security
 
-This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swaps + zero-approval gasless). Addresses are in the [contract reference](/technical/contract-addresses).
+This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swaps + zero-approval gasless + non-custodial limit orders). Addresses are in the [contract reference](/technical/contract-addresses).
 
 ## Audit and verification status
 
 | | Status |
 | --- | --- |
-| Independent third-party audit | **None published yet.** All internal multi-pass security audit fixes (Batches 1–14 across Arc/Base routing, pricing, indexing, RPC, MCP/Agent Wallet, plus the Gasless V5 smart contract, relayer, and calldata validator hardening) have been completed and verified via Foundry unit/fuzz/fork suites and live mainnet read-only checks. An internal review is not an independent third-party audit. |
-| Source verification | **33 / 33 live contracts verified.** Every live contract across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5` `0x75DF…a784`), plus earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`), is source-verified on [ArcScan](https://arc.etherscan.io) / [BaseScan](https://basescan.org) (Etherscan V2) and **Sourcify (`exact_match`)**. |
+| Independent third-party audit | **None published yet** for AchSwap's custom executors, adapters, `AchFeeTaker`, or `AchLimitFiller`. All internal multi-pass security audit fixes (Batches 1–14 across Arc/Base routing, pricing, indexing, RPC, MCP/Agent Wallet, Gasless V5 contract/relayer hardening, and Limit Orders settlement/keeper invariants) have been completed and verified via Foundry unit/fuzz/fork suites and live mainnet checks. Limit order core settlement runs on **verbatim audited 1inch Limit Order Protocol v4.3.5** bytecode. An internal review is not an independent third-party audit. |
+| Source verification | **38 / 38 live contracts verified.** Every live contract across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTaker`, `AchLimitFiller`) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5` `0x75DF…a784`, `AchFeeTaker`, `AchLimitFiller`), plus earlier Arc contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`), is source-verified on [ArcScan](https://arc.etherscan.io) / [BaseScan](https://basescan.org) (Etherscan V2) and **Sourcify (`exact_match`)**. |
 
 Source verification shows you what the code is. It says nothing about whether the code is safe. Decide for yourself how much to trust any smart contract.
 
@@ -23,7 +23,7 @@ For an AchSwap route, the [route executor](/technical/swap-execution) guarantees
 
 - **It only spends your input.** It pulls tokens from the address that calls it, and only the input amount of that call.
 - **Your minimum is enforced on what you actually receive.** The executor measures the recipient's balance before and after, after all fees. Below your minimum, the whole transaction reverts.
-- **One fee, capped.** Currently **0% (0 bps)** on regular swaps and either a fixed rate or a [self-funding dynamic fee curve](/technical/fee-structure#dynamic-gasless-fees) (tapering from up to 1.00% on $1 trades down to 0.02% on large trades) on gasless swaps, paid straight to the AchSwap treasury Safe in the same transaction when non-zero. Both the protocol fee and the partner fee slot are hard-capped at **1% (100 bps)** in contract bytecode. Any protocol fee increase waits 48 hours, and a transaction built under an older `feeConfigVersion` reverts instead of paying a higher fee.
+- **One fee, capped.** Currently **0% (0 bps)** on regular swaps. On gasless swaps, network gas is covered by AchSwap's relayer and recovered through a [dynamic execution fee](/technical/fee-structure#dynamic-gasless-fees) (tapering from up to 1.00% on $1 trades down to 0.02% on large trades, or a configured flat rate), paid straight to the AchSwap treasury Safe in the same transaction when non-zero. Both the protocol fee and the partner fee slot are hard-capped at **1% (100 bps)** in contract bytecode. Any protocol fee increase waits 48 hours, and a transaction built under an older `feeConfigVersion` reverts instead of paying a higher fee.
 - **Nothing is held.** There is no vault and no balance between transactions; leftovers of a call are refunded in that call.
 - **Changes are delayed.** New adapters and fee increases take effect two days after they are scheduled, so they are visible on chain before they apply. The owner can pause execution or disable an adapter immediately. Live fee settings, active adapters, and any pending 48-hour timelocks are tracked on [status.achswap.app](https://status.achswap.app) ([System status](/help/status)).
 
@@ -40,6 +40,8 @@ An approval lets a contract move a token from your wallet, up to an amount. On A
 | Swap on a KyberSwap route | KyberSwap's router | The swap's input |
 | Swap on a LI.FI route | LI.FI's contract | The swap's input |
 | Gasless swap (Arc & Base) | None (on-chain) — exact-amount EIP-2612 permit to Permit2 `0x0000…8BA3` | Exact swap amount only; consumed atomically in the same transaction (`allowance == 0` afterward) |
+| Limit order (Arc) | `AchLimitOrderProtocol` `0x00000000889E…2aeB` (verbatim audited 1inch LOP v4.3.5) | Order input (or unlimited if enabled). Makers **never** approve `AchFeeTaker`, `AchLimitFiller`, or keepers. |
+| Limit order (Base) | Canonical 1inch LOP v4 `0x1111…2A65` | Order input (or unlimited if enabled). Makers **never** approve `AchFeeTaker`, `AchLimitFiller`, or keepers. |
 | Add liquidity | AchSwap's V2 router or V3 position manager | The deposit |
 
 The swap page has an **Enable unlimited approval** switch, off by default. With it on, swap approvals are for an unlimited amount, so later swaps of that token skip the approval step; the trade-off is that the spender can move any amount of that token while the approval stands.
@@ -79,6 +81,7 @@ The user's limits (per trade, per day, slippage, verified tokens) and the price 
 | `AchRouteExecutorV3` & `AchRouteExecutorBase` | Unpause after a pause. Activate a scheduled adapter after the 48-hour timelock. Disable an adapter. Lower the fee immediately, or raise it after a 48-hour delay (max 1%). Change the fee recipient after a 48-hour delay with acceptance. Rotate `operator`. | Schedule a new adapter (48-hour timelock). Cancel a pending adapter. Pause immediately. | Move user funds. Apply a new fee to a transaction built under an older `feeConfigVersion`. Point an existing adapter ID at different code. Renounce ownership. |
 | Execution adapters | Clear a denied Uniswap V4 hook (adapter 4). | Deny a Uniswap V4 hook (adapter 4, deny-only). | Change factories, fees or callback settings. Call an adapter directly (only the executor can). |
 | `AchSponsoredExecutorV5` & `AchSponsoredExecutorBaseV5` | Curate input tokens, targets, spenders and relayers. Unpause. Rescue tokens or native currency left in the contract (sent to `owner()`). Rotate `operator`. | Emergency `pause()` and containment `remove*` (cannot add entries or unpause). | Change a signed swap, pull more than the signed amount, or leave a standing Permit2 allowance. |
+| `AchLimitOrderProtocol` (Arc), `AchFeeTaker` & `AchLimitFiller` | `pause()` / `unpause()` Arc LOP and `AchLimitFiller`; `addKeeper` / `removeKeeper` / `setOperator` / `rescueTokens` on `AchLimitFiller`. | Emergency `pause()` and `removeKeeper()` on `AchLimitFiller` only (1-tx containment). | Move maker funds, block maker cancellations (`cancelOrder` / `increaseEpoch`), alter signed prices, add swap targets to `AchLimitFiller`, or renounce ownership. |
 
 The executors hold nothing between transactions, so the gasless executor's rescue functions only reach tokens sent to it by mistake. Earlier Arc contracts (`AchRouteExecutorV2` and AchSwap V2/V3) remain documented under [contract addresses](/technical/contract-addresses).
 
