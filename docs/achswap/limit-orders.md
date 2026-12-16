@@ -25,7 +25,7 @@ AchSwap Limit Orders let you set an exact target price on **Arc Mainnet (`5042`)
 ## How non-custodial settlement works
 
 ```mermaid
-flowchart LR
+flowchart TD
   W["Your Wallet (funds stay here)"] -->|"1. Sign EIP-712 order ($0 gas)"| OB["Public Orderbook (/api/limit-orders)"]
   OB -->|"2. Market hits target price"| K["Public Bot (0s) or Fallback Keeper (2.5s)"]
   K -->|"3. fillOrderArgs()"| LOP["Audited Limit Order Protocol v4"]

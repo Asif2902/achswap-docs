@@ -745,17 +745,122 @@ table {
   background-size: 18px 18px;
   border: 1px solid var(--site-border);
   border-radius: 14px;
-  display: flex;
-  justify-content: center;
+  display: block;
   margin: 1.4rem 0 1.65rem;
   overflow-x: auto;
-  padding: 1.4rem 1.25rem;
+  padding: 2.35rem 1.25rem 1.35rem;
+  position: relative;
   -webkit-overflow-scrolling: touch;
 }
 
 .docusaurus-mermaid-container svg {
   display: block;
   font-family: var(--ifm-font-family-base) !important;
+  height: auto;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+.mm-expand-btn {
+  appearance: none;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  color: var(--site-muted);
+  cursor: pointer;
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.38rem 0.62rem;
+  position: absolute;
+  right: 0.7rem;
+  top: 0.65rem;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  z-index: 2;
+}
+
+.mm-expand-btn:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+}
+
+.mm-lightbox {
+  background: rgba(9, 13, 20, 0.86);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  padding: 1rem;
+  position: fixed;
+  z-index: 1000;
+}
+
+.mm-lightbox__toolbar {
+  align-items: center;
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: 12px 12px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 0.65rem 1rem;
+}
+
+.mm-lightbox__hint {
+  color: var(--site-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.mm-lightbox__controls {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.mm-lightbox__zoom {
+  color: var(--site-text);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.8rem;
+  min-width: 3.2rem;
+  text-align: center;
+}
+
+.mm-lightbox__btn {
+  appearance: none;
+  background: var(--site-soft);
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  color: var(--site-text);
+  cursor: pointer;
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-width: 2rem;
+  padding: 0.35rem 0.6rem;
+}
+
+.mm-lightbox__btn:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+}
+
+.mm-lightbox__stage {
+  background-color: var(--mm-canvas-bg);
+  background-image: radial-gradient(var(--mm-grid-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 1px solid var(--site-border);
+  border-radius: 0 0 12px 12px;
+  border-top: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 1.5rem;
+}
+
+.mm-lightbox__stage svg {
+  display: block;
   height: auto;
   margin: 0 auto;
 }
@@ -912,8 +1017,7 @@ table {
 
 @media (max-width: 640px) {
   .docusaurus-mermaid-container {
-    justify-content: flex-start;
-    padding: 1rem 0.85rem;
+    padding: 2.25rem 0.85rem 1rem;
   }
 }
 

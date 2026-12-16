@@ -17,80 +17,88 @@ AchSwap Limit Orders provide **non-custodial, zero-lockup, partial-fill-enabled*
 
 ```mermaid
 flowchart TD
-  SAFE["AchSwap Treasury Safe (Ownable2Step Owner)<br/>0x0dbd...BCf0"]
-  OP["Containment Operator EOA<br/>0x5820...DC11 (pause / removeKeeper only)"]
-
-  subgraph REUSED["Reused Audited Settlement Layer (Users Approve ONLY This)"]
-    LOP_BASE["Base (8453): Canonical 1inch LOP v4<br/>0x1111...2A65 (100% unchanged upstream)"]
-    LOP_ARC["Arc (5042): AchLimitOrderProtocol<br/>0x00000000889E...2aeB (verbatim OrderMixin v4.3.5)"]
+  subgraph GOV["Governance (Zero User Custody)"]
+    direction LR
+    SAFE["AchSwap Treasury Safe<br/>Ownable2Step Owner<br/>0x0dbd...BCf0"]
+    OP["Containment Operator EOA<br/>0x5820...DC11<br/>pause / removeKeeper only"]
   end
 
-  subgraph CUSTOM["Minimal Custom Contracts (Zero User Custody / Zero User Approvals)"]
-    FEE["AchFeeTaker (~98 LOC)<br/>Inherits verbatim 1inch FeeTaker v4.3.5<br/>0.05% fee to Safe + 0s open fills"]
+  subgraph FILLER["Custom Fallback Helper (Zero User Approvals)"]
     FILL["AchLimitFiller (~472 LOC)<br/>Stateless flash-callback keeper helper<br/>Immutable 2-target swap allowlist"]
   end
 
-  subgraph ROUTERS["Immutable Allowlisted Swap Targets (Filler Only)"]
-    ACH["AchRouteExecutorV3 (Arc) /<br/>AchRouteExecutorBase (Base)"]
-    KYB["KyberSwap MetaAggregationRouterV2"]
+  subgraph REUSED["Reused Audited Settlement (Users Approve ONLY This)"]
+    direction LR
+    LOP_ARC["Arc (5042): AchLimitOrderProtocol<br/>0x00000000889E...2aeB<br/>verbatim OrderMixin v4.3.5"]
+    LOP_BASE["Base (8453): Canonical 1inch LOP v4<br/>0x1111...2A65 (100% unchanged)"]
   end
 
-  SAFE -->|"Owner (pause/unpause, addKeeper, rescue)"| LOP_ARC
-  SAFE -->|"Owner (2-step)"| FEE
-  SAFE -->|"Owner (2-step)"| FILL
-  OP -.->|"1-tx emergency pause / removeKeeper"| FILL
+  subgraph EXT["Custom Fee Extension (Zero User Approvals)"]
+    FEE["AchFeeTaker (~98 LOC)<br/>1inch FeeTaker v4.3.5 subclass<br/>0.05% fee to Safe · 0s open fills"]
+  end
 
-  LOP_ARC -->|"postInteraction callback"| FEE
-  LOP_BASE -->|"postInteraction callback"| FEE
-  FILL -->|"fillOrderArgs / fillContractOrderArgs"| LOP_ARC
-  FILL -->|"fillOrderArgs / fillContractOrderArgs"| LOP_BASE
-  FILL -->|"exact makingAmount swap"| ACH
-  FILL -->|"exact makingAmount swap"| KYB
+  subgraph ROUTERS["Immutable Allowlisted Swap Targets (Filler Only)"]
+    direction LR
+    ACH["AchRouteExecutorV3 (Arc)<br/>AchRouteExecutorBase (Base)"]
+    KYB["KyberSwap<br/>MetaAggregation Router V2"]
+  end
+
+  SAFE -->|"Owner"| FILL
+  SAFE -->|"Owner"| LOP_ARC
+  SAFE -->|"Owner"| FEE
+  OP -.->|"1-tx pause / removeKeeper"| FILL
+
+  FILL -->|"fillOrderArgs"| LOP_ARC
+  FILL -->|"fillOrderArgs"| LOP_BASE
+  FILL -->|"exact swap"| ACH
+  FILL -->|"exact swap"| KYB
+
+  LOP_ARC -->|"postInteraction"| FEE
+  LOP_BASE -->|"postInteraction"| FEE
 ```
 
 ### Atomic fill settlement sequence
 
 ```mermaid
 sequenceDiagram
-  actor Maker
-  participant Book as Public Orderbook (/api/limit-orders)
-  participant Keeper as Public Bot (0s) or Fallback Keeper (2.5s)
-  participant Filler as AchLimitFiller (or Bot's Own Contract)
-  participant LOP as Limit Order Protocol v4
-  participant DEX as Allowlisted DEX Router
+  participant Maker
+  participant Book as Orderbook
+  participant Keeper as Keeper / Bot
+  participant Filler as Filler
+  participant LOP as LOP v4
+  participant DEX as DEX Router
   participant Fee as AchFeeTaker
-  participant Safe as AchSwap Safe
+  participant Safe as Safe
 
   Note over Maker,Book: Off-chain ($0 gas) — Funds stay in Maker's wallet
-  Maker->>Book: Submit EIP-712 signed Order + AchFeeTaker Extension
-  Book->>Book: Verify sig (EOA / EIP-1271), balance, allowance, epoch, $1 min, fat-finger guard
+  Maker->>Book: Sign EIP-712 Order + Extension
+  Book->>Book: Verify sig, balance, allowance, $1 min & fat-finger
 
-  Note over Keeper,Safe: On-chain atomic fill (single tx — reverts completely if any invariant fails)
-  Keeper->>Filler: fillOrder(params) / fillContractOrder(params)
-  Filler->>LOP: fillOrderArgs(order, r, vs, amount, takerTraits, args)
-  LOP->>LOP: Check paused, expiry, epoch, RemainingInvalidator, EIP-712 / EIP-1271 sig
+  Note over Keeper,Safe: Atomic on-chain fill (single tx — reverts on any violation)
+  Keeper->>Filler: fillOrder / fillContractOrder
+  Filler->>LOP: fillOrderArgs(order, sig, amount, args)
+  LOP->>LOP: Check paused, expiry, epoch & sig
   LOP->>Maker: transferFrom(maker, Filler, makingAmount)
-  LOP->>Filler: takerInteraction(order, extension, orderHash, taker, makingAmount, takingAmount)
-  Filler->>Filler: Assert received makerAsset delta >= makingAmount (blocks FoT dust drain)
-  Filler->>DEX: Exact approve + swap(makingAmount) -> takerAsset
-  DEX-->>Filler: Return swapped takerAsset (>= takingAmount + minSurplus)
-  Filler->>Filler: Reset DEX approval to 0; approve LOP for exact takingAmount
+  LOP->>Filler: takerInteraction(...)
+  Filler->>Filler: Assert received delta >= makingAmount
+  Filler->>DEX: Exact approve + swap -> takerAsset
+  DEX-->>Filler: Return >= takingAmount + minSurplus
+  Filler->>Filler: Reset DEX approval to 0 and approve LOP
   LOP->>Filler: transferFrom(Filler, Fee, takingAmount)
-  LOP->>Fee: postInteraction(order, extension, orderHash, taker, makingAmount, takingAmount)
-  Fee->>Safe: Transfer 0.05% protocol fee (integratorFeeAmount)
-  Fee->>Maker: Transfer net output (or unwrap WETH -> native ETH on Base)
-  Filler->>Filler: Reset LOP approval to 0; assert postBal >= preBal; send surplus to keeper
+  LOP->>Fee: postInteraction(...)
+  Fee->>Safe: 0.05% protocol fee
+  Fee->>Maker: Net output (or unwrap WETH -> ETH)
+  Filler->>Filler: Reset LOP approval and send surplus to keeper
 ```
 
 ### Public keeper vs fallback keeper competition timeline
 
 ```mermaid
-flowchart LR
-  T0["t = 0.0s<br/>Order hits target price"] --> PUB["Public MEV Bots & Solvers<br/>0-second head-start<br/>(extraData[6] == 0x00 open whitelist)"]
-  PUB -->|"Bot fills directly via LOP v4"| DONE1["Filled on chain<br/>0.05% fee to Safe"]
-  PUB -->|"Still unfilled after 2.5s"| FB["t = 2.5s<br/>achswap-limit-keeper wakes"]
-  FB -->|"Quotes AchSwap + KyberSwap<br/>(full or partial fallback)"| FILL["Calls AchLimitFiller<br/>Reverts if surplus < L2+L1 gas"]
-  FILL --> DONE2["Filled on chain<br/>0.05% fee to Safe"]
+flowchart TD
+  T0["t = 0.0s: Order hits target price"] --> PUB["Public MEV Bots & Solvers (0s head-start)<br/>extraData[6] == 0x00 open whitelist"]
+  PUB -->|"Bot fills directly via LOP v4"| DONE1["Filled on chain · 0.05% fee to Safe"]
+  PUB -->|"Still unfilled after 2.5s"| FB["t = 2.5s: achswap-limit-keeper wakes<br/>Quotes AchSwap + KyberSwap (full or partial)"]
+  FB -->|"Calls AchLimitFiller (reverts if surplus < L2+L1 gas)"| DONE2["Filled on chain · 0.05% fee to Safe"]
 ```
 
 ---
@@ -109,7 +117,7 @@ One of the core security decisions in AchSwap Limit Orders is **not inventing a 
 
 All five newly deployed contracts (3 on Arc, 2 on Base) were compiled with `solc 0.8.30` (`viaIR: true`, `optimizerRuns: 1_000_000`, `evmVersion: cancun`) and are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify (`exact_match`)**.
 
-### Exact diff of `AchLimitOrderProtocol` vs upstream 1inch LOP v4.3.5 (Arc only)
+### Arc LOP diff vs upstream 1inch v4.3.5 {#exact-diff-of-achlimitorderprotocol-vs-upstream-1inch-lop-v435-arc-only}
 
 On Base Mainnet, AchSwap reuses 1inch's existing canonical deployment `0x111111125421cA6dc452d289314280a0f8842A65` directly — **zero bytes deployed**.
 
