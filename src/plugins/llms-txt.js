@@ -16,13 +16,21 @@ const COMPONENT_TEXT = {
     '> Diagram (illustrative): V2 spreads a deposit thinly across every price from zero to infinity; V3 puts the same deposit between a chosen minimum and maximum price, providing more liquidity there, but only while the price is inside the range.',
   RangeStates:
     '> Diagram (illustrative): a V3 position holds only the base token when the price is below its range, both tokens (and earns fees) when the price is inside it, and only the quote token when the price is above it. A range entirely above the current price is funded with the base token alone; entirely below it, with the quote token alone.',
+  BrandLogoGrid:
+    '> Assets: Horizontal lockups (Primary Blue `#003579`, White on `#0D1117`, White on `#003579`) and standalone symbol marks (Blue, White, Black) in SVG and PNG — full source files at https://github.com/Achswap/brand-kit/tree/main/logos.',
+  BrandIconGrid:
+    '> Assets: Square listing & avatar PNG tiles (`256`, `512`, `1024` brand blue `#003579`; `1536` dark `#0D1117` and light `#FFFFFF`) — full source files at https://github.com/Achswap/brand-kit/tree/main/icons.',
+  BrandColorPalette:
+    '> Colors: AchSwap Blue `#003579` (RGB 0, 53, 121; `--achswap-blue`), White `#FFFFFF` (RGB 255, 255, 255; `--achswap-white`), Background Dark `#0D1117` (RGB 13, 17, 23; `--achswap-bg-dark`), Surface Dark `#161B22` (RGB 22, 27, 34; `--achswap-surface-dark`), Muted Text `#8B949E` (RGB 139, 148, 158; `--achswap-muted`), Blue Light Accent `#6BA3E8` (RGB 107, 163, 232; `--achswap-blue-light`).',
+  BrandClearSpace:
+    '> Clear-space spec: Keep clear space equal to at least 0.5x the symbol height on all four sides. Minimum rendered size: 100 px wide for the horizontal lockup and 24 px tall for the standalone symbol.',
 };
 
 const GROUPS = [
   {
     title: 'Guides',
     match: (id) =>
-      /^(introduction|getting-started\/|achswap\/|ai\/|quests\/|help\/)/.test(id) ||
+      /^(introduction|getting-started\/|achswap\/|ai\/|quests\/|help\/|brand$)/.test(id) ||
       /^technical\/(faq|glossary)$/.test(id),
   },
   {title: 'Developer API', match: (id) => id.startsWith('developers/')},

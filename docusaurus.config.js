@@ -158,7 +158,7 @@ module.exports = async function createConfig() {
           to: '/',
           label: 'Guides',
           position: 'left',
-          activeBaseRegex: '^/(?:$|getting-started|achswap|quests|help)',
+          activeBaseRegex: '^/(?:$|getting-started|achswap|quests|help|brand)',
         },
         {
           to: '/developers/developer-api',
@@ -205,6 +205,7 @@ module.exports = async function createConfig() {
             {label: 'Developer API', to: '/developers/developer-api'},
             {label: 'Contract addresses', to: '/technical/contract-addresses'},
             {label: 'Security', to: '/technical/security'},
+            {label: 'Brand guidelines', to: '/brand'},
             {label: 'Download full docs (.md)', to: 'pathname:///achswap-docs.md', download: 'achswap-docs.md'},
             {label: 'llms.txt (for AI agents)', href: 'https://docs.achswap.app/llms.txt'},
           ],
@@ -213,6 +214,7 @@ module.exports = async function createConfig() {
           title: 'Links',
           items: [
             {label: 'Status', href: 'https://status.achswap.app'},
+            {label: 'Brand kit (GitHub)', href: 'https://github.com/Achswap/brand-kit'},
             {label: 'X @AchProtocol', href: 'https://x.com/AchProtocol'},
             {label: 'Telegram @AchProtocol', href: 'https://t.me/AchProtocol'},
             {label: 'support@achswap.app', href: 'mailto:support@achswap.app'},

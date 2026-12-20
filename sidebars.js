@@ -67,6 +67,7 @@ const sidebars = {
       items: [
         'help/troubleshooting',
         'help/status',
+        'brand',
         'technical/faq',
         'technical/glossary',
       ],
