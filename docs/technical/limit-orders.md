@@ -267,7 +267,7 @@ const ARC_LOP = "0x00000000889E547Cee4774354dF428D4eD9C2aeB";
 const ARC_FEE_TAKER = "0x00000000c937a3d8ae5260F563C043f336612407";
 const ACHSWAP_SAFE = "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0";
 
-function packExtension(fee1e5 = 10): string {
+function packExtension(fee1e5: bigint): string {
   const feeData = concat([
     toBeHex(fee1e5, 2), // live protocolFee1e5 in units of 1/100000 (10 = 0.01%)
     toBeHex(100, 1),    // 100% to the integrator
@@ -287,9 +287,10 @@ function packExtension(fee1e5 = 10): string {
   return concat([zeroPadValue(toBeHex(offsets), 32), ...fields]);
 }
 
-export async function signArcOrder(signer: Signer, currentEpoch: bigint) {
+export async function signArcOrder(signer: Signer, currentEpoch: bigint, fee1e5: bigint) {
   const makerAddress = getAddress(await signer.getAddress());
-  const extension = packExtension();
+  if (fee1e5 < 0n || fee1e5 > 500n) throw new Error("Unexpected governed fee");
+  const extension = packExtension(fee1e5);
   const extHash160 = BigInt(keccak256(extension)) & ((1n << 160n) - 1n);
   const rand96 = BigInt(hexlify(randomBytes(12)));
   const salt = (rand96 << 160n) | extHash160;
@@ -341,7 +342,7 @@ export async function signArcOrder(signer: Signer, currentEpoch: bigint) {
 }
 ```
 
-Call `publishArcOrder` only when you intend to place the order. It reads the current epoch for series zero, requests a signature and submits the payload.
+Call `publishArcOrder` only when you intend to place the order. If the fee changes before submission, review the new fee and sign a fresh order. Never reuse a signature with a different extension. The example reads the live fee and current epoch for series zero, requests a signature and submits the payload.
 
 ```ts
 export async function publishArcOrder(signer: Signer) {
@@ -350,8 +351,12 @@ export async function publishArcOrder(signer: Signer) {
     throw new Error("Connect the signer to Arc mainnet");
   }
   const lop = new Contract(ARC_LOP, ["function epoch(address,uint96) view returns (uint256)"], provider);
-  const epoch: bigint = await lop.epoch(await signer.getAddress(), 0);
-  const payload = await signArcOrder(signer, epoch);
+  const taker = new Contract(ARC_FEE_TAKER, ["function protocolFee1e5() view returns (uint16)"], provider);
+  const [epoch, fee1e5] = await Promise.all([
+    lop.epoch(await signer.getAddress(), 0),
+    taker.protocolFee1e5(),
+  ]);
+  const payload = await signArcOrder(signer, epoch, fee1e5);
   const response = await fetch("https://trade.achswap.app/api/limit-orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

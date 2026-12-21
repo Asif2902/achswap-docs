@@ -38,15 +38,17 @@ try {
     return require(name);
   }, () => assert.fail("Unexpected HTTP request"));
   const signer = Wallet.createRandom();
-  const { chainId, order, extension, signature } = await api.signArcOrder(signer, 0n);
-  assert.equal(chainId, 5042);
-  assert.equal(order.maker, signer.address);
-  assert.equal(dataLength(extension), 154);
-  const sig = Signature.from(signature);
-  const fixture = AbiCoder.defaultAbiCoder().encode(
-    ["tuple(uint256 salt,address maker,address receiver,address makerAsset,address takerAsset,uint256 makingAmount,uint256 takingAmount,uint256 makerTraits)", "bytes", "bytes32", "bytes32"],
-    [order, extension, sig.r, sig.yParityAndS],
-  );
+  async function fixtureFor(fee) {
+    const { chainId, order, extension, signature } = await api.signArcOrder(signer, 0n, fee);
+    assert.equal(chainId, 5042);
+    assert.equal(order.maker, signer.address);
+    assert.equal(dataLength(extension), 154);
+    const sig = Signature.from(signature);
+    return AbiCoder.defaultAbiCoder().encode(
+      ["tuple(uint256 salt,address maker,address receiver,address makerAsset,address takerAsset,uint256 makingAmount,uint256 takingAmount,uint256 makerTraits)", "bytes", "bytes32", "bytes32"],
+      [order, extension, sig.r, sig.yParityAndS],
+    );
+  }
 
   // Mirror the original Foundry paths in a disposable directory. All contracts
   // are compiled from the sibling checkout, never copied back or edited.
@@ -56,7 +58,7 @@ try {
   }
   cpSync(join(here, "GuideRoundTrip.t.sol"), join(root, "test/GuideRoundTrip.t.sol"));
   execFileSync("forge", ["test", "--offline", "--match-contract", "GuideRoundTrip", "-vv"], {
-    cwd: root, stdio: "inherit", env: { ...process.env, GUIDE_FIXTURE: fixture },
+    cwd: root, stdio: "inherit", env: { ...process.env, GUIDE_FIXTURE: await fixtureFor(10n), GUIDE_REDUCED: await fixtureFor(5n) },
   });
 } finally {
   rmSync(sandbox, { recursive: true, force: true });

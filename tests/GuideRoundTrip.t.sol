@@ -7,6 +7,11 @@ import {IOrderMixin} from "../src/vendor/1inch/interfaces/IOrderMixin.sol";
 import {TakerTraits} from "../src/vendor/1inch/libraries/TakerTraitsLib.sol";
 import {LimitOrderTestHelper} from "./helpers/LimitOrderTestHelper.sol";
 
+interface GuideFee {
+    function decreaseFee(uint16 fee) external;
+    function protocolFee1e5() external view returns (uint16);
+}
+
 contract GuideToken is ERC20 {
     constructor() ERC20("Local fixture", "FIX") {}
     function decimals() public pure override returns (uint8) { return 6; }
@@ -40,14 +45,20 @@ contract GuideRoundTrip is LimitOrderTestHelper {
         _settle(500_000, 465_047, 465_001, 46);
     }
 
+    function test_ReducedFeeAfterGovernanceChange() public {
+        vm.prank(PROPOSER);
+        GuideFee(FEE).decreaseFee(5);
+        _settle(1_000_000, 930_047, 930_001, 46);
+    }
+
     function _settle(uint256 amount, uint256 gross, uint256 net, uint256 fee) private {
         (IOrderMixin.Order memory order, bytes memory extension, bytes32 r, bytes32 vs) =
-            abi.decode(vm.envBytes("GUIDE_FIXTURE"), (IOrderMixin.Order, bytes, bytes32, bytes32));
+            abi.decode(vm.envBytes(GuideFee(FEE).protocolFee1e5() == 5 ? "GUIDE_REDUCED" : "GUIDE_FIXTURE"), (IOrderMixin.Order, bytes, bytes32, bytes32));
         address maker = address(uint160(Address.unwrap(order.maker)));
         assertEq(Address.unwrap(order.receiver), uint160(FEE));
         assertEq(order.makingAmount, 1_000_000);
         assertEq(order.takingAmount, 930_000);
-        assertEq(extension, _buildAchFeeExtension(FEE, SAFE, 10, hex"00", ""));
+        assertEq(extension, _buildAchFeeExtension(FEE, SAFE, GuideFee(FEE).protocolFee1e5(), hex"00", ""));
         GuideToken input = GuideToken(USDC);
         GuideToken output = GuideToken(EURC);
         address taker = makeAddr("public filler");
