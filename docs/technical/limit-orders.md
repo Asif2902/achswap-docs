@@ -97,7 +97,7 @@ sequenceDiagram
 flowchart TD
   T0["t = 0.0s: Order hits target price"] --> PUB["Public MEV Bots, Agents & Solvers (0s head-start)<br/>extraData[6] == 0x00 open whitelist"]
   PUB -->|"Bot fills directly via LOP v4"| DONE1["Filled on chain · 0.01% fee to Safe"]
-  PUB -->|"Still unfilled after 1.0s"| FB["t = 1.0s: achswap-limit-keeper wakes<br/>Quotes AchSwap + KyberSwap (full or partial)"]
+  PUB -->|"Still unfilled after 2.0s"| FB["t = 2.0s: achswap-limit-keeper wakes<br/>Quotes AchSwap + KyberSwap (full or partial)"]
   FB -->|"Calls AchLimitFiller (1.0x L2+L1 gas recovery only)"| DONE2["Filled on chain · 0.01% fee to Safe"]
 ```
 
@@ -407,6 +407,6 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
 | --- | --- | --- | --- |
 | **Safe Owner (`Ownable2Step`)** | `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` | `pause()` / `unpause()` on `AchLimitOrderProtocol` (Arc) and `AchLimitFiller`; `addKeeper` / `removeKeeper` / `setOperator` / `rescueTokens` on `AchLimitFiller`; `approveFeeIncrease` (starts 48h cooldown, max `0.50%`), `releaseFeeIncrease`, `decreaseFee`, `cancelFeeIncrease`, and `setFeeProposer` on `AchFeeTakerV2`. | Move maker funds, alter signed prices, raise fee above `0.50%` or bypass the 48h increase cooldown, block maker cancellations, add new swap targets to `AchLimitFiller`, or `renounceOwnership()`. |
 | **Deployer / Operator (EOA)** | `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` | 1-tx emergency `pause()` or `removeKeeper()` on `AchLimitFiller`; lower `AchFeeTakerV2` fee immediately (`decreaseFee` / `requestFeeChange`, down to `0%`), submit a fee increase request (`requestFeeChange`), cancel a pending request, or release an already Safe-approved increase after 48h. | Approve a fee increase unlock (Safe-only), raise fee above `0.50%`, `addKeeper()`, `unpause()`, `rescueTokens()`, or touch `AchLimitOrderProtocol`. |
-| **Admin Panel (`/admin`)** | Live runtime settings | Toggle `arcLimitOrders`, `baseLimitOrders`, `limitReferenceKeeper`; tune `limitOrderMinUsdArc` / `limitOrderMinUsdBase` (`$1` default), `limitOrderFatFingerMaxBps` (`500 bp`), `limitOrderMaxOpenPerWallet` (`20`), `limitOrderFallbackDelayMs` (`1000 ms`), and `limitKeeperMaxDailyFailedGasUsd` (`$10`). | Stop public keepers from filling already-signed valid orders on chain (decentralized settlement remains open). |
+| **Admin Panel (`/admin`)** | Live runtime settings | Toggle `arcLimitOrders`, `baseLimitOrders`, `limitReferenceKeeper`; tune `limitOrderMinUsdArc` / `limitOrderMinUsdBase` (`$1` default), `limitOrderFatFingerMaxBps` (`500 bp`), `limitOrderMaxOpenPerWallet` (`20`), `limitOrderFallbackDelayMs` (`2000 ms`), and `limitKeeperMaxDailyFailedGasUsd` (`$10`). | Stop public keepers from filling already-signed valid orders on chain (decentralized settlement remains open). |
 
 See also [Limit orders user guide](/achswap/limit-orders), [Contract addresses](/technical/contract-addresses), [Fees](/technical/fee-structure), and [Security](/technical/security).

@@ -20,14 +20,14 @@ AchSwap Limit Orders let you set an exact target price on **Arc Mainnet (`5042`)
 | **Partial fills** | **Enabled** — large orders can fill incrementally across multiple transactions at or better than your signed price. |
 | **Supported wallets** | Standard EOAs (MetaMask, Rabby, Ledger, WalletConnect) and EIP-1271 smart wallets (Coinbase Smart Wallet, Safe, Circle Smart Wallets). |
 | **Expiry presets** | `1h`, `24h`, `7d`, or `30d` (custom up to 90 days via SDK/API). Expired orders become permanently unfillable on chain with no cancel transaction required. |
-| **Keeper access** | **Permissionless (`0s` head-start)** — public MEV bots, AI agents, solvers, and third-party routers can fill immediately; AchSwap's fallback keeper fills after a 1-second yield delay. |
+| **Keeper access** | **Permissionless (`0s` head-start)** — public MEV bots, AI agents, solvers, and third-party routers can fill immediately; AchSwap's fallback keeper fills after a 2-second yield delay. |
 
 ## How non-custodial settlement works
 
 ```mermaid
 flowchart TD
   W["Your Wallet (funds stay here)"] -->|"1. Sign EIP-712 order ($0 gas)"| OB["Public Orderbook (/api/limit-orders)"]
-  OB -->|"2. Market hits target price"| K["Public Bot / Agent (0s) or Fallback Keeper (1s)"]
+  OB -->|"2. Market hits target price"| K["Public Bot / Agent (0s) or Fallback Keeper (2s)"]
   K -->|"3. fillOrderArgs()"| LOP["Audited Limit Order Protocol v4"]
   LOP -->|"4. Pulls exact makerAsset"| W
   LOP -->|"5. Routes swap via AMMs"| DEX["Arc / Base Liquidity"]
