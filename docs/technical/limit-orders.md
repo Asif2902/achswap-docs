@@ -82,9 +82,9 @@ sequenceDiagram
   LOP->>Filler: takerInteraction(...)
   Filler->>Filler: Assert received delta >= makingAmount
   Filler->>DEX: Exact approve + swap -> takerAsset
-  DEX-->>Filler: Return >= takingAmount + minSurplus
+  DEX-->>Filler: Return >= gross payment + minSurplus
   Filler->>Filler: Reset DEX approval to 0 and approve LOP
-  LOP->>Filler: transferFrom(Filler, Fee, takingAmount)
+  LOP->>Filler: transferFrom(Filler, Fee, gross payment)
   LOP->>Fee: postInteraction(...)
   Fee->>Safe: 0.05% protocol fee
   Fee->>Maker: Net output (or unwrap WETH -> ETH)
@@ -154,47 +154,21 @@ Even in the worst-case scenario where a keeper private key (`LIMIT_KEEPER_PRIVAT
 
 ## 3. Exact mathematical specification
 
-### Protocol fee & gross-up arithmetic (`AchFeeTaker`)
+### Maker target and settlement fee
 
-`AchFeeTaker` uses 1inch's `1e5` fee denominator (`BASE_1E5 = 100,000`) with `integratorFee = 50` (`0.05%`), `integratorShare = 100` (`100%` to the AchSwap Safe), and `resolverFee = 0`.
+Sign the maker's **net target** as `order.takingAmount`. Set `order.receiver` to the chain's `AchFeeTaker`. The orderbook rejects a zero receiver. During settlement the protocol transfers the gross payment to the fee taker, which pays the Safe and forwards the remainder to the maker.
 
-When a maker wants to receive at least a net amount of taker tokens after the `0.05%` protocol fee, the signed `order.takingAmount` is the **gross** taking amount entering `AchFeeTaker`. During `postInteraction`, `AchFeeTaker` computes:
+For public orders with a 0.05% fee, a 100% integrator share and no resolver fee, a maker-amount fill uses the following calculations in token base units.
 
-$$
-\text{denominator} = 100{,}000 + f_{\text{int}} + f_{\text{res}} = 100{,}050
-$$
+1. For a fill of `m` maker units, the base amount is `ceil(m * order.takingAmount / order.makingAmount)`.
+2. The amount getter charges the taker `gross = ceil(base * 100050 / 100000)`. Do not apply this multiplier before signing.
+3. The post-interaction sends `floor(gross * 50 / 100050)` to the Safe. The maker receives the rest. Rounding applies separately to each fill.
 
-$$
-\text{fee}_{\text{Safe}} = \left\lfloor \frac{T_{\text{gross}} \cdot 50}{100{,}050} \right\rfloor, \qquad T_{\text{maker,net}} = T_{\text{gross}} - \text{fee}_{\text{Safe}}
-$$
+Selling 1 USDC for a target of 0.93 EURC means signing `makingAmount = 1000000` and `takingAmount = 930000`. On a full fill, the taker pays 930465 EURC units. The Safe receives 465 and the maker receives 930000.
 
-To guarantee the maker receives **at least** their target net output `T_target,net` for every possible rounding case, AchSwap's SDK encodes the signed `order.takingAmount` using exact ceiling gross-up:
+### Partial fills and remaining amounts
 
-$$
-T_{\text{gross}} = \left\lceil \frac{T_{\text{target,net}} \cdot 100{,}050}{100{,}000} \right\rceil = \left\lfloor \frac{T_{\text{target,net}} \cdot 100{,}050 + 99{,}999}{100{,}000} \right\rfloor
-$$
-
-**Proof of maker floor guarantee:**
-
-$$
-T_{\text{gross}} - \left\lfloor \frac{50 \cdot T_{\text{gross}}}{100{,}050} \right\rfloor \;\ge\; T_{\text{gross}} \cdot \frac{100{,}000}{100{,}050} \;\ge\; T_{\text{target,net}}
-$$
-
-Because integer floor on `fee_Safe` rounds **down** and ceiling on `T_gross` rounds **up**, the maker can **never receive even 1 wei less** than their requested limit price.
-
-### Partial fill pro-rata scaling & `RemainingInvalidator` decoding
-
-For an order with total signed `(M, T) = (makingAmount, takingAmount)` and a partial fill of `m_fill` maker tokens (`0 < m_fill <= r`), LOP v4 enforces ceiling rounding in the maker's favor on every partial fill:
-
-$$
-t_{\text{fill}} = \left\lceil \frac{m_{\text{fill}} \cdot T}{M} \right\rceil
-$$
-
-The on-chain `RemainingInvalidator` slot `r_raw = rawRemainingInvalidatorForOrder(maker, orderHash)` stores bit-inverted remaining maker amounts so a single `SSTORE` distinguishes untouched (`0`) from exhausted (`1`):
-
-$$
-r_{\text{remaining}} = \begin{cases} M & \text{if } r_{\text{raw}} = 0 \quad (\text{untouched}) \\ 0 & \text{if } r_{\text{raw}} = 1 \quad (\text{fully filled or cancelled}) \\ (2^{256} - 1) \oplus r_{\text{raw}} & \text{otherwise } (\text{partially filled}) \end{cases}
-$$
+For these multiple-fill orders, `rawRemainingInvalidatorForOrder(maker, orderHash)` returns zero before the first fill. Otherwise take its 256-bit bitwise complement. An exhausted or cancelled order has all bits set and decodes to zero.
 
 ### 256-bit `MakerTraits` layout & Extension salt binding
 
@@ -263,13 +237,22 @@ AchSwap's Limit Order Protocol is **completely permissionless on chain**. Any wa
 
 ### A. Creating & signing a limit order (TypeScript / `ethers` v6)
 
-An order compatible with AchSwap's public orderbook and `AchFeeTaker` encodes `makingAmountData`, `takingAmountData`, and `postInteraction` inside the 8-slot 1inch `Extension` byte array:
+This example signs an Arc order using ethers v6. Approve the Arc limit order protocol for the maker asset before settlement. The fee taker needs no maker approval. The example uses the six-decimal ERC-20 representation of USDC.
+
+The 32-byte header stores eight cumulative byte offsets from the start of the payload. Each offset occupies 32 bits, starting with slot zero in the least significant bits. For an open order without a permit, the seven fee bytes encode the integrator fee, share, resolver fee, discount and zero whitelist count.
+
+| Slots | Payload in order | Bytes per slot |
+| --- | --- | --- |
+| 2 and 3 (amount getters) | Fee taker address, fee data | 27 |
+| 7 (post-interaction) | Fee taker address, zero custom-receiver flag, integrator recipient, protocol recipient, fee data | 68 |
+| 0, 1, 4, 5 and 6 | Empty | 0 |
+
+Both recipients are the Safe. Bind the entire 154-byte extension to the order salt. Put both code blocks below in the same TypeScript module.
 
 ```ts
 import {
   Contract,
-  JsonRpcProvider,
-  Wallet,
+  type Signer,
   concat,
   getAddress,
   hexlify,
@@ -279,33 +262,21 @@ import {
   zeroPadValue,
 } from "ethers";
 
-const ARC_RPC = "https://rpc.mainnet.arc.io";
 const ARC_LOP = "0x00000000889E547Cee4774354dF428D4eD9C2aeB";
 const ARC_FEE_TAKER = "0xA197E93A67A33ADcB071B83f574c736Cd3752259";
 const ACHSWAP_SAFE = "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0";
 
-// 1. Encode AchFeeTaker extraData:
-//    [2B integratorFee=50][1B integratorShare=100][2B resolverFee=0][1B whitelistDiscount=0]
-//    [1B whitelistCount=0 (0s permissionless!)][20B integratorRecipient=Safe][20B protocolRecipient=Safe]
-function encodeFeeTakerExtraData(recipient: string): string {
-  return concat([
-    toBeHex(50, 2),      // 0.05% (50 / 100,000)
-    toBeHex(100, 1),     // 100% share to integratorRecipient
-    toBeHex(0, 2),       // 0 resolver fee
-    toBeHex(0, 1),       // 0 discount
-    toBeHex(0, 1),       // 0 whitelist entries => open to ALL public fillers at t = 0s
-    getAddress(recipient),
-    getAddress(recipient),
+function packExtension(): string {
+  const feeData = concat([
+    toBeHex(50, 2),  // integrator fee in units of 1/100000
+    toBeHex(100, 1), // 100% to the integrator
+    toBeHex(0, 2),   // resolver fee
+    toBeHex(0, 1),   // whitelist discount
+    toBeHex(0, 1),   // empty whitelist
   ]);
-}
-
-// 2. Pack 8-slot 1inch Extension:
-//    Slot 2 (makingAmountData) = AchFeeTaker || extraData
-//    Slot 3 (takingAmountData) = AchFeeTaker || extraData
-//    Slot 7 (postInteraction)  = AchFeeTaker || extraData
-function packExtension(feeTaker: string, extraData: string): string {
-  const getterAndPost = concat([getAddress(feeTaker), extraData]);
-  const fields = ["0x", "0x", getterAndPost, getterAndPost, "0x", "0x", "0x", getterAndPost];
+  const getter = concat([ARC_FEE_TAKER, feeData]);
+  const post = concat([ARC_FEE_TAKER, "0x00", ACHSWAP_SAFE, ACHSWAP_SAFE, feeData]);
+  const fields = ["0x", "0x", getter, getter, "0x", "0x", "0x", post];
   let cumulative = 0n;
   let offsets = 0n;
   for (let i = 0; i < 8; i++) {
@@ -315,21 +286,14 @@ function packExtension(feeTaker: string, extraData: string): string {
   return concat([zeroPadValue(toBeHex(offsets), 32), ...fields]);
 }
 
-async function createLimitOrder() {
-  const provider = new JsonRpcProvider(ARC_RPC);
-  const signer = new Wallet(process.env.PRIVATE_KEY!, provider);
-  const makerAddress = await signer.getAddress();
-
-  // 3. Build MakerTraits & bind extension hash into salt
-  const extension = packExtension(ARC_FEE_TAKER, encodeFeeTakerExtraData(ACHSWAP_SAFE));
+export async function signArcOrder(signer: Signer, currentEpoch: bigint) {
+  const makerAddress = getAddress(await signer.getAddress());
+  const extension = packExtension();
   const extHash160 = BigInt(keccak256(extension)) & ((1n << 160n) - 1n);
   const rand96 = BigInt(hexlify(randomBytes(12)));
   const salt = (rand96 << 160n) | extHash160;
 
   const expiry = BigInt(Math.floor(Date.now() / 1000) + 86400); // 24h
-  const lop = new Contract(ARC_LOP, ["function epoch(address,uint96) view returns (uint256)"], provider);
-  const currentEpoch: bigint = await lop.epoch(makerAddress, 0);
-
   const makerTraits =
     (1n << 254n) | // ALLOW_MULTIPLE_FILLS
     (1n << 251n) | // POST_INTERACTION_CALL
@@ -338,14 +302,12 @@ async function createLimitOrder() {
     (currentEpoch << 120n) |
     (expiry << 80n);
 
-  // 4. Gross up net target output by 100,050 / 100,000 (ceil) so maker nets >= targetNetOut
-  const targetNetOut = 930_000n; // e.g., 0.93 EURC (6 decimals)
-  const takingAmount = (targetNetOut * 100_050n + 99_999n) / 100_000n;
+  const takingAmount = 930_000n; // Net EURC target. The amount getter adds the fee.
 
   const order = {
     salt: salt.toString(),
     maker: makerAddress,
-    receiver: "0x0000000000000000000000000000000000000000", // 0x0 => maker receives output
+    receiver: ARC_FEE_TAKER,
     makerAsset: "0x3600000000000000000000000000000000000000", // Arc USDC
     takerAsset: "0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1", // Arc EURC
     makingAmount: "1000000", // 1.00 USDC
@@ -373,16 +335,30 @@ async function createLimitOrder() {
     ],
   };
 
-  // Sign off-chain ($0 gas) and submit to AchSwap's public orderbook
   const signature = await signer.signTypedData(domain, types, order);
-  await fetch("https://trade.achswap.app/api/limit-orders", {
+  return { chainId: domain.chainId, order, extension, signature };
+}
+```
+
+Call `publishArcOrder` only when you intend to place the order. It reads the current epoch for series zero, requests a signature and submits the payload.
+
+```ts
+export async function publishArcOrder(signer: Signer) {
+  const provider = signer.provider;
+  if (!provider || (await provider.getNetwork()).chainId !== 5042n) {
+    throw new Error("Connect the signer to Arc mainnet");
+  }
+  const lop = new Contract(ARC_LOP, ["function epoch(address,uint96) view returns (uint256)"], provider);
+  const epoch: bigint = await lop.epoch(await signer.getAddress(), 0);
+  const payload = await signArcOrder(signer, epoch);
+  const response = await fetch("https://trade.achswap.app/api/limit-orders", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chainId: 5042, order, extension, signature }),
+    body: JSON.stringify(payload),
   });
+  if (!response.ok) throw new Error("Order rejected with HTTP " + response.status);
+  return response.json();
 }
-
-createLimitOrder().catch(console.error);
 ```
 
 ### B. Filling orders permissionlessly as a public keeper / MEV bot
@@ -399,7 +375,7 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
 2. **Check live remaining amount on chain** (always use `rawRemainingInvalidatorForOrder`):
    ```solidity
    uint256 raw = ILimitOrderProtocol(lop).rawRemainingInvalidatorForOrder(maker, orderHash);
-   uint256 remaining = raw == 0 ? order.makingAmount : (raw == 1 ? 0 : ~raw);
+   uint256 remaining = raw == 0 ? order.makingAmount : ~raw;
    ```
 
 3. **Fill atomically via `fillOrderArgs` (EOA maker) or `fillContractOrderArgs` (EIP-1271 maker):**
@@ -409,7 +385,7 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
      - bits `[247..224]` = `extension.length`,
      - bits `[223..200]` = `interaction.length` (if your filler contract implements `ITakerInteraction.takerInteraction` to flash-swap `makerAsset -> takerAsset` with zero upfront capital!).
    - Pass `args = abi.encodePacked(extension, interaction)`.
-   - Inside `takerInteraction(...)`, swap `makingAmount` on any DEX or use your own inventory, approve `LOP` for exact `takingAmount`, and keep 100% of the surplus above `takingAmount`!
+   - Inside `takerInteraction(...)`, use the callback's `takingAmount` for the exact protocol approval. It includes the fee for this fill and differs from the maker's signed net target.
 
 ### C. Public Orderbook REST API summary
 

@@ -2,6 +2,12 @@
 
 Documentation for AchSwap on **Arc Mainnet (chain ID 5042)**. The site covers swaps, gasless swaps, V2/V3 liquidity, routing, on-chain swap execution, and deployed contract addresses. It does not document unrelated products or the undeployed AchSwap V4 contract.
 
+## Limit order regression test
+
+Run `npm ci` and `npm test` with Foundry and Solidity 0.8.30 installed locally. The default contracts checkout is `../achswap-contracts`. For a different location run `npm test -- /path/to/achswap-contracts`. It must contain `limit-orders` and `v4/lib/forge-std/src`. Install the Solidity dependencies with `npm ci --prefix ../achswap-contracts/limit-orders` if needed.
+
+The test type-checks the two TypeScript blocks in the [limit order guide](docs/technical/limit-orders.md), signs the example with a fresh local wallet and fills that exact order in a temporary Foundry project. It checks the extension against the Solidity helper and verifies the maker, taker, Safe and fee taker balances. No RPC, funded account, orderbook submission or contract checkout edits are required.
+
 ## Run locally
 
 Requires Node.js 20, 22, or 24 and npm 10 or newer.
