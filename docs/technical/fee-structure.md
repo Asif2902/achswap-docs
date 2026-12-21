@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Fees
-description: "Every fee on AchSwap: 0% regular swaps on Arc and Base, dynamic gasless execution fees recovering relayer network gas, 0.05% limit orders, 0.25% bridges, partner fees, pool fees and gas."
+description: "Every fee on AchSwap: 0% regular swaps on Arc and Base, dynamic gasless execution fees recovering relayer network gas, 0.01% limit orders, 0.25% bridges, partner fees, pool fees and gas."
 ---
 
 # Fees
@@ -106,10 +106,10 @@ $$
 
 | Network | Protocol fee (on fill) | Placing / expiry gas | Execution gas | Default minimum size |
 | --- | --- | --- | --- | --- |
-| **Arc Mainnet (`5042`)** | **0.05%** (`5 bps` via `AchFeeTaker`) | **$0 gas** (off-chain EIP-712; 1 ERC-20 approve once) | **Gas covered on fill** | **$1.00** (configurable in `/admin`) |
-| **Base Mainnet (`8453`)** | **0.05%** (`5 bps` via `AchFeeTaker`) | **$0 gas** (off-chain EIP-712; 1 ERC-20 approve once) | **Gas covered on fill** | **$1.00** (configurable in `/admin`) |
+| **Arc Mainnet (`5042`)** | **0.01%** (`1 bp` via `AchFeeTakerV2`, `0%`–`0.50%` governed cap) | **$0 gas** (off-chain EIP-712; 1 ERC-20 approve once) | **Gas covered on fill** (`1.0x` gas recovery) | **$1.00** (configurable in `/admin`) |
+| **Base Mainnet (`8453`)** | **0.01%** (`1 bp` via `AchFeeTakerV2`, `0%`–`0.50%` governed cap) | **$0 gas** (off-chain EIP-712; 1 ERC-20 approve once) | **Gas covered on fill** (`1.0x` gas recovery) | **$1.00** (configurable in `/admin`) |
 
-The `0.05%` (`50 / 100,000`) fee is cryptographically bound inside each order's `extension` and paid atomically to the AchSwap Safe (`0x0dbd…BCf0`) only when an order fills (partially or in full). Maker net output is grossed up with ceiling rounding so you always receive at least your signed target price after the fee. See [Limit orders architecture & fee math](/technical/limit-orders#3-exact-mathematical-specification).
+The live protocol fee (currently **`0.01%`** / `10 / 100,000`, modifiable between `0%` and a hard immutable **`0.50%`** cap) is read from `AchFeeTakerV2.feeConfig()` (`0x00000000c937a3d8ae5260F563C043f336612407` on both Arc and Base) and paid atomically to the AchSwap Safe (`0x0dbd…BCf0`) only when an order fills (partially or in full). Fee decreases take effect immediately; any fee increase requires Safe multisig approval plus a mandatory **48-hour** cooldown before release. Maker net output is grossed up with ceiling rounding so you always receive at least your signed target price after the fee. See [Limit orders architecture & fee math](/technical/limit-orders#3-exact-mathematical-specification).
 
 ## Automatic mode
 

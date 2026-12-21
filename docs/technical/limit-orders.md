@@ -2,12 +2,12 @@
 sidebar_position: 7
 title: Limit orders architecture & audit deep dive
 sidebar_label: Limit orders
-description: "Complete technical specification, audit boundary breakdown (reused 1inch LOP v4.3.5 vs custom AchFeeTaker & AchLimitFiller), exact mathematical proofs, Mermaid architecture diagrams, and permissionless ERC integrator guide for AchSwap Limit Orders on Arc (5042) and Base (8453)."
+description: "Complete technical specification, audit boundary breakdown (reused 1inch LOP v4.3.5 vs custom AchFeeTakerV2 & AchLimitFiller), exact mathematical proofs, Mermaid architecture diagrams, and permissionless ERC integrator guide for AchSwap Limit Orders on Arc (5042) and Base (8453)."
 ---
 
 # Limit orders architecture, audit deep dive & integrator guide
 
-AchSwap Limit Orders provide **non-custodial, zero-lockup, partial-fill-enabled** limit order settlement on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)**. The design deliberately minimizes custom Solidity code: core order verification, replay protection, epoch invalidation, and atomic ERC-20 settlement run on **verbatim audited 1inch Limit Order Protocol v4.3.5** bytecode, while custom code is confined to a ~98-line fee-taking extension (`AchFeeTaker`) and a stateless fallback keeper helper (`AchLimitFiller`) that makers **never approve**.
+AchSwap Limit Orders provide **non-custodial, zero-lockup, partial-fill-enabled** limit order settlement on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)**. The design deliberately minimizes custom Solidity code: core order verification, replay protection, epoch invalidation, and atomic ERC-20 settlement run on **verbatim audited 1inch Limit Order Protocol v4.3.5** bytecode, while custom code is confined to a governed fee-taking extension (`AchFeeTakerV2`, `0.01%` initial fee with a hard `0.50%` ceiling) and a stateless fallback keeper helper (`AchLimitFiller`) that makers **never approve**.
 
 ---
 
@@ -20,7 +20,7 @@ flowchart TD
   subgraph GOV["Governance (Zero User Custody)"]
     direction LR
     SAFE["AchSwap Treasury Safe<br/>Ownable2Step Owner<br/>0x0dbd...BCf0"]
-    OP["Containment Operator EOA<br/>0x5820...DC11<br/>pause / removeKeeper only"]
+    OP["Deployer / Operator EOA<br/>0x5820...DC11<br/>pause / removeKeeper / instant fee cut / request increase"]
   end
 
   subgraph FILLER["Custom Fallback Helper (Zero User Approvals)"]
@@ -34,7 +34,7 @@ flowchart TD
   end
 
   subgraph EXT["Custom Fee Extension (Zero User Approvals)"]
-    FEE["AchFeeTaker (~98 LOC)<br/>1inch FeeTaker v4.3.5 subclass<br/>0.05% fee to Safe · 0s open fills"]
+    FEE["AchFeeTakerV2 (0x00000000c937...2407)<br/>1inch FeeTaker v4.3.5 subclass (same address on Arc & Base)<br/>0.01% fee to Safe (0%-0.50% cap, 48h Safe-approved increase) · 0s open fills"]
   end
 
   subgraph ROUTERS["Immutable Allowlisted Swap Targets (Filler Only)"]
@@ -67,12 +67,12 @@ sequenceDiagram
   participant Filler as Filler
   participant LOP as LOP v4
   participant DEX as DEX Router
-  participant Fee as AchFeeTaker
+  participant Fee as AchFeeTakerV2
   participant Safe as Safe
 
   Note over Maker,Book: Off-chain ($0 gas) — Funds stay in Maker's wallet
   Maker->>Book: Sign EIP-712 Order + Extension
-  Book->>Book: Verify sig, balance, allowance, $1 min & fat-finger
+  Book->>Book: Verify sig, live fee, balance, allowance, $1 min & fat-finger
 
   Note over Keeper,Safe: Atomic on-chain fill (single tx — reverts on any violation)
   Keeper->>Filler: fillOrder / fillContractOrder
@@ -82,23 +82,23 @@ sequenceDiagram
   LOP->>Filler: takerInteraction(...)
   Filler->>Filler: Assert received delta >= makingAmount
   Filler->>DEX: Exact approve + swap -> takerAsset
-  DEX-->>Filler: Return >= gross payment + minSurplus
+  DEX-->>Filler: Return >= gross payment + 1.0x gas recovery
   Filler->>Filler: Reset DEX approval to 0 and approve LOP
   LOP->>Filler: transferFrom(Filler, Fee, gross payment)
   LOP->>Fee: postInteraction(...)
-  Fee->>Safe: 0.05% protocol fee
+  Fee->>Safe: 0.01% governed protocol fee (0%–0.50% cap)
   Fee->>Maker: Net output (or unwrap WETH -> ETH)
-  Filler->>Filler: Reset LOP approval and send surplus to keeper
+  Filler->>Filler: Reset LOP approval and reimburse keeper gas
 ```
 
 ### Public keeper vs fallback keeper competition timeline
 
 ```mermaid
 flowchart TD
-  T0["t = 0.0s: Order hits target price"] --> PUB["Public MEV Bots & Solvers (0s head-start)<br/>extraData[6] == 0x00 open whitelist"]
-  PUB -->|"Bot fills directly via LOP v4"| DONE1["Filled on chain · 0.05% fee to Safe"]
-  PUB -->|"Still unfilled after 2.5s"| FB["t = 2.5s: achswap-limit-keeper wakes<br/>Quotes AchSwap + KyberSwap (full or partial)"]
-  FB -->|"Calls AchLimitFiller (reverts if surplus < L2+L1 gas)"| DONE2["Filled on chain · 0.05% fee to Safe"]
+  T0["t = 0.0s: Order hits target price"] --> PUB["Public MEV Bots, Agents & Solvers (0s head-start)<br/>extraData[6] == 0x00 open whitelist"]
+  PUB -->|"Bot fills directly via LOP v4"| DONE1["Filled on chain · 0.01% fee to Safe"]
+  PUB -->|"Still unfilled after 1.0s"| FB["t = 1.0s: achswap-limit-keeper wakes<br/>Quotes AchSwap + KyberSwap (full or partial)"]
+  FB -->|"Calls AchLimitFiller (1.0x L2+L1 gas recovery only)"| DONE2["Filled on chain · 0.01% fee to Safe"]
 ```
 
 ---
@@ -112,7 +112,7 @@ One of the core security decisions in AchSwap Limit Orders is **not inventing a 
 | Contract | Arc Mainnet (`5042`) | Base Mainnet (`8453`) | Code provenance | Maker approves? | Holds user funds? |
 | --- | --- | --- | --- | --- | --- |
 | **Settlement Protocol** | `AchLimitOrderProtocol` [`0x00000000889E…2aeB`](https://arc.etherscan.io/address/0x00000000889E547Cee4774354dF428D4eD9C2aeB) (block `36523413`) | Canonical 1inch LOP v4 [`0x1111…2A65`](https://basescan.org/address/0x111111125421cA6dc452d289314280a0f8842A65) | **Base:** 100% reused canonical live deployment. **Arc:** Verbatim MIT fork of 1inch `OrderMixin` v4.3.5 (63-line wrapper changing only EIP-712 domain name to `"AchSwap Limit Orders"` v`"4"` and constructor `Ownable2Step` Safe ownership). | **Yes** (only contract makers approve) | **No** (atomic pull/push) |
-| **`AchFeeTaker`** | [`0xA197…2259`](https://arc.etherscan.io/address/0xA197E93A67A33ADcB071B83f574c736Cd3752259) (block `36523415`) | [`0xD009…551d`](https://basescan.org/address/0xD009e9b285833f74A84A4068FA006755bf83551d) (block `70823327`) | **Custom thin subclass (~98 LOC)** inheriting verbatim 1inch `FeeTaker` v4.3.5. Overrides only `_getFeeAmounts` (12 lines) to treat an empty whitelist (`extraData[6] == 0x00`) as open to all public fillers (`0s` head-start) while preserving exact upstream fee math and `Ownable2Step`. | **No** | **No** (forwards 100% inside `postInteraction`) |
+| **`AchFeeTakerV2`** | [`0x00000000c937…2407`](https://arc.etherscan.io/address/0x00000000c937a3d8ae5260F563C043f336612407) (block `37549655`) | [`0x00000000c937…2407`](https://basescan.org/address/0x00000000c937a3d8ae5260F563C043f336612407) (block `73388175`) | **Governed subclass** of verbatim 1inch `FeeTaker` v4.3.5 + `Ownable2Step`, deployed at the **same 8-leading-zero cross-chain address** via CreateX `deployCreate3`. Starts at `0.01%` (`10 / 1e5`), hard-capped at `0.50%` (`500 / 1e5`), with immediate deployer/Safe decreases and Safe-approved 48h timelocked increases. Preserves `0s` open public fills (`extraData[6] == 0x00`). Supersedes V1 (`0xA197…2259` Arc, `0xD009…551d` Base) with zero maker re-approvals. | **No** | **No** (forwards 100% inside `postInteraction`) |
 | **`AchLimitFiller`** | [`0x9FD2…7596`](https://arc.etherscan.io/address/0x9FD2abd409d4972E059a252f3d5B54F129B77596) (block `36523420`) | [`0x6E9F…458A`](https://basescan.org/address/0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A) (block `70823333`) | **Custom (~472 LOC)** stateless flash-callback helper used exclusively by AchSwap's fallback keeper EOAs. Public bots never need to call it. | **No** | **No** (resting balance = `0`, approvals reset to `0`) |
 
 All five newly deployed contracts (3 on Arc, 2 on Base) were compiled with `solc 0.8.30` (`viaIR: true`, `optimizerRuns: 1_000_000`, `evmVersion: cancun`) and are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**.
@@ -126,11 +126,12 @@ On Arc Mainnet (where 1inch has no deployment), `AchLimitOrderProtocol` inherits
 2. **CreateX vanity deployment with Safe owner from block 0:** Deployed via CreateX (`0xba5Ed099633D3B313e4D5F7bdc1305d3c28ba5Ed`) guarded salt to an 8-leading-zero vanity address (`0x00000000889E547Cee4774354dF428D4eD9C2aeB`). Explicit `initialOwner_` passes ownership straight to the AchSwap Safe (`0x0dbd…BCf0`) in the constructor via `Ownable2Step` (with `renounceOwnership()` permanently disabled).
 3. **Unstoppable cancellations:** `cancelOrder`, `cancelOrders`, `bitsInvalidateForOrder`, and `increaseEpoch` remain callable even if `pause()` is active so makers can always cancel open orders on chain.
 
-### Exact security invariants of `AchFeeTaker`
+### Exact security invariants of `AchFeeTakerV2`
 
-- **Identical quote vs settlement math:** `_parseFeeData` uses `_isWhitelistedPostInteractionImpl`, matching upstream `AmountGetterWithFee` so getter estimates and actual `postInteraction` fee splits never diverge.
-- **Permissionless toggle locked in signature:** When an order encodes `extraData[6] == 0x00` (0 whitelist entries), any `taker` on Earth can fill immediately (`0s` head-start) without holding an access token, while the `50 / 100,000` (`0.05%`) fee to the AchSwap Safe remains cryptographically pinned inside `order.salt` (low 160 bits = `keccak256(extension)`). When `extraData[6] > 0`, upstream 1inch whitelist + access-token checks run unchanged.
-- **No resting balances:** 100% of `takingAmount` received from LOP v4 is split and transferred out inside `postInteraction` in the same transaction.
+- **Identical quote vs settlement math:** `_getMakingAmount`, `_getTakingAmount`, and `_getFeeAmounts` all evaluate the same live governed `protocolFee1e5` (calling `AmountGetterBase` directly to avoid double fee application), so getter estimates and `postInteraction` splits never diverge.
+- **Governed `0%`–`0.50%` fee with 48h Safe-approved timelock on increases:** Initialized at **`0.01%`** (`10 / 100,000`) with an immutable **`MAX_FEE_1E5 = 500`** (`0.50%`) ceiling. Deployer (`feeProposer = 0x5820…DC11`) or Safe (`owner`) can lower the fee immediately (down to `0%`, cancelling any pending increase). Raising the fee requires a request (`requestFeeChange`), an explicit Safe multisig approval matching the exact requested rate (`approveFeeIncrease(expectedNewFee1e5)`), a mandatory **48-hour** cooldown, and a final `releaseFeeIncrease()` call.
+- **Permissionless toggle locked in signature:** When an order encodes `extraData[6] == 0x00` (0 whitelist entries), any `taker` on Earth can fill immediately (`0s` head-start) without holding an access token, while the `AchFeeTakerV2` address, fee parameter, Safe recipient, and open-whitelist byte remain cryptographically pinned inside `order.salt` (low 160 bits = `keccak256(extension)`). When `extraData[6] > 0`, upstream 1inch whitelist + access-token checks run unchanged.
+- **No resting balances:** 100% of `takingAmount` received from LOP v4 is split and transferred out inside `postInteraction` in the same transaction (`0%` skips the Safe transfer cleanly).
 
 ### Exact security invariants of `AchLimitFiller` (Threat model for compromised keeper keys)
 
@@ -156,15 +157,15 @@ Even in the worst-case scenario where a keeper private key (`LIMIT_KEEPER_PRIVAT
 
 ### Maker target and settlement fee
 
-Sign the maker's **net target** as `order.takingAmount`. Set `order.receiver` to the chain's `AchFeeTaker`. The orderbook rejects a zero receiver. During settlement the protocol transfers the gross payment to the fee taker, which pays the Safe and forwards the remainder to the maker.
+Sign the maker's **net target** as `order.takingAmount`. Set `order.receiver` to `AchFeeTakerV2` (`0x00000000c937a3d8ae5260F563C043f336612407` on both Arc and Base). The orderbook rejects a zero receiver. During settlement the protocol transfers the gross payment to the fee taker, which pays the Safe and forwards the remainder to the maker.
 
-For public orders with a 0.05% fee, a 100% integrator share and no resolver fee, a maker-amount fill uses the following calculations in token base units.
+For public orders with the default **0.01%** (`10 / 100,000`) fee (governed range `0%`–`0.50%`), a 100% integrator share and no resolver fee, a maker-amount fill uses the following calculations in token base units (with live on-chain `f = protocolFee1e5`, currently `10`):
 
 1. For a fill of `m` maker units, the base amount is `ceil(m * order.takingAmount / order.makingAmount)`.
-2. The amount getter charges the taker `gross = ceil(base * 100050 / 100000)`. Do not apply this multiplier before signing.
-3. The post-interaction sends `floor(gross * 50 / 100050)` to the Safe. The maker receives the rest. Rounding applies separately to each fill.
+2. The amount getter charges the taker `gross = ceil(base * (100000 + f) / 100000)` (`100010 / 100000` at `0.01%`). Do not apply this multiplier before signing.
+3. The post-interaction sends `floor(gross * f / (100000 + f))` to the Safe. The maker receives the rest. Rounding applies separately to each fill.
 
-Selling 1 USDC for a target of 0.93 EURC means signing `makingAmount = 1000000` and `takingAmount = 930000`. On a full fill, the taker pays 930465 EURC units. The Safe receives 465 and the maker receives 930000.
+Selling 1 USDC for a target of 0.93 EURC at `0.01%` means signing `makingAmount = 1000000` and `takingAmount = 930000`. On a full fill, the taker pays 930093 EURC units. The Safe receives 93 and the maker receives 930000.
 
 ### Partial fills and remaining amounts
 
@@ -183,7 +184,7 @@ $$
 | `255` | 1 | `NO_PARTIAL_FILLS_FLAG` | `0` (partial fills enabled) |
 | `254` | 1 | `ALLOW_MULTIPLE_FILLS_FLAG` | `1` (multiple partial fills allowed) |
 | `252` | 1 | `PRE_INTERACTION_CALL_FLAG` | `0` |
-| `251` | 1 | `POST_INTERACTION_CALL_FLAG` | `1` (invokes `AchFeeTaker`) |
+| `251` | 1 | `POST_INTERACTION_CALL_FLAG` | `1` (invokes `AchFeeTakerV2`) |
 | `250` | 1 | `NEED_CHECK_EPOCH_MANAGER_FLAG` | `1` (enables 1-tx `increaseEpoch(0)` cancel-all) |
 | `249` | 1 | `HAS_EXTENSION_FLAG` | `1` (binds `extension` hash into `salt`) |
 | `248` | 1 | `USE_PERMIT2_FLAG` | `0` (standard ERC-20 allowance on LOP v4) |
@@ -199,7 +200,7 @@ $$
 \text{order.salt} = (\text{random}_{96} \ll 160) \;\lor\; \left(\operatorname{uint256}(\operatorname{keccak256}(\text{extension})) \bmod 2^{160}\right)
 $$
 
-This cryptographically locks the `AchFeeTaker` contract address, the `0.05%` fee rate, the AchSwap Safe recipient, and the `0x00` open-whitelist byte into the maker's EIP-712 signature — **no intermediary can strip or alter the fee or whitelist**.
+This cryptographically locks the `AchFeeTakerV2` contract address, the live fee parameter (default `0.01%`), the AchSwap Safe recipient, and the `0x00` open-whitelist byte into the maker's EIP-712 signature — **no intermediary can strip or alter the fee or whitelist**.
 
 ### Fat-finger guard & keeper profitability inequalities
 
@@ -218,7 +219,7 @@ $$
 \text{surplus} = \text{RouterOut}(m) - t_{\text{fill}} \ge \text{minSurplus} > 0, \qquad \text{USD}(\text{surplus}) \ge G_{\text{L2+L1}} \cdot \gamma
 $$
 
-where `G_L2+L1` includes Base's OP-Stack `GasPriceOracle` L1 data fee and `γ` is the keeper's gas safety margin.
+where `G_L2+L1` includes Base's OP-Stack `GasPriceOracle` L1 data fee and `γ = 1.0` for AchSwap's fallback keeper (gas recovery only, zero extra keeper profit margin).
 
 ---
 
@@ -228,10 +229,10 @@ AchSwap's Limit Order Protocol is **completely permissionless on chain**. Any wa
 
 ### Contract addresses & EIP-712 domains
 
-| Network | `chainId` | Verifying contract (LOP v4) | EIP-712 `name` | EIP-712 `version` | `AchFeeTaker` |
+| Network | `chainId` | Verifying contract (LOP v4) | EIP-712 `name` | EIP-712 `version` | `AchFeeTakerV2` |
 | --- | ---: | --- | --- | --- | --- |
-| **Arc Mainnet** | `5042` | `0x00000000889E547Cee4774354dF428D4eD9C2aeB` | `AchSwap Limit Orders` | `4` | `0xA197E93A67A33ADcB071B83f574c736Cd3752259` |
-| **Base Mainnet** | `8453` | `0x111111125421cA6dc452d289314280a0f8842A65` | `1inch Aggregation Router` | `6` | `0xD009e9b285833f74A84A4068FA006755bf83551d` |
+| **Arc Mainnet** | `5042` | `0x00000000889E547Cee4774354dF428D4eD9C2aeB` | `AchSwap Limit Orders` | `4` | `0x00000000c937a3d8ae5260F563C043f336612407` |
+| **Base Mainnet** | `8453` | `0x111111125421cA6dc452d289314280a0f8842A65` | `1inch Aggregation Router` | `6` | `0x00000000c937a3d8ae5260F563C043f336612407` |
 
 > **Important:** You do **not** need `AchLimitFiller` to fill orders as an external searcher or integrator. `AchLimitFiller` is allowlisted to AchSwap's fallback keeper EOAs only; external bots call `fillOrderArgs` / `fillContractOrderArgs` directly on the Limit Order Protocol contract using their own filler contract or inventory.
 
@@ -263,16 +264,16 @@ import {
 } from "ethers";
 
 const ARC_LOP = "0x00000000889E547Cee4774354dF428D4eD9C2aeB";
-const ARC_FEE_TAKER = "0xA197E93A67A33ADcB071B83f574c736Cd3752259";
+const ARC_FEE_TAKER = "0x00000000c937a3d8ae5260F563C043f336612407";
 const ACHSWAP_SAFE = "0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0";
 
-function packExtension(): string {
+function packExtension(fee1e5 = 10): string {
   const feeData = concat([
-    toBeHex(50, 2),  // integrator fee in units of 1/100000
-    toBeHex(100, 1), // 100% to the integrator
-    toBeHex(0, 2),   // resolver fee
-    toBeHex(0, 1),   // whitelist discount
-    toBeHex(0, 1),   // empty whitelist
+    toBeHex(fee1e5, 2), // live protocolFee1e5 in units of 1/100000 (10 = 0.01%)
+    toBeHex(100, 1),    // 100% to the integrator
+    toBeHex(0, 2),      // resolver fee
+    toBeHex(0, 1),      // whitelist discount
+    toBeHex(0, 1),      // empty whitelist
   ]);
   const getter = concat([ARC_FEE_TAKER, feeData]);
   const post = concat([ARC_FEE_TAKER, "0x00", ACHSWAP_SAFE, ACHSWAP_SAFE, feeData]);
@@ -396,7 +397,7 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
 | `/api/limit-orders/book` | `GET` | Public active orderbook for keepers/bots (`?chainId=5042\|8453&makerAsset=&takerAsset=&limit=&cursor=`). Remains readable even if new order creation is paused. |
 | `/api/limit-orders/:orderHash/sync` | `POST` | Request an immediate on-chain state refresh after a fill or cancellation transaction. |
 | `/api/limit-orders/cancel-calldata` | `GET` | Build ready-to-sign `cancelOrder` or `increaseEpoch(0)` calldata for the chain's Limit Order Protocol. |
-| `/api/limit-orders/status` | `GET` | Active feature status, configured minimums (`$1` default), fat-finger cap, keeper heartbeat, and deployed contract addresses. |
+| `/api/limit-orders/status` | `GET` | Active feature status, live on-chain `AchFeeTakerV2` fees, configured minimums (`$1` default), fat-finger cap, and deployed contract addresses. |
 
 ---
 
@@ -404,8 +405,8 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
 
 | Role | Address | Capabilities | Cannot do |
 | --- | --- | --- | --- |
-| **Safe Owner (`Ownable2Step`)** | `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` | `pause()` / `unpause()` on `AchLimitOrderProtocol` (Arc) and `AchLimitFiller`; `addKeeper` / `removeKeeper` / `setOperator` / `rescueTokens` on `AchLimitFiller`. | Move maker funds, alter signed prices, block maker cancellations, add new swap targets to `AchLimitFiller`, or `renounceOwnership()`. |
-| **Containment Operator (EOA)** | `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` | 1-tx emergency `pause()` or `removeKeeper()` on `AchLimitFiller`. | `addKeeper()`, `unpause()`, `rescueTokens()`, or touch `AchLimitOrderProtocol` / `AchFeeTaker`. |
-| **Admin Panel (`/admin`)** | Live runtime settings | Toggle `arcLimitOrders`, `baseLimitOrders`, `limitReferenceKeeper`; tune `limitOrderMinUsdArc` / `limitOrderMinUsdBase` (`$1` default), `limitOrderFatFingerMaxBps` (`500 bp`), `limitOrderMaxOpenPerWallet` (`20`), `limitOrderFallbackDelayMs` (`2500 ms`), and `limitKeeperMaxDailyFailedGasUsd` (`$10`). | Stop public keepers from filling already-signed valid orders on chain (decentralized settlement remains open). |
+| **Safe Owner (`Ownable2Step`)** | `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` | `pause()` / `unpause()` on `AchLimitOrderProtocol` (Arc) and `AchLimitFiller`; `addKeeper` / `removeKeeper` / `setOperator` / `rescueTokens` on `AchLimitFiller`; `approveFeeIncrease` (starts 48h cooldown, max `0.50%`), `releaseFeeIncrease`, `decreaseFee`, `cancelFeeIncrease`, and `setFeeProposer` on `AchFeeTakerV2`. | Move maker funds, alter signed prices, raise fee above `0.50%` or bypass the 48h increase cooldown, block maker cancellations, add new swap targets to `AchLimitFiller`, or `renounceOwnership()`. |
+| **Deployer / Operator (EOA)** | `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` | 1-tx emergency `pause()` or `removeKeeper()` on `AchLimitFiller`; lower `AchFeeTakerV2` fee immediately (`decreaseFee` / `requestFeeChange`, down to `0%`), submit a fee increase request (`requestFeeChange`), cancel a pending request, or release an already Safe-approved increase after 48h. | Approve a fee increase unlock (Safe-only), raise fee above `0.50%`, `addKeeper()`, `unpause()`, `rescueTokens()`, or touch `AchLimitOrderProtocol`. |
+| **Admin Panel (`/admin`)** | Live runtime settings | Toggle `arcLimitOrders`, `baseLimitOrders`, `limitReferenceKeeper`; tune `limitOrderMinUsdArc` / `limitOrderMinUsdBase` (`$1` default), `limitOrderFatFingerMaxBps` (`500 bp`), `limitOrderMaxOpenPerWallet` (`20`), `limitOrderFallbackDelayMs` (`1000 ms`), and `limitKeeperMaxDailyFailedGasUsd` (`$10`). | Stop public keepers from filling already-signed valid orders on chain (decentralized settlement remains open). |
 
 See also [Limit orders user guide](/achswap/limit-orders), [Contract addresses](/technical/contract-addresses), [Fees](/technical/fee-structure), and [Security](/technical/security).

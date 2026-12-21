@@ -15,8 +15,9 @@ contract GuideToken is ERC20 {
 
 contract GuideRoundTrip is LimitOrderTestHelper {
     address constant LOP = 0x00000000889E547Cee4774354dF428D4eD9C2aeB;
-    address constant FEE = 0xA197E93A67A33ADcB071B83f574c736Cd3752259;
+    address constant FEE = 0x00000000c937a3d8ae5260F563C043f336612407;
     address constant SAFE = 0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0;
+    address constant PROPOSER = 0x5820cdcEE868F395eB26fA9b00123f4b7530DC11;
     address constant USDC = 0x3600000000000000000000000000000000000000;
     address constant EURC = 0xbEf5f6d51CB62b58e6A8f77868681825C6fe21c1;
 
@@ -26,17 +27,17 @@ contract GuideRoundTrip is LimitOrderTestHelper {
         vm.warp(vm.unixTime() / 1000);
         address weth = makeAddr("unused WETH");
         deployCodeTo("AchLimitOrderProtocol.sol:AchLimitOrderProtocol", abi.encode(weth, SAFE), LOP);
-        deployCodeTo("AchFeeTaker.sol:AchFeeTaker", abi.encode(LOP, address(0), weth, SAFE), FEE);
+        deployCodeTo("AchFeeTakerV2.sol:AchFeeTakerV2", abi.encode(LOP, address(0), weth, SAFE, PROPOSER, uint16(10)), FEE);
         deployCodeTo("GuideRoundTrip.t.sol:GuideToken", USDC);
         deployCodeTo("GuideRoundTrip.t.sol:GuideToken", EURC);
     }
 
     function test_DocumentationOrderSettles() public {
-        _settle(1_000_000, 930_465, 930_000, 465);
+        _settle(1_000_000, 930_093, 930_000, 93);
     }
 
     function test_DocumentationOrderPartialFillRoundsPerFill() public {
-        _settle(500_000, 465_233, 465_001, 232);
+        _settle(500_000, 465_047, 465_001, 46);
     }
 
     function _settle(uint256 amount, uint256 gross, uint256 net, uint256 fee) private {
@@ -46,7 +47,7 @@ contract GuideRoundTrip is LimitOrderTestHelper {
         assertEq(Address.unwrap(order.receiver), uint160(FEE));
         assertEq(order.makingAmount, 1_000_000);
         assertEq(order.takingAmount, 930_000);
-        assertEq(extension, _buildAchFeeExtension(FEE, SAFE, 50, hex"00", ""));
+        assertEq(extension, _buildAchFeeExtension(FEE, SAFE, 10, hex"00", ""));
         GuideToken input = GuideToken(USDC);
         GuideToken output = GuideToken(EURC);
         address taker = makeAddr("public filler");

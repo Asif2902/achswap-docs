@@ -23,6 +23,13 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-21: Cross-chain `AchFeeTakerV2` (`0.01%` governed limit order fee) and gas-only fallback keeper
+
+- **Cross-chain `AchFeeTakerV2` (`0x00000000c937a3d8ae5260F563C043f336612407`):** Deployed and source-verified on both **Arc Mainnet (`5042`, block `37549655`)** and **Base Mainnet (`8453`, block `73388175`)** at the exact same 8-leading-zero address via CreateX `deployCreate3` (Etherscan V2 + Sourcify verified; zero maker re-approvals needed).
+  - Lowers the limit order protocol fee from `0.05%` to **`0.01%`** (`10 / 1e5`, 1 bp) paid to Safe `0x0dbd…BCf0`, with a hard immutable **`0.50%`** (`500 / 1e5`, 50 bps) ceiling (`0%`–`0.50%` range).
+  - Fee decreases take effect immediately (callable by deployer `0x5820…DC11` or Safe); fee increases require explicit Safe multisig approval (`approveFeeIncrease`) plus a mandatory **48-hour** cooldown before `releaseFeeIncrease()`.
+- **Fallback keeper tuning:** Switched `achswap-limit-keeper` to pure execution-gas recovery (`1.0x`, zero extra keeper profit margin) and lowered the public-agent head-start yield delay from `2.5s` to **`1.0s`** (`1000 ms`) with responsive wake-up scheduling.
+
 ### 2026-12-16: Non-custodial Limit Orders on Arc & Base, public orderbook REST API, and 38/38 verified contracts
 
 - **Non-custodial Limit Orders on Arc (`5042`) & Base (`8453`):**

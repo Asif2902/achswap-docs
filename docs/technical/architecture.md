@@ -47,7 +47,7 @@ The partner [Developer API](/developers/developer-api) uses the left-hand path w
 | **Gasless relay** | AchSwap servers | For [gasless swaps](/technical/gasless) on Arc and Base: verifies signatures off chain, computes dynamic gasless fees from live sampled relayer gas (with Arc `eth_feeHistory` smart-tip optimization), enforces gas-aware USD floors and overrun caps, simulates, and submits with per-chain nonce isolation. |
 | **Route executors** | Arc & Base | `AchRouteExecutorV3` (Arc) and `AchRouteExecutorBase` (Base) execute routes atomically through [execution adapters](/technical/swap-execution#adapters), apply the live protocol fee (0% on regular swaps), and enforce your minimum. |
 | **Gasless executors** | Arc & Base | `AchSponsoredExecutorV5` (Arc) and `AchSponsoredExecutorBaseV5` (Base) execute zero-approval EIP-2612 + Permit2 swaps leaving `allowance == 0`. |
-| **Limit orders** | Arc & Base + public orderbook | Non-custodial, zero-lockup limit orders on verbatim audited 1inch LOP v4.3.5 (`AchLimitOrderProtocol` `0x00000000889E…2aeB` on Arc; canonical `0x1111…2A65` on Base) with `AchFeeTaker` (`0.05%` fee + `0s` open public keeper fills) and stateless fallback helper `AchLimitFiller`. See [limit orders](/technical/limit-orders). |
+| **Limit orders** | Arc & Base + public orderbook | Non-custodial, zero-lockup limit orders on verbatim audited 1inch LOP v4.3.5 (`AchLimitOrderProtocol` `0x00000000889E…2aeB` on Arc; canonical `0x1111…2A65` on Base) with cross-chain `AchFeeTakerV2` (`0x00000000c937…2407`, `0.01%` initial fee, `0%`–`0.50%` governed cap + `0s` open public keeper fills) and stateless fallback helper `AchLimitFiller`. See [limit orders](/technical/limit-orders). |
 
 ## Off chain versus on chain
 

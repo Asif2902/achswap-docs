@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Limit orders
-description: "Non-custodial, zero-lockup limit orders on Arc Mainnet (5042) and Base Mainnet (8453): keep tokens in your wallet, pay $0 gas to place, 0.05% fee on fill, partial fills, and 0-second permissionless keeper execution."
+description: "Non-custodial, zero-lockup limit orders on Arc Mainnet (5042) and Base Mainnet (8453): keep tokens in your wallet, pay $0 gas to place, 0.01% fee on fill, partial fills, and 0-second permissionless keeper execution."
 ---
 
 # Limit orders
@@ -14,25 +14,25 @@ AchSwap Limit Orders let you set an exact target price on **Arc Mainnet (`5042`)
 | --- | --- |
 | **Custody** | **100% non-custodial.** Funds never leave your wallet until a fill settles atomically on chain. |
 | **Placing an order** | Sign a single off-chain EIP-712 message (**$0 gas**; one standard ERC-20 approval to the audited Limit Order Protocol if not already approved). |
-| **Execution gas** | **Gas covered on fill** — keepers pay the on-chain fill gas and earn execution surplus above your limit price. |
-| **Protocol fee** | **0.05% (5 bps)** on filled output, enforced on chain via `AchFeeTaker` and paid directly to the AchSwap Safe. |
+| **Execution gas** | **Gas covered on fill** — keepers pay the on-chain fill gas; AchSwap's fallback keeper recovers only execution gas (`1.0x`) with zero extra profit markup. |
+| **Protocol fee** | **0.01% (1 bp)** on filled output (governed `0%`–`0.50%` cap; instant decreases, Safe-approved 48h timelocked increases), enforced on chain via `AchFeeTakerV2` and paid directly to the AchSwap Safe. |
 | **Minimum order size** | **$1.00** default on both Arc and Base (configurable live in `/admin` if network conditions change). |
 | **Partial fills** | **Enabled** — large orders can fill incrementally across multiple transactions at or better than your signed price. |
 | **Supported wallets** | Standard EOAs (MetaMask, Rabby, Ledger, WalletConnect) and EIP-1271 smart wallets (Coinbase Smart Wallet, Safe, Circle Smart Wallets). |
 | **Expiry presets** | `1h`, `24h`, `7d`, or `30d` (custom up to 90 days via SDK/API). Expired orders become permanently unfillable on chain with no cancel transaction required. |
-| **Keeper access** | **Permissionless (`0s` head-start)** — public MEV bots, solvers, and third-party routers can fill immediately; AchSwap's fallback keeper fills after a 2.5-second yield delay. |
+| **Keeper access** | **Permissionless (`0s` head-start)** — public MEV bots, AI agents, solvers, and third-party routers can fill immediately; AchSwap's fallback keeper fills after a 1-second yield delay. |
 
 ## How non-custodial settlement works
 
 ```mermaid
 flowchart TD
   W["Your Wallet (funds stay here)"] -->|"1. Sign EIP-712 order ($0 gas)"| OB["Public Orderbook (/api/limit-orders)"]
-  OB -->|"2. Market hits target price"| K["Public Bot (0s) or Fallback Keeper (2.5s)"]
+  OB -->|"2. Market hits target price"| K["Public Bot / Agent (0s) or Fallback Keeper (1s)"]
   K -->|"3. fillOrderArgs()"| LOP["Audited Limit Order Protocol v4"]
   LOP -->|"4. Pulls exact makerAsset"| W
   LOP -->|"5. Routes swap via AMMs"| DEX["Arc / Base Liquidity"]
   DEX -->|"6. Delivers >= signed net output"| W
-  LOP -->|"7. 0.05% fee on fill"| SAFE["AchSwap Treasury Safe"]
+  LOP -->|"7. 0.01% fee on fill"| SAFE["AchSwap Treasury Safe"]
 ```
 
 Because nothing is escrowed:
