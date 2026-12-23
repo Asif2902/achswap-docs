@@ -60,7 +60,7 @@ The full list, with the protocol contracts, is in the [contract reference](/tech
 
 ## Base Mainnet (8453)
 
-AchSwap supports **token swaps**, **zero-approval gasless swaps (`AchSponsoredExecutorBaseV5`)**, **non-custodial limit orders**, **verified Basenames (`*.base.eth`)**, **swap XP**, and **bridging** on **Base Mainnet**. AchSwap V2/V3 liquidity pools and Daily GM check-ins remain **Arc Mainnet only**. **Agent Wallet (Automatic mode) on Base is next upcoming**, while **Base Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
+AchSwap supports **token swaps**, **zero-approval gasless swaps (`AchSponsoredExecutorBaseV5`)**, **non-custodial limit orders**, **Automatic mode & Agent Wallet V2** (swaps with `ETH ↔ WETH` wrapping, Arc ↔ Base agent-wallet bridging, and signed risk controls), **verified Basenames (`*.base.eth`)**, **swap XP**, and **bridging** on **Base Mainnet**. AchSwap V2/V3 liquidity pools and Daily GM check-ins remain **Arc Mainnet only**, while **Base Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
 
 | Wallet field | Value |
 | --- | --- |

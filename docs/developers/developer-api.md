@@ -20,7 +20,7 @@ The AchSwap Developer API gives your application AchSwap's best route on Arc Mai
 
 ## Base Mainnet & Developer Portal expansion (On hold)
 
-The Developer API (`/api/v1`) and [Developer Portal](https://developer.achswap.app) are live on **Arc Mainnet (`5042`)** only. Expanding the Developer Portal and partner API to **Base Mainnet (`8453`)** is a long-running process and is currently **on hold** until AchSwap completes onboarding and obtains full access across all Base liquidity pools (including permissioned and private liquidity sources). In the meantime, **Agent Wallet (Automatic mode) on Base** is our next upcoming expansion milestone, while Arc Mainnet `/api/v1` remains fully supported.
+The Developer API (`/api/v1`) and [Developer Portal](https://developer.achswap.app) are live on **Arc Mainnet (`5042`)** only. Expanding the Developer Portal and partner API to **Base Mainnet (`8453`)** is a long-running process and is currently **on hold** until AchSwap completes onboarding and obtains full access across all Base liquidity pools (including permissioned and private liquidity sources). **Agent Wallet (Automatic mode) on Base** is now supported alongside Arc, while Arc Mainnet `/api/v1` remains fully live.
 
 ## How a swap works
 

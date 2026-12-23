@@ -23,6 +23,13 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-23: Base Mainnet Agent Wallet, V2 risk policies, Arc ↔ Base agent-only bridging, and security hardening
+
+- **Base Mainnet (`8453`) Agent Wallet support:** Extended Automatic mode to Base Mainnet using MetaMask Delegation Framework v1.3.0 at the same deterministic counterfactual `HybridDeleGator` address as Arc (with chain-isolated EIP-712 domains), supporting `AchRouteExecutorBase` swaps, canonical `WETH9` wrap/unwrap (`valueLte(0)` enforced inside every non-deposit `LogicalOrWrapperEnforcer` group), and Base USDC (`0x8335…2913`) gas reimbursement (accounting for OP-Stack `l1Fee` and non-compressible L1 calldata gas estimates). Gated behind `/admin` `baseAgentWallet` (default off).
+- **Arc ↔ Base agent-wallet-only bridging (`5042 ↔ 8453`):** Enabled both Arc → Base and Base → Arc automatic bridges via LI.FI's `AcrossFacetV4`, `PolymerCCTPFacet`, and `LayerSwapFacet`, pinned on chain strictly to `receiver == agentWallet`, `destinationChainId` (`8453` / `5042`), `hasDestinationCall == 0`, chain-specific LI.FI `FeeForwarder` contracts, and refunds to `agentWallet` (all three facet Solidity sources verified on Sourcify).
+- **Agent Wallet V2 signed risk policies & telemetry:** Added owner-signed custom token allowlists (strictest-wins merge, failing closed on disjoint sets and enforced on bridge destinations), per-token trade/24h limits (symmetric Base `ETH ↔ WETH` tracking across swaps and bridges), maximum daily loss limits (realized loss + gas across swaps and bridges), portfolio allocation caps (exempting pure stablecoins), step-up approval requests above `autoApproveMaxUsd` (`409 APPROVAL_REQUIRED`, 10-min TTL, atomic claim + live `PRICE_MOVED` drift guard), zero-gas emergency pause/resume (halting multi-step jobs mid-flight + one-way MCP pause), and execution-quality reports (CSV/JSON export + MCP `execution_report`).
+- **Security hardening & verification:** Added canonical EIP-712 digest replay & ECDSA malleability protection (pause, revoke, approval), O(1) `NonceEnforcer.incrementNonce` revocation + Multicall3 sync, 1-signature stale-permission upgrade path (`matchesAgentPermissionTerms`), Base `baseHiddenTokens` enforcement, and safe on-chain `decimals()` resolution in MCP `resolveBaseToken`. Proven via live mainnet `eth_simulateV1` simulations (`50/50` Arc, `45/45` Base) and full unit/MCP test suites (`130/130` root, `84/84` MCP).
+
 ### 2026-12-21: Cross-chain `AchFeeTakerV2` (`0.01%` governed limit order fee) and gas-only fallback keeper
 
 - **Cross-chain `AchFeeTakerV2` (`0x00000000c937a3d8ae5260F563C043f336612407`):** Deployed and source-verified on both **Arc Mainnet (`5042`, block `37549655`)** and **Base Mainnet (`8453`, block `73388175`)** at the exact same 8-leading-zero address via CreateX `deployCreate3` (Etherscan V2 + Sourcify verified; zero maker re-approvals needed).
@@ -100,6 +107,10 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 - `/swap` transactions are simulated from the sender before they are returned.
 
 ## Documentation
+
+### 2026-12-23
+
+- Updated [Automatic mode](/ai/automatic-mode), [Agent wallet permissions](/technical/agent-wallet), [AI assistants](/ai/ai-assistants), [Security](/technical/security), [Introduction](/), [Network setup](/getting-started/network-setup), [Contract addresses](/technical/contract-addresses), [Smart contracts](/technical/smart-contracts), [Fees](/technical/fee-structure), [FAQ](/technical/faq), and [Developer API](/developers/developer-api) for **Base Mainnet (`8453`) Agent Wallet support**, **Agent Wallet V2 risk policies**, **Arc ↔ Base agent-wallet-only bridging**, and the completed V2 security hardening updates.
 
 ### 2026-12-16
 

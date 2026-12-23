@@ -5,7 +5,7 @@ description: "Connect AchSwap to Claude, ChatGPT, Cursor or another AI app: sign
 
 # AI assistants
 
-AchSwap works inside AI apps that support remote MCP servers, such as Claude, ChatGPT and Cursor. Once connected, your assistant can read your balances and positions on Arc, look up tokens, prices and pools, and prepare swaps, bridges and liquidity changes for you. AchSwap never holds your keys.
+AchSwap works inside AI apps that support remote MCP servers, such as Claude, ChatGPT and Cursor. Once connected, your assistant can read your balances and positions, look up tokens, prices and pools, check execution-quality reports, and prepare or execute swaps (Arc & Base), Arc liquidity changes, and bridges for you. AchSwap never holds your keys.
 
 There are two ways it can trade, and you choose one each time you sign in:
 
@@ -33,8 +33,9 @@ In **Automatic**, the page also shows your agent wallet and asks for a few more 
 ## What you can ask
 
 - "What's in my wallet?" — your balances on Arc, with their value.
-- "Swap 50 USDC to EURC." — a quote from AchSwap's router, then a transaction. The quote shows the pools' fees, AchSwap's protocol fee (currently 0% on regular swaps) and the price impact separately, what selling straight back would cost, and on request the largest amount you can trade under a given price impact.
-- "Bridge 20 USDC from Base to Arc." — a LI.FI route to the same address on the other chain.
+- "Swap 50 USDC to EURC on Arc" or "Swap 0.05 ETH to USDC on Base." — a quote from AchSwap's router, then a transaction (or immediate execution from your agent wallet in Automatic mode). The quote shows the pools' fees, AchSwap's protocol fee (currently 0% on regular swaps) and the price impact separately, what selling straight back would cost, and on request the largest amount you can trade under a given price impact.
+- "Bridge 20 USDC from Base to Arc" (or Arc to Base). — a LI.FI route; in Automatic mode, bridges execute strictly between your Arc and Base agent wallets (`5042 ↔ 8453`).
+- "Show my agent wallet execution report" or "Pause Automatic mode." — inspect quoted vs. actual execution slippage, gas, and realized loss (`execution_report`), or trigger an instant one-way emergency pause (`trading_mode`).
 - "Add 100 USDC to the USDC/EURC pool, ±5%." — V2 in the pool's ratio, or V3 in a price range; also removing a share of a position and collecting V3 fees.
 - "Show my positions." — your V2 shares and V3 positions, their range and uncollected fees.
 - "What's trending on Arc?" — every token traded on Arc in the last 24 hours, ranked, with its buy and sell volume, how many wallets bought and sold, and a safety check on each. Tokens that fail a safety check are left out unless you ask for them.

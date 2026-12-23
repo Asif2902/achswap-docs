@@ -188,7 +188,7 @@ See [gasless architecture](/technical/gasless).
 
 ## Agent wallets
 
-Automatic mode's agent wallets are MetaMask Delegation Framework v1.3.0 smart accounts. MetaMask's DelegationManager is [`0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`](https://arc.etherscan.io/address/0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3). Every contract they use, and how its code was checked, is in [agent wallet permissions](/technical/agent-wallet#the-contracts).
+Automatic mode's agent wallets are MetaMask Delegation Framework v1.3.0 smart accounts deployed at identical deterministic addresses on both **Arc (`5042`)** and **Base (`8453`)** (with chain-isolated EIP-712 domains). MetaMask's DelegationManager is [`0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3`](https://arc.etherscan.io/address/0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3) and `NonceEnforcer` is [`0xDE4f2FAC4B3D87A1d9953Ca5FC09FCa7F366254f`](https://arc.etherscan.io/address/0xDE4f2FAC4B3D87A1d9953Ca5FC09FCa7F366254f). Every contract and caveat they use is in [agent wallet permissions](/technical/agent-wallet#the-contracts).
 
 ## External protocols
 
@@ -293,9 +293,9 @@ For live Arc transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [
 
 ## Base Mainnet (8453)
 
-**Network:** Base Mainnet, chain ID **8453**. Swaps, zero-approval Gasless V5, and non-custodial Limit Orders (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; limit order contracts deployed 15 December 2026; all **27** AchSwap contracts source-verified on [BaseScan](https://basescan.org) and Sourcify).
+**Network:** Base Mainnet, chain ID **8453**. Swaps, zero-approval Gasless V5, non-custodial Limit Orders, and Agent Wallet V2 (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; limit order contracts deployed 15 December 2026; all **27** AchSwap contracts source-verified on [BaseScan](https://basescan.org) and Sourcify).
 
-AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools and Daily GM remain Arc Mainnet only). **Agent Wallet (Automatic mode) on Base is next upcoming**, while Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
+AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools and Daily GM remain Arc Mainnet only). Base **Agent Wallets** reuse MetaMask's Delegation Framework v1.3.0 at the same deterministic addresses as Arc (`DelegationManager` [`0xdb9B…7dB3`](https://basescan.org/address/0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3), see [agent wallet permissions](/technical/agent-wallet)). Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
 
 ### Core tokens and infrastructure
 

@@ -9,7 +9,7 @@ For step-by-step help with a failed swap, approval, gasless swap, bridge, liquid
 
 ### Which networks does this documentation cover?
 
-**Arc Mainnet** (chain ID **5042**) and **Base Mainnet** (chain ID **8453**). Regular swaps, zero-approval Gasless V5 swaps, non-custodial Limit Orders, Explore, Analytics, Bridging, and swap XP are live on both chains; V2/V3 liquidity pools, Daily GM, Developer API (`/api/v1`), and Agent Wallets are live on Arc (Agent Wallet on Base is next upcoming; Base Developer API is on hold pending full Base pool onboarding). See [network setup](/getting-started/network-setup).
+**Arc Mainnet** (chain ID **5042**) and **Base Mainnet** (chain ID **8453**). Regular swaps, zero-approval Gasless V5 swaps, non-custodial Limit Orders, Agent Wallet V2 (Automatic mode + Arc ↔ Base agent-wallet bridging), Explore, Analytics, Bridging, and swap XP are supported on both chains; V2/V3 liquidity pools, Daily GM, and the Developer API (`/api/v1`) are live on Arc (Base Developer API is on hold pending full Base pool onboarding). See [network setup](/getting-started/network-setup).
 
 ### Why does USDC appear as both native and ERC-20?
 
@@ -99,7 +99,7 @@ Yes. Add `https://trade.achswap.app/mcp` as a custom connector in Claude, ChatGP
 
 ### Can an AI assistant in Automatic mode take my funds?
 
-It can only trade from your agent wallet, which holds only what you deposit. The chain lets funds go only to AchSwap's contracts, back to the agent wallet or to your own wallet on another chain, plus at most 1 USDC a day of gas. Prices and your limits are checked by AchSwap's servers, not the chain, so deposit only what you want the assistant to trade. You can withdraw, stop it or revoke everything at any time. See [Automatic mode](/ai/automatic-mode#what-protects-your-funds).
+It can only trade from your agent wallet, which holds only what you deposit. On both Arc and Base, the chain restricts funds strictly to AchSwap's allowlisted contracts, back to your own agent wallet (including Arc ↔ Base bridges and refunds), LI.FI bridge fee wallets, and at most 1 USDC a day per chain of gas. Prices, session limits, and V2 risk policies (custom allowlists, per-token caps, daily loss, portfolio allocation, step-up approvals, and emergency pause) are checked by AchSwap's servers, not the chain, so deposit only what you want the assistant to trade. You can pause with zero gas, withdraw, stop an AI app, or revoke everything on chain at any time. See [Automatic mode](/ai/automatic-mode#what-protects-your-funds).
 
 ### How do I contact AchSwap?
 

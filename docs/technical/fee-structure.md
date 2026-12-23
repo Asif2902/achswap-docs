@@ -113,7 +113,7 @@ The live protocol fee (currently **`0.01%`** / `10 / 100,000`, modifiable betwee
 
 ## Automatic mode
 
-Automatic mode adds no fee of its own. Each trade pays its route's regular fees: **0%** AchSwap fee on swaps and **0.25%** on bridges. The relayer pays the gas and takes back exactly what it paid from the agent wallet's USDC, at most 1 USDC a day. See [Automatic mode](/ai/automatic-mode#gas).
+Automatic mode adds no fee of its own. Each trade pays its route's regular fees: **0%** AchSwap fee on swaps (Arc and Base) and **0.25%** on Arc ↔ Base bridges. The relayer pays each chain's gas (Arc USDC; Base ETH including OP-Stack L1 fees) and takes back exactly what it paid from the agent wallet's USDC on that chain, capped at 1 USDC a day per chain by default. See [Automatic mode](/ai/automatic-mode#gas).
 
 ## Pool fees and gas
 

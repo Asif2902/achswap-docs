@@ -6,7 +6,7 @@ description: Trust assumptions, approvals, gasless authorization, verification s
 
 # Security
 
-This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swaps + zero-approval gasless + non-custodial limit orders). Addresses are in the [contract reference](/technical/contract-addresses).
+This page sets out what AchSwap's contracts enforce, what you are trusting when you use AchSwap, and what is outside AchSwap's control. It covers **Arc Mainnet** (chain ID `5042`) and **Base Mainnet** (chain ID `8453`, swaps + zero-approval gasless + non-custodial limit orders + Agent Wallets). Addresses are in the [contract reference](/technical/contract-addresses).
 
 ## Audit and verification status
 
@@ -64,13 +64,13 @@ The relayer can choose **not** to submit a signed order. Until the deadline pass
 
 ## Automatic mode
 
-In Automatic mode an AI app trades from the user's agent wallet through AchSwap's relayer, without a confirmation each time. The agent wallet is a MetaMask Delegation Framework smart account owned by the user's wallet, and the chain enforces the permissions the user signed:
+In Automatic mode an AI app trades from the user's agent wallet through AchSwap's relayer on **Arc Mainnet (`5042`)** and **Base Mainnet (`8453`)**, without a confirmation each time. The agent wallet is a MetaMask Delegation Framework v1.3.0 `HybridDeleGator` smart account owned solely by the user's wallet (identical counterfactual address on Arc and Base, chain-isolated EIP-712 domains), and the chain enforces the permissions the user signed:
 
-- **Where funds go:** only to AchSwap's contracts, back to the agent wallet, to the user's own wallet on another chain (bridges), to a LI.FI bridge's two fee wallets, and at most 1 USDC a day of gas to AchSwap's gas wallet.
-- **What can be called:** `AchRouteExecutorV3`, AchSwap's V2 router and V3 position manager, and three LI.FI bridges in a pinned layout; approvals only to those.
-- **Who:** only AchSwap's listed relayers, until the permissions expire or the user revokes them on chain.
+- **Where funds go:** only to AchSwap's allowlisted contracts, back to the user's agent wallet on Arc or Base (including `5042 ↔ 8453` bridges and refunds — never to arbitrary external addresses or other chains), to a LI.FI bridge's two fee wallets, and at most `1 USDC`/day per chain of gas reimbursement to AchSwap's signed gas wallet.
+- **What can be called:** `AchRouteExecutorV3` + V2 router + V3 position manager (Arc), `AchRouteExecutorBase` + canonical `WETH9` wrap/unwrap (Base, with `value == 0` enforced inside every non-deposit group), and three Sourcify-audited LI.FI bridge facets (`AcrossFacetV4`, `PolymerCCTPFacet`, `LayerSwapFacet`) strictly pinned to `5042 ↔ 8453` with `hasDestinationCall == 0`; approvals only to those targets.
+- **Who & revocation:** only AchSwap's listed relayers, until the 1-year expiry or instant O(1) owner revocation via `NonceEnforcer.incrementNonce` (and batched `disableDelegation` for legacy permissions).
 
-The user's limits (per trade, per day, slippage, verified tokens) and the price checks are AchSwap's, not the chain's: a compromised relayer key or server could trade badly inside those fences, up to what the agent wallet holds. Users should deposit only what they want the assistant to trade. See [agent wallet permissions](/technical/agent-wallet).
+All V2 risk policies — per-trade & rolling 24h limits, slippage & price checks, verified-only & custom token allowlists (failing closed on disjoint account/session sets and enforced on bridge destinations), per-token caps (with symmetric Base `ETH ↔ WETH` accounting), max daily loss, portfolio allocation caps, step-up approval requests (atomic claim + live price-drift guard), and zero-gas emergency pause (halting multi-step jobs mid-flight, using canonical replay-proof EIP-712 digests) — are enforced by AchSwap's backend, not the chain. A compromised relayer key or server could still trade badly inside the on-chain fences up to what the agent wallet holds, though it could not steal funds to itself. Users should deposit only what they want the assistant to trade. See [agent wallet permissions](/technical/agent-wallet).
 
 ## What the owners and operator can and cannot do
 
