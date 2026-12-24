@@ -52,23 +52,23 @@ On **More → Agent wallet**, switch between **Arc** and **Base**, press **Depos
 - **Swaps on Arc (`5042`):** Routes through `AchRouteExecutorV3` across all indexed Arc DEXs. Output always stays in your agent wallet.
 - **Swaps on Base (`8453`):** Routes through `AchRouteExecutorBase` across 88 verified Base DEX sources, including automatic native `ETH ↔ WETH` wrapping (`WETH9`). Output always stays in your agent wallet.
 - **Liquidity on Arc (`5042`):** AchSwap V2 (add, remove) and V3 (mint range position, decrease liquidity, collect fees). Positions and payouts belong strictly to the agent wallet.
-- **Bridges between your Arc and Base agent wallets (`5042 ↔ 8453`):** Both directions (**Arc → Base** and **Base → Arc**) through LI.FI's **Across, Polymer, and LayerSwap** bridges, pinned on chain so funds and refunds can **only** settle to your **agent wallet's address** on the paired chain (`5042 ↔ 8453`). Bridges to or from other chains stay in Manual mode.
+- **Bridges between your Arc and Base agent wallets (`5042 ↔ 8453`):** Both directions (**Arc → Base** and **Base → Arc**) through LI.FI's **Across, Polymer, and LayerSwap** bridges, pinned on chain so funds and refunds can **only** settle to your **agent wallet's address** on the paired chain (`5042 ↔ 8453`). Set up the agent wallet on both chains first: a bridge to a chain that isn't set up is refused before anything is sent. Bridges to or from other chains stay in Manual mode.
 
-Before anything is sent, AchSwap verifies the live quote against your limits, V2 risk policies, and slippage: a swap whose price impact exceeds your slippage, or a bridge whose guaranteed output falls short of fees and slippage, is refused with the exact reason.
+Before anything is sent, AchSwap verifies the live quote against your limits, V2 risk policies, and slippage: a swap whose price impact exceeds your slippage, or a bridge whose guaranteed output falls short of fees and slippage, is refused with the exact reason. When a smaller swap would fit your limit, on Arc or Base, the assistant is told the size to try. You can also ask it for a price first: nothing is sent.
 
-Each automatic transaction appears under **Recent automatic transactions** on `/agent` with its chain, summary, status, execution metrics, and block explorer link.
+The **History** card on `/agent` lists the latest automatic transactions of the chain you are viewing, with their status, slippage, price impact, gas and explorer link.
 
 ## V2 risk policies and execution reports
 
 On `/agent`, you can configure additional signed risk controls (applied across Arc and Base; each change is signed by your wallet with zero gas):
 
-- **Custom token allowlists:** Restrict automatic trading to an exact list of token addresses you choose. Account-level and session-level allowlists combine under a strictest-wins intersection (disjoint lists fail closed rather than opening access) and apply to both swap tokens and bridge destination tokens.
-- **Per-token spending limits:** Set independent per-trade and rolling 24-hour USD caps on specific tokens (on Base, native `ETH` and `WETH` share one symmetric limit across swaps and cross-chain bridges).
+- **Custom token allowlists:** Restrict automatic trading to an exact list of tokens you choose with AchSwap's token picker (search, or paste an address). Use the Arc and Base switch at the top of the page to add tokens from either chain. Account-level and session-level allowlists combine under a strictest-wins intersection (disjoint lists fail closed rather than opening access) and apply to both swap tokens and bridge destination tokens.
+- **Per-token spending limits:** Pick a token and set independent per-trade and rolling 24-hour USD caps for it (on Base, native `ETH` and `WETH` share one symmetric limit across swaps and cross-chain bridges).
 - **Maximum daily loss limit:** Halts trading if rolling 24-hour realized loss plus gas costs (across swaps and bridges) would exceed your cap.
 - **Portfolio allocation limit:** Caps the post-trade share of any non-stablecoin asset in your agent wallet (pure stablecoins such as `USDC`, `EURC`, `USDT`, and `DAI` are exempt so de-risking into stables is never blocked).
 - **Approval requests above thresholds:** Any trade above your `autoApproveMaxUsd` threshold pauses as a pending approval request on `/agent` (10-minute expiry). Approving requires a fresh owner EIP-712 signature and re-runs every live risk and price-drift check before execution.
 - **Emergency pause (zero gas):** Freeze all automatic trading across Arc and Base immediately with one EIP-712 signature on `/agent` (or ask your AI assistant to trigger a one-way pause via `trading_mode`). Any running multi-step job halts before its next step. Only the owner can resume on `/agent`.
-- **Execution-quality reports:** View quoted vs. actual output, execution slippage, price impact, gas paid, realized loss, and latency per job on `/agent` (with CSV/JSON export) or ask your AI assistant (`execution_report`).
+- **Execution-quality reports:** View fill rate, slippage, price impact, volume, gas and realized loss over 7, 30 or 90 days on `/agent`, export its latest trades with their quoted and actual output (CSV/JSON), or ask your AI assistant (`execution_report`).
 
 ## Gas
 

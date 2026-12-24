@@ -23,6 +23,14 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-25: AI assistants read Base as well as Arc, and a simpler agent wallet page
+
+- **AI assistants on Base:** balances (with entry price and profit or loss in Automatic mode), token lookup, swap prices, token market data, safety checks, charts and trending tokens now also answer for Base. Liquidity stays on Arc. See [AI assistants](/ai/ai-assistants#arc-and-base).
+- **Refused for its size:** an automatic swap on Base refused for its price impact comes back with a smaller size that fits, as on Arc.
+- **Safety grades:** a token AchSwap has not verified gets **B** at most until every part of its check has run, on both chains.
+- **Agent bridges:** an automatic bridge is refused before anything is sent when the agent wallet is not set up on the destination chain.
+- **Agent wallet page:** one **History** list instead of two, and token allowlists and per-token limits use AchSwap's token picker.
+
 ### 2026-12-23: Base Mainnet Agent Wallet, V2 risk policies, Arc ↔ Base agent-only bridging, and security hardening
 
 - **Base Mainnet (`8453`) Agent Wallet support:** Extended Automatic mode to Base Mainnet using MetaMask Delegation Framework v1.3.0 at the same deterministic counterfactual `HybridDeleGator` address as Arc (with chain-isolated EIP-712 domains), supporting `AchRouteExecutorBase` swaps, canonical `WETH9` wrap/unwrap (`valueLte(0)` enforced inside every non-deposit `LogicalOrWrapperEnforcer` group), and Base USDC (`0x8335…2913`) gas reimbursement (accounting for OP-Stack `l1Fee` and non-compressible L1 calldata gas estimates). Gated behind `/admin` `baseAgentWallet` (default off).

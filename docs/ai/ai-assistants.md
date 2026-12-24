@@ -5,7 +5,7 @@ description: "Connect AchSwap to Claude, ChatGPT, Cursor or another AI app: sign
 
 # AI assistants
 
-AchSwap works inside AI apps that support remote MCP servers, such as Claude, ChatGPT and Cursor. Once connected, your assistant can read your balances and positions, look up tokens, prices and pools, check execution-quality reports, and prepare or execute swaps (Arc & Base), Arc liquidity changes, and bridges for you. AchSwap never holds your keys.
+AchSwap works inside AI apps that support remote MCP servers, such as Claude, ChatGPT and Cursor. Once connected, your assistant can read your balances, look up tokens and prices, check a token's safety and draw its chart on Arc and Base, read your Arc liquidity positions, and prepare or execute swaps, Arc liquidity changes and bridges for you. AchSwap never holds your keys.
 
 There are two ways it can trade, and you choose one each time you sign in:
 
@@ -30,19 +30,32 @@ There are two ways it can trade, and you choose one each time you sign in:
 
 In **Automatic**, the page also shows your agent wallet and asks for a few more free signatures. See [Automatic mode](/ai/automatic-mode#turn-it-on).
 
+## Arc and Base
+
+Say "on Base" for Base; otherwise the assistant works on Arc.
+
+| | Arc | Base |
+| --- | --- | --- |
+| Balances, token lookup, swap prices | Yes | Yes |
+| Token market data, safety check, chart, what's trending | Yes | Yes |
+| Swaps | Manual and Automatic | Automatic (in Manual, swap on [trade.achswap.app](https://trade.achswap.app)) |
+| Liquidity | Yes | No: AchSwap has no pools of its own on Base |
+| Buy and sell flows over 24 hours | Yes | No |
+
 ## What you can ask
 
-- "What's in my wallet?" — your balances on Arc, with their value.
+- "What's in my wallet?" or "What do I hold on Base?" — your balances on that chain, with their value. In Automatic mode, also each token's average entry price, cost and unrealized profit or loss from your automatic swaps. On Base, ETH and WETH count as one position.
+- "How much EURC would 500 USDC buy on Base?" — a price only. Nothing is sent.
 - "Swap 50 USDC to EURC on Arc" or "Swap 0.05 ETH to USDC on Base." — a quote from AchSwap's router, then a transaction (or immediate execution from your agent wallet in Automatic mode). The quote shows the pools' fees, AchSwap's protocol fee (currently 0% on regular swaps) and the price impact separately, what selling straight back would cost, and on request the largest amount you can trade under a given price impact.
 - "Bridge 20 USDC from Base to Arc" (or Arc to Base). — a LI.FI route; in Automatic mode, bridges execute strictly between your Arc and Base agent wallets (`5042 ↔ 8453`).
 - "Show my agent wallet execution report" or "Pause Automatic mode." — inspect quoted vs. actual execution slippage, gas, and realized loss (`execution_report`), or trigger an instant one-way emergency pause (`trading_mode`).
 - "Add 100 USDC to the USDC/EURC pool, ±5%." — V2 in the pool's ratio, or V3 in a price range; also removing a share of a position and collecting V3 fees.
 - "Show my positions." — your V2 shares and V3 positions, their range and uncollected fees.
-- "What's trending on Arc?" — every token traded on Arc in the last 24 hours, ranked, with its buy and sell volume, how many wallets bought and sold, and a safety check on each. Tokens that fail a safety check are left out unless you ask for them.
-- "Is this token safe?" — a safety check read from Arc itself: what the token's owner can still do (mint, pause, block addresses, change the code), a simulated buy and sell (honeypots and taxes), who holds it, whether its liquidity can be pulled, and whether it copies the name of a token AchSwap verified. You get a grade from A to F with the reasons, and clear warnings for honeypots, sell taxes over 10%, one holder with over 30%, liquidity under $50,000 that its owner can withdraw, and impersonators.
-- "Show me the ARGUS chart." — candles built from Arc's own swaps, with volume and common indicators (RSI, moving averages, volatility, support and resistance, a trend label).
+- "What's trending on Arc?" — every token traded on Arc in the last 24 hours, ranked, with its buy and sell volume, how many wallets bought and sold, and a safety check on each. On Base, the list covers AchSwap's verified tokens and DEX Screener's deepest pairs, not every token, and the tokens AchSwap has not verified are the ones checked. Tokens that fail a safety check are left out unless you ask for them.
+- "Is this token safe?" — a safety check read from the chain itself, on Arc or Base: what the token's owner can still do (mint, pause, block addresses, change the code), a simulated buy and sell (honeypots and taxes), who holds it, whether its liquidity can be pulled, and whether it copies the name of a token AchSwap verified. You get a grade from A to F with the reasons, and clear warnings for honeypots, sell taxes over 10%, one holder with over 30%, liquidity under $50,000 that its owner can withdraw, and impersonators.
+- "Show me the ARGUS chart" or "Chart AERO on Base." — candles built from Arc's own swaps, or on Base the chart AchSwap's swap page draws, with volume and common indicators (RSI, moving averages, volatility, support and resistance, a trend label).
 
-All of this is data, not advice: every part says where it comes from (Arc or DEX Screener) and how recent it is, nothing needs your wallet, and trading still goes through the steps below.
+All of this is data, not advice: every part says where it comes from (the chain, AchSwap or DEX Screener) and how recent it is, nothing needs your wallet, and trading still goes through the steps below.
 
 In apps that show them, answers come with AchSwap's cards: the balances, the quote and its route, the transaction's steps, a chart.
 
