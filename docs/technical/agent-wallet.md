@@ -41,12 +41,13 @@ Every on-chain permission can be redeemed only by AchSwap's listed relayers (`Re
 | **Base (`8453`) — Trading** | `swap`, `approve:executor`, `approve:lifi`, `weth:deposit`, `weth:withdraw` | `AchRouteExecutorBase.execute` (`0x57F8…07e1`) paying `agentWallet` with `partner == 0x0`, `value == 0`; ERC-20 `approve` strictly to `AchRouteExecutorBase` or Base LI.FI Diamond (`value == 0`); canonical Base `WETH9` (`0x4200…0006`) `deposit()` and `withdraw(uint256)` (`value == 0` on withdraw). |
 | **Base (`8453`) — Bridges** | `bridge:across`, `bridge:polymer`, `bridge:layerswap` | LI.FI `swapAndStartBridgeTokensVia{AcrossV4,PolymerCCTP,LayerSwap}` strictly **Base (`8453`) → Arc (`5042`)**: `receiver == agentWallet`, `destinationChainId == 5042`, `hasDestinationCall == 0`, 1 source step to Base's LI.FI `FeeForwarder` (`0xDe2b…BbAE`) paying only LI.FI's and AchSwap's fee wallets, refunds to `agentWallet`, `value == 0`. |
 | **Base (`8453`) — Gas** | `transfer` | Base USDC (`0x8335…2913`) `transfer` to AchSwap's signed gas wallet only, capped at `agentBaseGasPerDayUsdc` (default `1 USDC`/day) via `ERC20PeriodTransferEnforcer`. |
+| **Arc and Base — Limit orders** | `approve:limitOrders`, `orders:cancel`, `orders:cancelAll`, `orders:wrap` (Base) | ERC-20 `approve` with that chain's limit order contract as the only spender; `cancelOrder` and `increaseEpoch(0)` on it; on Base, wrapping the wallet's own ETH. There is no action that creates an order. Signed only with your first limit order on a chain. |
 
 ### Live on-chain verification & facet audit
 
 - **Live mainnet `eth_simulateV1` proofs (nothing broadcast):**
-  - **Arc Mainnet (`5042`):** `50/50` checks passed (real `AchRouteExecutorV3` swaps, V2/V3 liquidity, Arc→Base bridges, gas collection, and negative tests proving attacker recipients, partner fees, wrong chain IDs, unapproved targets, and post-revocation redemptions all revert).
-  - **Base Mainnet (`8453`):** `45/45` checks passed (real `WETH9` wrap/unwrap, `AchRouteExecutorBase` swaps to ERC-20 and native ETH, Base→Arc bridges, Base USDC gas collection, `value > 0` blocked on every non-deposit call, and post-revocation reverts).
+  - **Arc Mainnet (`5042`):** `50/50` checks passed (real `AchRouteExecutorV3` swaps, V2/V3 liquidity, Arc→Base bridges, gas repayment, and negative tests proving attacker recipients, partner fees, wrong chain IDs, unapproved targets, and post-revocation redemptions all revert).
+  - **Base Mainnet (`8453`):** `45/45` checks passed (real `WETH9` wrap/unwrap, `AchRouteExecutorBase` swaps to ERC-20 and native ETH, Base→Arc bridges, Base USDC gas repayment, `value > 0` blocked on every non-deposit call, and post-revocation reverts).
 - **Verified LI.FI facet source audit (Sourcify on Base):**
   - `AcrossFacetV4` (`0xAd3f…BCd`): enforces `_acrossData.message.length > 0 == _bridgeData.hasDestinationCall` (guaranteed empty when our caveat pins `hasDestinationCall == 0`), `_bridgeData.receiver == _acrossData.receiverAddress`, and pinned `refundAddress == agentWallet`.
   - `PolymerCCTPFacet` (`0x5E79…B6b5`): enforces empty `hookData` for EVM destinations (`5042`/`8453`), burns USDC directly to pinned `BridgeData.receiver`, pays fees only to immutable `POLYMER_FEE_RECEIVER`, and refunds only to pinned `refundRecipient == agentWallet`.
@@ -62,7 +63,7 @@ Every safeguard in `/agent` and MCP responses is explicitly classified by enforc
 | User-owned smart account | **Contract (on chain)** | Yes | `HybridDeleGator` owned solely by user's EOA; AchSwap cannot withdraw. |
 | Router, `WETH9` & Arc↔Base bridge fencing | **Contract (on chain)** | Yes | `DelegationManager` caveats pin allowed targets, `recipient == agentWallet`, `partner == 0`, `destinationChainId` (`5042 ↔ 8453`), `hasDestinationCall == 0`, fee forwarders, refunds, and `value == 0` on every non-deposit call. |
 | Permission expiry & O(1) revocation | **Contract (on chain)** | Yes | `TimestampEnforcer` (1 year) + `NonceEnforcer.incrementNonce` (1 tx invalidates all nonce-bearing permissions per chain) + batched `disableDelegation` for any legacy rows. |
-| Daily USDC gas reimbursement cap | **Contract (on chain)** | Yes | `ERC20PeriodTransferEnforcer` bounds daily USDC transfer strictly to the signed gas wallet (`1 USDC`/day per chain default). |
+| Daily USDC gas repayment cap | **Contract (on chain)** | Yes | `ERC20PeriodTransferEnforcer` bounds daily USDC transfer strictly to the signed gas wallet (`1 USDC`/day per chain default). |
 | Per-trade & rolling 24h USD limits | **Backend policy** | No | Enforced across all active sessions (Arc + Base combined) before simulation/broadcast. |
 | Slippage, price impact & min-out floor | **Backend policy** | No | Rejects routes above signed slippage (`0.05%`–`3%` hard ceiling) and enforces executor `minNetAmountOut`. |
 | Verified-only & custom token allowlists | **Backend policy** | No | Strictest-wins intersection of account + session allowlists (disjoint sets fail closed), enforced on both swap tokens and cross-chain bridge destination tokens. |
@@ -85,9 +86,27 @@ Across three independent review-and-fix passes, the following security protectio
 - **O(1) revocation & sync safety:** `NonceEnforcer.incrementNonce` invalidates all nonce-bearing delegations in 1 transaction; `POST /permissions/sync` uses Multicall3 batching with rate limiting and waits for `txHash`/`minBlock` without poisoning cooldowns during RPC lag.
 - **Safe custom-token resolution on Base MCP:** `resolveBaseToken` reads real on-chain `decimals()` via `multicallUntrusted`, preserves `BusyError`, and fails closed instead of defaulting to 18 decimals.
 
+## Limit orders
+
+A limit order from the agent wallet is an order on the same [limit order contracts](/technical/limit-orders) the swap page uses, with the agent wallet as maker. The contract asks the agent wallet to validate the signature (EIP-1271), and the wallet accepts only its owner's. The tokens, amounts, expiry and receiver are all inside what you sign.
+
+- The contract checks the signature on an order's first fill only, so revoking permissions alone would not end a partly filled order. Pausing and revoking therefore cancel orders on chain as well.
+- A compromised relayer could cancel orders, or approve the limit order contract. It could not create, reprice or redirect one.
+- The list of open orders that fillers read is AchSwap's. If AchSwap is offline an order may not fill; your funds stay in the agent wallet, and you can cancel from your own wallet.
+
 ## Gas
 
-The relayer pays each transaction's gas (USDC on Arc; ETH including OP-Stack `l1Fee` on Base) and takes back **exact cost** in USDC on that chain through the gas permission — collecting once about `$0.05` is owed (or a smaller leftover after a week idle), never above the daily cap (`1 USDC`/day per chain default).
+The relayer pays each transaction's gas (USDC on Arc; ETH including OP-Stack `l1Fee` on Base) and records its **exact cost** on one gas tab per agent wallet, in USDC, for both chains (Base's ETH at its price when the transaction settles). The tab is paid:
+
+- by the **owner's own withdrawal**, as one more call in the same transaction (USDC, or ETH on Base);
+- from a **USDC deposit**, once 0.05 USDC or more is owed, through the gas permission;
+- by the **trade that reaches the tab's limit** (0.50 USDC by default), inside its own transaction, through the gas permission.
+
+The gas permission caps the last two at `1 USDC`/day per chain (default). See [Gas](/ai/automatic-mode#gas).
+
+## One transaction per trade
+
+An approval and the swap or bridge it is for (and wrapping ETH on Base) are sent as a list to one `DelegationManager.redeemDelegations` call. Each call runs under its own permission with the same on-chain checks as before, and they all succeed or all revert, so a failed trade leaves no approval behind. This needs no extra permission or signature.
 
 ## Trust model
 

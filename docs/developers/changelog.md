@@ -23,6 +23,18 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-25: Agent wallet: one gas tab, one transaction per trade
+
+- **Gas tab:** gas of automatic transactions on Arc and Base goes on one tab in USDC, at cost. Your withdrawal or USDC deposit pays it, so nothing has to stay behind for gas. See [Gas](/ai/automatic-mode#gas).
+- **One transaction:** an approval and its swap or bridge are sent together, about 10–13% cheaper, and both happen or neither does.
+- **Sign-in page:** shows your custom tokens and your allowlist, and warns when the list has nothing on a chain. Allowing verified USDC or EURC covers Arc and Base.
+- **AI assistants:** requests wait their turn instead of failing when several run at once, and Base research shows the last hour's buys and sells on chain.
+
+### 2026-12-25: Limit orders from the agent wallet
+
+- **AI assistants:** in Automatic mode an assistant can prepare a limit order on Arc or Base, list the open ones and cancel them. You check and sign every order yourself, and it stays open 7 days, or up to 30 if you ask. Being rolled out. See [limit orders](/ai/automatic-mode#limit-orders).
+- **Agent wallet page:** open limit orders, and the ones waiting for your signature.
+
 ### 2026-12-25: AI assistants read Base as well as Arc, and a simpler agent wallet page
 
 - **AI assistants on Base:** balances (with entry price and profit or loss in Automatic mode), token lookup, swap prices, token market data, safety checks, charts and trending tokens now also answer for Base. Liquidity stays on Arc. See [AI assistants](/ai/ai-assistants#arc-and-base).

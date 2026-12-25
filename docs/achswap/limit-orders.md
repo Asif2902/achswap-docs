@@ -75,6 +75,10 @@ Because orders live off chain until filled, stopping an unexpired order requires
 
 > **Tip:** Letting a short-expiry order expire naturally costs **$0 gas** — once `block.timestamp` passes the order's signed expiry, the contract rejects all fill attempts automatically.
 
+## Orders from an AI assistant
+
+In [Automatic mode](/ai/automatic-mode#limit-orders), your AI assistant can prepare a limit order from your agent wallet. You still check and sign each one yourself.
+
 ## Deep dive & integrator docs
 
 For contract source audits, reused vs custom code boundaries, exact fee and partial-fill math, `MakerTraits` bit layouts, and working code to create or fill orders directly against the contracts, see the **[Limit orders technical reference & integrator guide](/technical/limit-orders)**.

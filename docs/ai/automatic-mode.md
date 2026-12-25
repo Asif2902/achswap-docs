@@ -43,9 +43,9 @@ Every setup and policy signature is free (nothing is broadcast). Smart-contract 
 
 ## Fund it
 
-On **More → Agent wallet**, switch between **Arc** and **Base**, press **Deposit**, pick a token with the token picker (search, or paste an address to import one), and send from your wallet. Keep a small amount of **USDC** on each chain you trade on (`0x3600…` on Arc, `0x8335…` on Base): automatic transaction gas is repaid from it (see [gas](#gas)).
+On **More → Agent wallet**, switch between **Arc** and **Base**, press **Deposit**, pick a token with the token picker (search, or paste an address to import one), and send from your wallet. You don't need to keep anything back for gas: it goes on your [gas tab](#gas), and your assistant can trade the last cent.
 
-**Withdraw** works the same way on either chain: pick a token and amount (or **MAX**). Your wallet signs and sends the withdrawal itself directly back to your wallet; AchSwap is not involved.
+**Withdraw** works the same way on either chain: pick a token and amount (or **MAX**). Your wallet signs and sends the withdrawal itself, straight back to your wallet, and the same transaction pays your [gas tab](#gas). The page shows the tab and what you receive before you sign.
 
 ## What it can do
 
@@ -53,16 +53,38 @@ On **More → Agent wallet**, switch between **Arc** and **Base**, press **Depos
 - **Swaps on Base (`8453`):** Routes through `AchRouteExecutorBase` across 88 verified Base DEX sources, including automatic native `ETH ↔ WETH` wrapping (`WETH9`). Output always stays in your agent wallet.
 - **Liquidity on Arc (`5042`):** AchSwap V2 (add, remove) and V3 (mint range position, decrease liquidity, collect fees). Positions and payouts belong strictly to the agent wallet.
 - **Bridges between your Arc and Base agent wallets (`5042 ↔ 8453`):** Both directions (**Arc → Base** and **Base → Arc**) through LI.FI's **Across, Polymer, and LayerSwap** bridges, pinned on chain so funds and refunds can **only** settle to your **agent wallet's address** on the paired chain (`5042 ↔ 8453`). Set up the agent wallet on both chains first: a bridge to a chain that isn't set up is refused before anything is sent. Bridges to or from other chains stay in Manual mode.
+- **Limit orders on Arc and Base:** the assistant prepares the order and you sign it. See [limit orders](#limit-orders).
+
+An approval and its trade go out as **one transaction** (on Base, wrapping ETH too): both happen or neither does. Trades always pay your own agent wallet, and an assistant cannot send them anywhere else.
 
 Before anything is sent, AchSwap verifies the live quote against your limits, V2 risk policies, and slippage: a swap whose price impact exceeds your slippage, or a bridge whose guaranteed output falls short of fees and slippage, is refused with the exact reason. When a smaller swap would fit your limit, on Arc or Base, the assistant is told the size to try. You can also ask it for a price first: nothing is sent.
 
 The **History** card on `/agent` lists the latest automatic transactions of the chain you are viewing, with their status, slippage, price impact, gas and explorer link.
 
+## Limit orders
+
+> Limit orders from the agent wallet are being rolled out and may not be available yet. Your assistant tells you when they are off.
+
+Ask for a price instead of a trade now: "Buy ETH on Base with 6,000 USDC when it is at $1,500."
+
+1. **The assistant prepares it** and gives you a link to `/agent`. Nothing is sent or approved. The link works once, for 30 minutes.
+2. **You check and sign it** with your own wallet, free of gas. The page shows what you sell, the least you receive, how the price compares with the market, and when it expires. Your first order on a chain asks for one more free signature, the limit orders permission.
+3. **AchSwap places it.** Its relayer approves the limit order contract for what your open orders sell (gas is repaid in USDC, as for any automatic transaction).
+4. **It fills by itself** when the market reaches your price, whole or in parts, never below the price you signed. The tokens arrive in your agent wallet.
+
+**How long it stays open:** 7 days, or the time you tell the assistant, up to 30 days.
+
+**Only you can create one.** The limit order contract accepts only your signature over the exact tokens, amounts, price and expiry. Neither the assistant nor AchSwap can create an order or change its price. An order fills only if somebody fills it at that price: there is no guarantee that it will.
+
+**The money stays in your agent wallet** until the order fills. Automatic trades leave it alone. If you withdraw it, AchSwap offers to cancel the order in the same transaction.
+
+**Cancel** one order or all of them by asking the assistant, or on `/agent` with a free signature. **Pause** has AchSwap cancel every open order, and **Revoke on chain** cancels that chain's orders in the same transaction. **Stopping an AI app does not cancel your orders**, because you signed them yourself.
+
 ## V2 risk policies and execution reports
 
 On `/agent`, you can configure additional signed risk controls (applied across Arc and Base; each change is signed by your wallet with zero gas):
 
-- **Custom token allowlists:** Restrict automatic trading to an exact list of tokens you choose with AchSwap's token picker (search, or paste an address). Use the Arc and Base switch at the top of the page to add tokens from either chain. Account-level and session-level allowlists combine under a strictest-wins intersection (disjoint lists fail closed rather than opening access) and apply to both swap tokens and bridge destination tokens.
+- **Custom token allowlists:** Restrict automatic trading to an exact list of tokens you choose with AchSwap's token picker (search, or paste an address). Use the Arc and Base switch at the top of the page to add tokens from either chain. Each chain has its own tokens, so choosing verified `USDC` or `EURC` adds it on both; the sign-in page shows your list and warns when it has nothing on a chain. Account-level and session-level allowlists combine under a strictest-wins intersection (disjoint lists fail closed rather than opening access) and apply to both swap tokens and bridge destination tokens.
 - **Per-token spending limits:** Pick a token and set independent per-trade and rolling 24-hour USD caps for it (on Base, native `ETH` and `WETH` share one symmetric limit across swaps and cross-chain bridges).
 - **Maximum daily loss limit:** Halts trading if rolling 24-hour realized loss plus gas costs (across swaps and bridges) would exceed your cap.
 - **Portfolio allocation limit:** Caps the post-trade share of any non-stablecoin asset in your agent wallet (pure stablecoins such as `USDC`, `EURC`, `USDT`, and `DAI` are exempt so de-risking into stables is never blocked).
@@ -72,19 +94,25 @@ On `/agent`, you can configure additional signed risk controls (applied across A
 
 ## Gas
 
-AchSwap's relayer pays each transaction's network gas (USDC on Arc; ETH including OP-Stack L1 data fees on Base), then takes back **exactly that cost** from your agent wallet's USDC on that chain (`0x3600…` on Arc; `0x8335…` on Base). Nothing is added. Collections batch once about `$0.05` is owed (or a smaller leftover after a week idle).
+AchSwap pays the network gas of automatic transactions (USDC on Arc, ETH on Base) and puts **exactly that cost** on your **gas tab**: one tab for Arc and Base, in USDC, shown on `/agent`. Nothing is added. You pay it without doing anything extra:
 
-| Network & Transaction | Typical Gas | Repaid In |
+- **When you withdraw,** in the same transaction: from USDC that stays behind, otherwise from what you withdraw. On Base it can also be paid in ETH, at its price.
+- **When you deposit USDC,** once the tab is 0.05 USDC or more.
+- **When the tab reaches 0.50 USDC,** your next automatic trade pays it. If there is no USDC left for it, trading waits until you deposit a little or withdraw.
+
+A withdrawal is never blocked by the tab: with nothing to pay it from, your funds still leave.
+
+| Network & Transaction | Typical Gas | About |
 | --- | --- | --- |
-| **Arc** — Approval (when needed) | ~418,000 | Arc USDC (~0.008 USDC) |
-| **Arc** — Swap | ~658,000 | Arc USDC (~0.013 USDC) |
-| **Arc** — Liquidity (V2 / V3) | ~530,000–842,000 | Arc USDC (~0.011–0.017 USDC) |
-| **Arc** — Bridge (Arc → Base) | ~1,410,000 | Arc USDC (~0.028 USDC) |
-| **Base** — Approval / WETH wrap or unwrap | ~520,000–550,000 | Base USDC (actual L2 + L1 cost) |
-| **Base** — Swap | ~850,000 | Base USDC (actual L2 + L1 cost) |
-| **Base** — Bridge (Base → Arc) | ~1,750,000–1,800,000 | Base USDC (actual L2 + L1 cost) |
+| **Arc** — Swap, with its approval | ~1,024,000 | 0.020 USDC |
+| **Arc** — Swap, already approved | ~658,000 | 0.013 USDC |
+| **Arc** — Liquidity (V2 / V3) | ~530,000–842,000 | 0.011–0.017 USDC |
+| **Arc** — Bridge (Arc → Base) | ~1,410,000 | 0.028 USDC |
+| **Base** — WETH wrap or unwrap | ~520,000–530,000 | actual L2 + L1 cost |
+| **Base** — Swap, already approved | ~850,000 | actual L2 + L1 cost |
+| **Base** — Bridge (Base → Arc) | ~1,750,000–1,800,000 | actual L2 + L1 cost |
 
-Each chain's gas permission caps reimbursement at **1 USDC per day** (default). If used up, automatic transactions on that chain wait for the next 24-hour window.
+The gas permission you sign caps what AchSwap can take back by itself at **1 USDC per day** and chain (default), and only to its gas wallet.
 
 ## Fees
 
@@ -92,9 +120,9 @@ Automatic mode adds no extra fee. Trades pay the route's standard fees: **0%** A
 
 ## Stop it
 
-- **Emergency pause (instant, zero gas):** Press **Pause** on `/agent` (one EIP-712 signature) or tell your AI assistant to pause Automatic mode. Freezes both Arc and Base immediately while keeping sessions intact until you resume.
+- **Emergency pause (instant, zero gas):** Press **Pause** on `/agent` (one EIP-712 signature) or tell your AI assistant to pause Automatic mode. Freezes both Arc and Base immediately while keeping sessions intact until you resume. AchSwap also cancels your open limit orders on chain, which can take a moment longer.
 - **Change limits:** Press **Edit limits** next to an app on `/agent` (one free signature, active from the next transaction).
-- **Stop one AI app, or all:** Press **Stop** or **Stop all** on `/agent` (one free signature; switches the app back to Manual).
+- **Stop one AI app, or all:** Press **Stop** or **Stop all** on `/agent` (one free signature; switches the app back to Manual). Limit orders you signed stay open until you cancel them.
 - **From the chat:** Ask the assistant to switch back to Manual (it can switch to Manual or pause, never resume or switch to Automatic).
 - **Revoke everything on chain:** Press **Revoke on chain** on `/agent` to raise `NonceEnforcer.incrementNonce` in O(1) (invalidating all nonce-bearing permissions in one transaction per chain) and disable any legacy delegations. No AchSwap server can undo it. Your funds stay in the agent wallet for you to withdraw whenever you like.
 - **Expiry:** Each AI app session ends after `7`, `30`, or `90` days (API-enforced). On-chain permissions expire after **1 year** unless revoked earlier.
@@ -121,7 +149,8 @@ Every on-chain caveat, enforcer address, and security update is detailed in [age
 - **"Your agent wallet is not set up yet" / outdated permission:** Sign in again or open `/agent` and sign the missing or updated permission (unaffected permissions stay active).
 - **"Automatic mode is paused":** Resume from `/agent` with an owner signature.
 - **"Approval required":** Open `/agent` → **Pending approvals** to review and approve or reject the trade within 10 minutes.
-- **"Keep at least … USDC in the agent wallet for this transaction's gas":** Deposit a small amount of USDC on the chain you are trading on (Arc `0x3600…` or Base `0x8335…`).
-- **"Today's gas allowance of the agent wallet is used":** Automatic transactions on that chain resume within 24 hours.
+- **"The agent wallet's gas tab is … USDC, at its … limit":** Deposit a little USDC on the chain you are trading on, or withdraw: either pays the tab. If it says today's allowance is used, you can also wait up to 24 hours.
+- **"Gas on … is unusually expensive right now":** Try again later.
+- **"… is not on the owner's allowlist":** Each chain has its own tokens. Add the token for that chain under **Trading limits** on `/agent`.
 - **"Over the $… per-trade limit" / daily / token / loss / allocation limit:** The assistant reports which limit blocked the trade. Reduce size, adjust policies on `/agent`, or switch to Manual.
 - **"Automatic mode needs a wallet with its own key":** Smart-contract wallets cannot own an agent wallet; use Manual mode.
