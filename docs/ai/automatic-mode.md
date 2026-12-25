@@ -100,6 +100,8 @@ AchSwap pays the network gas of automatic transactions (USDC on Arc, ETH on Base
 - **When you deposit USDC,** once the tab is 0.05 USDC or more.
 - **When the tab reaches 0.50 USDC,** your next automatic trade pays it. If there is no USDC left for it, trading waits until you deposit a little or withdraw.
 
+On very busy days, a new agent wallet may pay each trade's gas inside that trade instead of on the tab.
+
 A withdrawal is never blocked by the tab: with nothing to pay it from, your funds still leave.
 
 | Network & Transaction | Typical Gas | About |
