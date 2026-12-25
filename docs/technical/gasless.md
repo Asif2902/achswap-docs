@@ -207,7 +207,7 @@ Additive allowlist changes, `setRelayerEnforcement`, `setOperator`, `unpause()`,
 | Owner (`Ownable2Step`, from block 0) | AchSwap treasury Safe [`0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0`](https://arc.etherscan.io/address/0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0) |
 | Operator (containment-only: `pause`, `remove*`) | [`0x5820cdcEE868F395eB26fA9b00123f4b7530DC11`](https://arc.etherscan.io/address/0x5820cdcEE868F395eB26fA9b00123f4b7530DC11) |
 | Permit2 | [`0x000000000022D473030F116dDEE9F6B43aC78BA3`](https://arc.etherscan.io/address/0x000000000022D473030F116dDEE9F6B43aC78BA3) |
-| LI.FI FeeForwarder | [`0xEDff4051B8286d2333149429F019dC10E23570da`](https://arc.etherscan.io/address/0xEDff4051B8286d2333149429F019dC10E23570da) |
+| LI.FI FeeForwarder | [`0x906A51f3d8dF12B7030D5299D1098dd89fFe830b`](https://arc.etherscan.io/address/0x906A51f3d8dF12B7030D5299D1098dd89fFe830b) |
 | Compiler | solc 0.8.24, via-IR, optimizer 200 runs, EVM cancun |
 
 ### Base Mainnet (`8453`) — `AchSponsoredExecutorBaseV5`
