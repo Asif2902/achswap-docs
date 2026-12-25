@@ -23,6 +23,11 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-25: Agent bridges through Gas.zip
+
+- **Automatic mode:** bridges between your Arc and Base agent wallets can also use Gas.zip, for small amounts: USDC on Arc arrives as `ETH` on Base, and `ETH` on Base arrives as USDC on Arc. It is locked on chain to your own agent wallet like the other bridges.
+- **Already set up?** Nothing stops working. The agent page offers Gas.zip as one optional free signature. See [bridges](/ai/automatic-mode).
+
 ### 2026-12-25: Agent wallet: one gas tab, one transaction per trade
 
 - **Gas tab:** gas of automatic transactions on Arc and Base goes on one tab in USDC, at cost. Your withdrawal or USDC deposit pays it, so nothing has to stay behind for gas. See [Gas](/ai/automatic-mode#gas).

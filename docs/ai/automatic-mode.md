@@ -52,7 +52,8 @@ On **More → Agent wallet**, switch between **Arc** and **Base**, press **Depos
 - **Swaps on Arc (`5042`):** Routes through `AchRouteExecutorV3` across all indexed Arc DEXs. Output always stays in your agent wallet.
 - **Swaps on Base (`8453`):** Routes through `AchRouteExecutorBase` across 88 verified Base DEX sources, including automatic native `ETH ↔ WETH` wrapping (`WETH9`). Output always stays in your agent wallet.
 - **Liquidity on Arc (`5042`):** AchSwap V2 (add, remove) and V3 (mint range position, decrease liquidity, collect fees). Positions and payouts belong strictly to the agent wallet.
-- **Bridges between your Arc and Base agent wallets (`5042 ↔ 8453`):** Both directions (**Arc → Base** and **Base → Arc**) through LI.FI's **Across, Polymer, and LayerSwap** bridges, pinned on chain so funds and refunds can **only** settle to your **agent wallet's address** on the paired chain (`5042 ↔ 8453`). Set up the agent wallet on both chains first: a bridge to a chain that isn't set up is refused before anything is sent. Bridges to or from other chains stay in Manual mode.
+- **Bridges between your Arc and Base agent wallets (`5042 ↔ 8453`):** Both directions (**Arc → Base** and **Base → Arc**) through LI.FI's **Across, Polymer, LayerSwap, and Gas.zip** bridges, pinned on chain so funds and refunds can **only** settle to your **agent wallet's address** on the paired chain (`5042 ↔ 8453`). Set up the agent wallet on both chains first: a bridge to a chain that isn't set up is refused before anything is sent. Bridges to or from other chains stay in Manual mode.
+  - Gas.zip moves native money in small amounts: USDC on Arc arrives as `ETH` on Base, and `ETH` on Base arrives as USDC on Arc. For larger amounts of `ETH`, swap it to USDC first. If you set up your agent wallet before Gas.zip was added, the agent page offers it as one optional free signature; your other bridges keep working without it.
 - **Limit orders on Arc and Base:** the assistant prepares the order and you sign it. See [limit orders](#limit-orders).
 
 An approval and its trade go out as **one transaction** (on Base, wrapping ETH too): both happen or neither does. Trades always pay your own agent wallet, and an assistant cannot send them anywhere else.
@@ -109,10 +110,10 @@ A withdrawal is never blocked by the tab: with nothing to pay it from, your fund
 | **Arc** — Swap, with its approval | ~1,024,000 | 0.020 USDC |
 | **Arc** — Swap, already approved | ~658,000 | 0.013 USDC |
 | **Arc** — Liquidity (V2 / V3) | ~530,000–842,000 | 0.011–0.017 USDC |
-| **Arc** — Bridge (Arc → Base) | ~1,410,000 | 0.028 USDC |
+| **Arc** — Bridge (Arc → Base) | ~1,230,000–1,695,000 | 0.025–0.034 USDC |
 | **Base** — WETH wrap or unwrap | ~520,000–530,000 | actual L2 + L1 cost |
 | **Base** — Swap, already approved | ~850,000 | actual L2 + L1 cost |
-| **Base** — Bridge (Base → Arc) | ~1,750,000–1,800,000 | actual L2 + L1 cost |
+| **Base** — Bridge (Base → Arc) | ~1,250,000–1,680,000 | actual L2 + L1 cost |
 
 The gas permission you sign caps what AchSwap can take back by itself at **1 USDC per day** and chain (default), and only to its gas wallet.
 
