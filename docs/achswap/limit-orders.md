@@ -66,6 +66,21 @@ To protect you from typing a decimal mistake (for example, selling ETH at `$260`
 - Orders priced **more than 0.25% (25 bps) worse** than live market trigger a clear warning that the order may fill immediately.
 - Orders priced **more than 5.00% (500 bps) worse** than live market are **hard-blocked** both in the interface and by the server's live pricing check.
 
+## Changing an order
+
+Press **Edit** on an open order to change how much you sell, the price, or when it ends. It works in Simple, on phones and in AchSwap Pro.
+
+A signed order can't be changed on chain, so AchSwap replaces it safely:
+
+1. AchSwap checks that the new order would be accepted. Nothing has changed yet.
+2. You sign the new order (**$0 gas**). Your old order stays open.
+3. You confirm the cancellation of the old order (a small gas fee).
+4. AchSwap reads the chain to see whether any of the old order filled in the meantime, then places the new one.
+
+If you say no in your wallet at step 2 or 3, your order stays exactly as it was. If part of it filled while you were editing, the new amount is lowered by that much and you are asked to sign again, so nothing sells twice.
+
+You may be asked to approve the token first when the new order sells more than you approved before. On Arc, gas is paid in USDC, so when you sell USDC an edit keeps **0.05 USDC** in your wallet for the cancellation.
+
 ## Cancelling orders
 
 Because orders live off chain until filled, stopping an unexpired order requires invalidating it on chain so no keeper can execute it:
