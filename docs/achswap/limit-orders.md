@@ -98,7 +98,7 @@ Press **Edit** on an open order to add, change or remove either one. Cancelling 
 - **It is not a promise.** In a very fast fall it can sell a few percent lower. Below your lowest price it waits. That is 5% under the stop loss, unless you change it under **Advanced**.
 - **When it pauses.** If Chainlink's price is missing or too old, or Base restarted less than an hour ago, stop losses wait. Take profits go on.
 - **What your wallet shows.** When you sign an order with a stop loss, your wallet shows the least you can receive, not the price. Some wallets warn when that is 10% or more under the price now.
-- **Why the receiver is not your address.** The receiver of every limit order is AchSwap's [fee contract](/technical/contract-addresses#limit-orders-arc), which pays you in the same transaction. Rabby, for example, marks any receiver as a danger that is not your own address. Check that it is `0x00000000c937a3d8ae5260F563C043f336612407`.
+- **Why the receiver is not your address.** The receiver of every limit order is AchSwap's [fee contract](/technical/contract-addresses#limit-orders-arc), which pays you in the same transaction. Rabby, for example, marks any receiver as a danger that is not your own address. The fee contract pays whoever the order names, and AchSwap always names you. A fake site could name somebody else, and your wallet cannot show that, so sign limit orders only on [trade.achswap.app](https://trade.achswap.app).
 - **It is public.** Once an order is open, anyone can see its stop loss.
 
 ### Supported coins {#supported-coins}
