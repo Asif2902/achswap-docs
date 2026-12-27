@@ -7,9 +7,9 @@ description: "Every AchSwap contract address on Arc Mainnet (5042) and Base Main
 
 # Contract addresses
 
-Updated **21 December 2026**. AchSwap contracts are deployed on **Arc Mainnet** (chain ID **5042**, links to [ArcScan](https://arc.etherscan.io)) and **Base Mainnet** (chain ID **8453**, swaps + zero-approval gasless swaps + non-custodial limit orders, links to [BaseScan](https://basescan.org)).
+Updated **28 December 2026**. AchSwap contracts are deployed on **Arc Mainnet** (chain ID **5042**, links to [ArcScan](https://arc.etherscan.io)) and **Base Mainnet** (chain ID **8453**, swaps + zero-approval gasless swaps + non-custodial limit orders, links to [BaseScan](https://basescan.org)).
 
-All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTakerV2`, `AchLimitFiller` — 11 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTakerV2`, `AchLimitFiller` — 27 contracts) — plus earlier Arc Mainnet contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`, `AchFeeTaker` v1) — are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
+All **40 / 40 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 V3 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTakerV2`, `AchStopPrice`, `AchLimitFiller` — 12 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTakerV2`, `AchStopPrice`, `AchLimitFiller` — 28 contracts) — plus earlier Arc Mainnet contracts (`AchSwap` V2/V3, `AchRouteExecutorV2`, `AchRouteExecutor`, `AchSponsoredExecutorV3`, `AchFeeTaker` v1) — are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status). Before building a transaction yourself, check live state on chain, especially `feeConfig()`, `paused()`, and the active adapter list.
 
 - Jump to **[Arc Mainnet (5042)](#arc-mainnet-5042)**
 - Jump to **[Base Mainnet (8453)](#base-mainnet-8453)**
@@ -279,13 +279,14 @@ Adapters of the previous aggregator's quote engine, by slot:
 
 ### Limit orders (Arc) {#limit-orders-arc}
 
-Non-custodial limit orders on Arc Mainnet (`5042`), deployed 15 December 2026 (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, EVM `cancun`), source-verified on ArcScan and Sourcify. See [Limit orders architecture & integrator guide](/technical/limit-orders).
+Non-custodial limit orders on Arc Mainnet (`5042`), deployed 15 December 2026, with `AchStopPrice` added 28 December 2026 (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, EVM `cancun`), source-verified on ArcScan and Sourcify. See [Limit orders architecture & integrator guide](/technical/limit-orders).
 
 | Contract | Address | Notes |
 | --- | --- | --- |
 | AchLimitOrderProtocol | [`0x00000000889E547Cee4774354dF428D4eD9C2aeB`](https://arc.etherscan.io/address/0x00000000889E547Cee4774354dF428D4eD9C2aeB#code) | Verbatim audited 1inch LOP v4.3.5 (`OrderMixin`), CreateX 8-zero vanity deploy [`0x4fb8…e62d`](https://arc.etherscan.io/tx/0x4fb8bd5ccca6fbe199aa7d93443c4e5a22f7ad453e87e933096af4546d35e62d) (block `36523413`). EIP-712 domain: `"AchSwap Limit Orders"` v`"4"`. Safe owner from block 0. Only contract makers approve. |
 | AchFeeTakerV2 | [`0x00000000c937a3d8ae5260F563C043f336612407`](https://arc.etherscan.io/address/0x00000000c937a3d8ae5260F563C043f336612407#code) | Governed subclass of audited 1inch `FeeTaker` v4.3.5 deployed via CreateX `deployCreate3` at the **same `0x00000000…` address on Arc & Base**; `0.01%` (`10/1e5`) initial fee to Safe, `0%`–`0.50%` cap (instant decreases, Safe-approved 48h timelocked increases) & `0s` permissionless public fills (`extraData[6] == 0x00`). Deploy [`0x59e6…ec5b`](https://arc.etherscan.io/tx/0x59e69822b7cf0c13d1659bffe12afba67c03811e3c492d68a349f326d006ec5b) (block `37549655`). Supersedes V1 [`0xA197…2259`](https://arc.etherscan.io/address/0xA197E93A67A33ADcB071B83f574c736Cd3752259#code). |
 | AchLimitFiller | [`0x9FD2abd409d4972E059a252f3d5B54F129B77596`](https://arc.etherscan.io/address/0x9FD2abd409d4972E059a252f3d5B54F129B77596#code) | Stateless fallback keeper helper; immutable 2-target allowlist (`AchRouteExecutorV3` + KyberSwap only). Never approved by users. Deploy [`0x12e1…ed54`](https://arc.etherscan.io/tx/0x12e1c41c539a23bd7264341231065619c4355bb5c00e6da3cd4bf0872c56ed54) (block `36523420`). |
+| AchStopPrice | [`0x000000000db0F062aC0C35c13FFE7556D84a9a6a`](https://arc.etherscan.io/address/0x000000000db0F062aC0C35c13FFE7556D84a9a6a#code) | Prices orders with a [stop loss](/technical/limit-orders#6-take-profit-and-stop-loss) from Chainlink when they fill, for **2 pairs** on Arc. Same address on Arc & Base via CreateX `deployCreate3`. Holds no funds, never approved by users. Safe-owned; pairs can be added but not changed. Deploy [`0x1ee2…85aa`](https://arc.etherscan.io/tx/0x1ee2e58b449c2c5051373b639b9359d5e39960161dc78e021768ed87eb4685aa) (block `38615355`). |
 
 For live Arc transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [explorer.arc.io](https://explorer.arc.io).
 
@@ -293,7 +294,7 @@ For live Arc transactions, use [arc.etherscan.io](https://arc.etherscan.io) or [
 
 ## Base Mainnet (8453)
 
-**Network:** Base Mainnet, chain ID **8453**. Swaps, zero-approval Gasless V5, non-custodial Limit Orders, and Agent Wallet V2 (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; limit order contracts deployed 15 December 2026; all **27** AchSwap contracts source-verified on [BaseScan](https://basescan.org) and Sourcify).
+**Network:** Base Mainnet, chain ID **8453**. Swaps, zero-approval Gasless V5, non-custodial Limit Orders, and Agent Wallet V2 (route executor deployed 11 December 2026; gasless executor deployed 14 December 2026; limit order contracts deployed 15 December 2026; all **28** AchSwap contracts source-verified on [BaseScan](https://basescan.org) and Sourcify).
 
 AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools and Daily GM remain Arc Mainnet only). Base **Agent Wallets** reuse MetaMask's Delegation Framework v1.3.0 at the same deterministic addresses as Arc (`DelegationManager` [`0xdb9B…7dB3`](https://basescan.org/address/0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3), see [agent wallet permissions](/technical/agent-wallet)). Base **Developer Portal / Developer API** expansion is currently **on hold** pending full onboarding and access across all Base liquidity pools.
 
@@ -320,13 +321,14 @@ AchSwap does **not** deploy V2/V3 liquidity contracts on Base (liquidity pools a
 
 ### Limit orders (Base) {#limit-orders-base}
 
-Non-custodial limit orders on Base Mainnet (`8453`) reuse the canonical live **1inch Limit Order Protocol v4** (`0x1111…2A65`) unchanged, paired with verified `AchFeeTakerV2` (upgraded 21 December 2026) and `AchLimitFiller` (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, source-verified on BaseScan and Sourcify). See [Limit orders architecture & integrator guide](/technical/limit-orders).
+Non-custodial limit orders on Base Mainnet (`8453`) reuse the canonical live **1inch Limit Order Protocol v4** (`0x1111…2A65`) unchanged, paired with verified `AchFeeTakerV2` (upgraded 21 December 2026), `AchStopPrice` (added 28 December 2026) and `AchLimitFiller` (`solc 0.8.30`, `via-IR`, optimizer `1,000,000` runs, source-verified on BaseScan and Sourcify). See [Limit orders architecture & integrator guide](/technical/limit-orders).
 
 | Contract | Address | Notes |
 | --- | --- | --- |
 | Canonical 1inch LOP v4 | [`0x111111125421cA6dc452d289314280a0f8842A65`](https://basescan.org/address/0x111111125421cA6dc452d289314280a0f8842A65#code) | 100% reused canonical 1inch deployment. EIP-712 domain: `"1inch Aggregation Router"` v`"6"`. Only contract makers approve. |
 | AchFeeTakerV2 | [`0x00000000c937a3d8ae5260F563C043f336612407`](https://basescan.org/address/0x00000000c937a3d8ae5260F563C043f336612407#code) | Governed subclass of audited 1inch `FeeTaker` v4.3.5 deployed via CreateX `deployCreate3` at the **same `0x00000000…` address on Arc & Base**; `0.01%` (`10/1e5`) initial fee to Safe, `0%`–`0.50%` cap (instant decreases, Safe-approved 48h timelocked increases) & `0s` permissionless public fills (`extraData[6] == 0x00`). Deploy [`0xb277…ad39`](https://basescan.org/tx/0xb27722b48a934608a3bac29930fc8465556b87bf94c25d4de38328505513ad39) (block `73388175`). Supersedes V1 [`0xD009…551d`](https://basescan.org/address/0xD009e9b285833f74A84A4068FA006755bf83551d#code). |
 | AchLimitFiller | [`0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A`](https://basescan.org/address/0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A#code) | Stateless fallback keeper helper; immutable 2-target allowlist (`AchRouteExecutorBase` + KyberSwap only). Never approved by users. Deploy [`0xb75e…3e1f`](https://basescan.org/tx/0xb75eacd10618c5b62a0bd36a19a4261d4b9dbaea84bdfec46847d88ffa413e1f) (block `70823333`). |
+| AchStopPrice | [`0x000000000db0F062aC0C35c13FFE7556D84a9a6a`](https://basescan.org/address/0x000000000db0F062aC0C35c13FFE7556D84a9a6a#code) | Prices orders with a [stop loss](/technical/limit-orders#6-take-profit-and-stop-loss) from Chainlink when they fill, for **11 pairs** on Base. Same address on Arc & Base via CreateX `deployCreate3`. Holds no funds, never approved by users. Safe-owned; pairs can be added but not changed. Deploy [`0x1064…117f`](https://basescan.org/tx/0x1064b8e1fc7fa3e604bf0e9508cc323254ec02a808c4807c2ecddce73266117f) (block `76051732`). |
 
 ### Swap execution (Base)
 

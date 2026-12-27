@@ -1,7 +1,7 @@
 ---
 sidebar_position: 4
 title: Limit orders
-description: "Non-custodial, zero-lockup limit orders on Arc Mainnet (5042) and Base Mainnet (8453): keep tokens in your wallet, pay $0 gas to place, 0.01% fee on fill, partial fills, and 0-second permissionless keeper execution."
+description: "Non-custodial, zero-lockup limit orders on Arc Mainnet (5042) and Base Mainnet (8453): keep tokens in your wallet, pay $0 gas to place, 0.01% fee on fill, partial fills, take profit and stop loss, and 0-second permissionless keeper execution."
 ---
 
 # Limit orders
@@ -16,7 +16,8 @@ AchSwap Limit Orders let you set an exact target price on **Arc Mainnet (`5042`)
 | **Placing an order** | Sign a single off-chain EIP-712 message (**$0 gas**; one standard ERC-20 approval to the audited Limit Order Protocol if not already approved). |
 | **Execution gas** | **Gas covered on fill** — keepers pay the on-chain fill gas; AchSwap's fallback keeper recovers only execution gas (`1.0x`) with zero extra profit markup. |
 | **Protocol fee** | **0.01% (1 bp)** on filled output (governed `0%`–`0.50%` cap; instant decreases, Safe-approved 48h timelocked increases), enforced on chain via `AchFeeTakerV2` and paid directly to the AchSwap Safe. |
-| **Minimum order size** | **$1.00** default on both Arc and Base (configurable live in `/admin` if network conditions change). |
+| **Minimum order size** | **$1.00** default on both Arc and Base (configurable live in `/admin` if network conditions change). **$5** with a stop loss. |
+| **Take profit / stop loss** | Optional, on orders that buy or sell a coin for USDC. See [take profit and stop loss](#take-profit-and-stop-loss). |
 | **Partial fills** | **Enabled** — large orders can fill incrementally across multiple transactions at or better than your signed price. |
 | **Supported wallets** | Standard EOAs (MetaMask, Rabby, Ledger, WalletConnect) and EIP-1271 smart wallets (Coinbase Smart Wallet, Safe, Circle Smart Wallets). |
 | **Expiry presets** | `1h`, `24h`, `7d`, or `30d` (custom up to 90 days via SDK/API). Expired orders become permanently unfillable on chain with no cancel transaction required. |
@@ -57,7 +58,7 @@ In **AchSwap Pro** (`/pro`), switching the right-hand Order Ticket to **Limit** 
 Limit Order Protocol v4 settles ERC-20 `transferFrom` calls:
 
 - **Base Mainnet (`8453`) — Selling native `ETH`:** ERC-20 limit orders pull `WETH`. When you pick native `ETH` on the Pay side, the UI offers a one-click **Wrap ETH to WETH** step before signing.
-- **Base Mainnet (`8453`) — Buying native `ETH`:** Orders automatically set the protocol's `UNWRAP_WETH` flag (`1 << 247`), so when filled, the protocol unwraps `WETH` atomically and delivers native **ETH** directly to your wallet.
+- **Base Mainnet (`8453`) — Buying native `ETH`:** Orders automatically set the protocol's `UNWRAP_WETH` flag (`1 << 247`), so when filled, the protocol unwraps `WETH` atomically and delivers native **ETH** directly to your wallet. With a take profit or stop loss on the buy you receive **WETH** instead, so that it can be sold again.
 - **Arc Mainnet (`5042`) — `USDC`:** Arc's `0x3600000000000000000000000000000000000000` ERC-20 shares the exact same balance as native 18-decimal Arc gas USDC. Limit orders pull and pay `0x3600` directly with no wrapping step.
 
 ## Fat-finger price protection
@@ -65,6 +66,68 @@ Limit Order Protocol v4 settles ERC-20 `transferFrom` calls:
 To protect you from typing a decimal mistake (for example, selling ETH at `$260` instead of `$2,600`):
 - Orders priced **more than 0.25% (25 bps) worse** than live market trigger a clear warning that the order may fill immediately.
 - Orders priced **more than 5.00% (500 bps) worse** than live market are **hard-blocked** both in the interface and by the server's live pricing check.
+
+## Take profit and stop loss
+
+> Take profit and stop loss are being rolled out, coin by coin. If you don't see them for your coin, they are not on for it yet.
+
+A **take profit** sells your coin when its price has gone up to your target. A **stop loss** sells it when the price has fallen to your limit. Both are optional parts of a limit order, and your coins stay in your wallet until the sale.
+
+### When you sell a coin
+
+Your limit price is your take profit. Switch on **Take profit / Stop loss** below the price and enter a stop loss. Whichever price is reached first sells, and the other one ends with it. **Stop loss only** leaves out the take profit.
+
+### When you buy a coin
+
+Enter a take profit, a stop loss, or both. You sign twice: once for the buy, and once for the sale that follows. When your buy has filled completely, that sale starts by itself, even when AchSwap is closed. It stays open 30 days longer than the buy, up to 90 days from the day you place it.
+
+If only part of the buy has filled, nothing sells that part until the rest has filled too.
+
+### For coins you already have
+
+Click your address at the top, then **Take profit / Stop loss**. Choose a coin and the prices to sell it at. ETH is first turned into WETH, for a small gas fee. These are the same orders: they also show under **Limit**.
+
+### Changing or removing it
+
+Press **Edit** on an open order to add, change or remove either one. Cancelling a buy also cancels its take profit and stop loss.
+
+### Good to know
+
+- **Which price it follows.** A stop loss follows Chainlink's price, not the chart. A short dip on the chart alone does not sell.
+- **What you get.** Chainlink's price less a small discount (see the table), which pays whoever fills your order. You see the amount before you sign.
+- **It is not a promise.** In a very fast fall it can sell a few percent lower. Below your lowest price it waits. That is 15% under the stop loss, unless you change it.
+- **When it pauses.** If Chainlink's price is missing or too old, or Base restarted less than an hour ago, stop losses wait. Take profits go on.
+- **What your wallet shows.** When you sign an order with a stop loss, your wallet shows the least you can receive, not the price.
+- **It is public.** Once an order is open, anyone can see its stop loss.
+
+### Supported coins {#supported-coins}
+
+**Take profit** works for every coin you buy with USDC or sell for USDC. **Stop loss** works for these coins, always sold for USDC:
+
+**Base**
+
+| Coin | Follows | Usual discount |
+| --- | --- | --- |
+| ETH and WETH | Chainlink ETH/USD | 0.5% |
+| cbBTC | Chainlink cbBTC/USD | 0.75% |
+| WBTC | Chainlink WBTC/USD | 0.5% |
+| cbETH | Chainlink cbETH/USD | 0.5% |
+| tBTC | Chainlink tBTC/USD | 1% |
+| AERO | Chainlink AERO/USD | 1% |
+| MORPHO | Chainlink MORPHO/USD | 1% |
+| VIRTUAL | Chainlink VIRTUAL/USD | 1% |
+| AAVE | Chainlink AAVE/USD | 1% |
+| LINK | Chainlink LINK/USD | 1% |
+| PAXG | Chainlink PAXG/USD | 1% |
+
+**Arc**
+
+| Coin | Follows | Usual discount |
+| --- | --- | --- |
+| cirBTC | BTC (Chainlink BTC/USD) | 0.5% |
+| WETH | ETH (Chainlink ETH/USD) | 1% |
+
+cirBTC follows the price of BTC, and WETH on Arc the price of ETH. If one of these tokens were ever worth less than the coin it stands for, the stop loss would not notice.
 
 ## Changing an order
 
@@ -87,12 +150,13 @@ Because orders live off chain until filled, stopping an unexpired order requires
 
 - **Cancel a single order:** Calls `cancelOrder(makerTraits, orderHash)` on the Limit Order Protocol, marking that exact order hash permanently invalidated.
 - **Cancel all open orders in one transaction:** Calls `increaseEpoch(0)` on the Limit Order Protocol, advancing your wallet's series-0 epoch and invalidating **every** open order signed under the previous epoch in one transaction.
+- **Cancel a buy that has a take profit or stop loss:** Calls `cancelOrders` with both orders, so they end in the same transaction.
 
 > **Tip:** Letting a short-expiry order expire naturally costs **$0 gas** — once `block.timestamp` passes the order's signed expiry, the contract rejects all fill attempts automatically.
 
 ## Orders from an AI assistant
 
-In [Automatic mode](/ai/automatic-mode#limit-orders), your AI assistant can prepare a limit order from your agent wallet. You still check and sign each one yourself.
+In [Automatic mode](/ai/automatic-mode#limit-orders), your AI assistant can prepare a limit order from your agent wallet. You still check and sign each one yourself. It can also add a take profit and a stop loss.
 
 ## Deep dive & integrator docs
 

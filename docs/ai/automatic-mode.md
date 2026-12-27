@@ -73,6 +73,8 @@ Ask for a price instead of a trade now: "Buy ETH on Base with 6,000 USDC when it
 3. **AchSwap places it.** Its relayer approves the limit order contract for what your open orders sell (gas is repaid in USDC, as for any automatic transaction).
 4. **It fills by itself** when the market reaches your price, whole or in parts, never below the price you signed. The tokens arrive in your agent wallet.
 
+**Take profit and stop loss:** ask for them with the order: "Buy ETH on Base with 500 USDC at $1,500, take profit at $1,900, stop loss at $1,400." You sign the buy and the sale that follows on the same page. Being rolled out; see [how they work](/achswap/limit-orders#take-profit-and-stop-loss) and the [supported coins](/achswap/limit-orders#supported-coins).
+
 **How long it stays open:** 7 days, or the time you tell the assistant, up to 30 days.
 
 **Only you can create one.** The limit order contract accepts only your signature over the exact tokens, amounts, price and expiry. Neither the assistant nor AchSwap can create an order or change its price. An order fills only if somebody fills it at that price: there is no guarantee that it will.

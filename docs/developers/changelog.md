@@ -23,6 +23,15 @@ If you depend on the API in production, email [support@achswap.app](mailto:suppo
 
 ## API
 
+### 2026-12-28: Take profit and stop loss on limit orders
+
+Being rolled out, coin by coin.
+
+- **Limit orders:** an order that buys or sells a coin for USDC can have a [take profit and a stop loss](/achswap/limit-orders#take-profit-and-stop-loss), on Arc and Base. Stop losses follow Chainlink's price, for 11 coins on Base and 2 on Arc.
+- **New contract:** `AchStopPrice` at `0x000000000db0F062aC0C35c13FFE7556D84a9a6a` on both chains, source-verified. See the [technical reference](/technical/limit-orders#6-take-profit-and-stop-loss).
+- **Orderbook API:** orders with a stop loss are returned only with `include=stop`, because their `takingAmount` is the least they may bring, not their price. Nothing changes for clients that read plain orders. `/api/limit-orders/status` has the coins and prices in `tpSl`.
+- **AI assistants:** a limit order prepared in Automatic mode can include both.
+
 ### 2026-12-25: Agent bridges through Gas.zip
 
 - **Automatic mode:** bridges between your Arc and Base agent wallets can also use Gas.zip, for small amounts: USDC on Arc arrives as `ETH` on Base, and `ETH` on Base arrives as USDC on Arc. It is locked on chain to your own agent wallet like the other bridges.

@@ -64,7 +64,11 @@ Yes — on both **Arc Mainnet** (`AchSponsoredExecutorV5`, inputs: `USDC`, `EURC
 
 ### Are the contracts verified?
 
-Yes. All **38 / 38 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTakerV2`, `AchLimitFiller` — 11 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTakerV2`, `AchLimitFiller` — 27 contracts) — plus earlier Arc contracts — are source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and **Sourcify**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status) and [contract addresses](/technical/contract-addresses).
+Yes. All **40 / 40 live contracts** across Arc Mainnet (`AchRouteExecutorV3`, 6 adapters, `AchSponsoredExecutorV5`, `AchLimitOrderProtocol`, `AchFeeTakerV2`, `AchStopPrice`, `AchLimitFiller` — 12 contracts) and Base Mainnet (`AchRouteExecutorBase`, 23 adapters, `AchSponsoredExecutorBaseV5`, `AchFeeTakerV2`, `AchStopPrice`, `AchLimitFiller` — 28 contracts) — plus earlier Arc contracts — are source-verified on Etherscan V2 ([ArcScan](https://arc.etherscan.io) & [BaseScan](https://basescan.org)) and **Sourcify**. Source verification is not an audit: see [security](/technical/security#audit-and-verification-status) and [contract addresses](/technical/contract-addresses).
+
+### Can I set a take profit or a stop loss?
+
+Yes, on limit orders that buy or sell a coin for USDC, on Arc and Base. It is being rolled out coin by coin. A stop loss follows Chainlink's price and works for the [supported coins](/achswap/limit-orders#supported-coins). It is not a guaranteed price: in a very fast fall it can sell lower, and below your lowest price it waits. See [take profit and stop loss](/achswap/limit-orders#take-profit-and-stop-loss).
 
 ### Does AchSwap have V4 liquidity on Arc Mainnet?
 

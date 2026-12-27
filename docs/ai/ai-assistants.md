@@ -49,7 +49,7 @@ Say "on Base" for Base; otherwise the assistant works on Arc.
 - "How much EURC would 500 USDC buy on Base?" — a price only. Nothing is sent.
 - "Swap 50 USDC to EURC on Arc" or "Swap 0.05 ETH to USDC on Base." — a quote from AchSwap's router, then a transaction (or immediate execution from your agent wallet in Automatic mode). The quote shows the pools' fees, AchSwap's protocol fee (currently 0% on regular swaps) and the price impact separately, what selling straight back would cost, and on request the largest amount you can trade under a given price impact.
 - "Bridge 20 USDC from Base to Arc" (or Arc to Base). — a LI.FI route; in Automatic mode, bridges execute strictly between your Arc and Base agent wallets (`5042 ↔ 8453`).
-- "Buy ETH on Base with 6,000 USDC when it is at $1,500, for 14 days." — in Automatic mode, a [limit order](/ai/automatic-mode#limit-orders) prepared for you to check and sign on AchSwap; "Show my limit orders" and "Cancel all my limit orders" also work.
+- "Buy ETH on Base with 6,000 USDC when it is at $1,500, for 14 days." — in Automatic mode, a [limit order](/ai/automatic-mode#limit-orders) prepared for you to check and sign on AchSwap; "Show my limit orders" and "Cancel all my limit orders" also work. You can add a take profit and a stop loss to it.
 - "Show my agent wallet execution report" or "Pause Automatic mode." — inspect quoted vs. actual execution slippage, gas, and realized loss (`execution_report`), or trigger an instant one-way emergency pause (`trading_mode`).
 - "Add 100 USDC to the USDC/EURC pool, ±5%." — V2 in the pool's ratio, or V3 in a price range; also removing a share of a position and collecting V3 fees.
 - "Show my positions." — your V2 shares and V3 positions, their range and uncollected fees.

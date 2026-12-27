@@ -2,7 +2,7 @@
 sidebar_position: 7
 title: Limit orders architecture & audit deep dive
 sidebar_label: Limit orders
-description: "Complete technical specification, audit boundary breakdown (reused 1inch LOP v4.3.5 vs custom AchFeeTakerV2 & AchLimitFiller), exact mathematical proofs, Mermaid architecture diagrams, and permissionless ERC integrator guide for AchSwap Limit Orders on Arc (5042) and Base (8453)."
+description: "Complete technical specification, audit boundary breakdown (reused 1inch LOP v4.3.5 vs custom AchFeeTakerV2, AchStopPrice & AchLimitFiller), exact mathematical proofs, Mermaid architecture diagrams, and permissionless ERC integrator guide for AchSwap Limit Orders on Arc (5042) and Base (8453)."
 ---
 
 # Limit orders architecture, audit deep dive & integrator guide
@@ -114,8 +114,9 @@ One of the core security decisions in AchSwap Limit Orders is **not inventing a 
 | **Settlement Protocol** | `AchLimitOrderProtocol` [`0x00000000889E…2aeB`](https://arc.etherscan.io/address/0x00000000889E547Cee4774354dF428D4eD9C2aeB) (block `36523413`) | Canonical 1inch LOP v4 [`0x1111…2A65`](https://basescan.org/address/0x111111125421cA6dc452d289314280a0f8842A65) | **Base:** 100% reused canonical live deployment. **Arc:** Verbatim MIT fork of 1inch `OrderMixin` v4.3.5 (63-line wrapper changing only EIP-712 domain name to `"AchSwap Limit Orders"` v`"4"` and constructor `Ownable2Step` Safe ownership). | **Yes** (only contract makers approve) | **No** (atomic pull/push) |
 | **`AchFeeTakerV2`** | [`0x00000000c937…2407`](https://arc.etherscan.io/address/0x00000000c937a3d8ae5260F563C043f336612407) (block `37549655`) | [`0x00000000c937…2407`](https://basescan.org/address/0x00000000c937a3d8ae5260F563C043f336612407) (block `73388175`) | **Governed subclass** of verbatim 1inch `FeeTaker` v4.3.5 + `Ownable2Step`, deployed at the **same 8-leading-zero cross-chain address** via CreateX `deployCreate3`. Starts at `0.01%` (`10 / 1e5`), hard-capped at `0.50%` (`500 / 1e5`), with immediate deployer/Safe decreases and Safe-approved 48h timelocked increases. Preserves `0s` open public fills (`extraData[6] == 0x00`). Supersedes V1 (`0xA197…2259` Arc, `0xD009…551d` Base) with zero maker re-approvals. | **No** | **No** (forwards 100% inside `postInteraction`) |
 | **`AchLimitFiller`** | [`0x9FD2…7596`](https://arc.etherscan.io/address/0x9FD2abd409d4972E059a252f3d5B54F129B77596) (block `36523420`) | [`0x6E9F…458A`](https://basescan.org/address/0x6E9FC8d50f6630DC037d2ab737BBBD9bca41458A) (block `70823333`) | **Custom (~472 LOC)** stateless flash-callback helper used exclusively by AchSwap's fallback keeper EOAs. Public bots never need to call it. | **No** | **No** (resting balance = `0`, approvals reset to `0`) |
+| **`AchStopPrice`** | [`0x000000000db0…9a6a`](https://arc.etherscan.io/address/0x000000000db0F062aC0C35c13FFE7556D84a9a6a) (block `38615355`) | [`0x000000000db0…9a6a`](https://basescan.org/address/0x000000000db0F062aC0C35c13FFE7556D84a9a6a) (block `76051732`) | **Custom.** Prices orders with a stop loss from Chainlink at the moment they fill. Same address on both chains via CreateX `deployCreate3`. See [take profit and stop loss](#6-take-profit-and-stop-loss). | **No** | **No** (it only answers a price) |
 
-All five newly deployed contracts (3 on Arc, 2 on Base) were compiled with `solc 0.8.30` (`viaIR: true`, `optimizerRuns: 1_000_000`, `evmVersion: cancun`) and are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**.
+All seven newly deployed contracts (4 on Arc, 3 on Base) were compiled with `solc 0.8.30` (`viaIR: true`, `optimizerRuns: 1_000_000`, `evmVersion: cancun`) and are **source-verified on Etherscan V2 (ArcScan & BaseScan) and Sourcify**.
 
 ### Arc LOP diff vs upstream 1inch v4.3.5 {#exact-diff-of-achlimitorderprotocol-vs-upstream-1inch-lop-v435-arc-only}
 
@@ -397,12 +398,12 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/api/limit-orders` | `POST` | Validate and publish a signed EOA or EIP-1271 limit order (`{ chainId, order, extension, signature }`). |
-| `/api/limit-orders` | `GET` | Fetch a maker wallet's open, partial, filled, cancelled, and expired orders + fills (`?maker=0x...&chainId=&status=`). |
-| `/api/limit-orders/book` | `GET` | Public active orderbook for keepers/bots (`?chainId=5042\|8453&makerAsset=&takerAsset=&limit=&cursor=`). Remains readable even if new order creation is paused. |
+| `/api/limit-orders` | `POST` | Validate and publish a signed EOA or EIP-1271 limit order (`{ chainId, order, extension, signature }`). A buy can bring the order that sells it again in `attached: { order, extension, signature }`. |
+| `/api/limit-orders` | `GET` | Fetch a maker wallet's open, partial, filled, cancelled, and expired orders + fills (`?maker=0x...&chainId=&status=`). Orders with a stop loss only with `&include=stop`. |
+| `/api/limit-orders/book` | `GET` | Public active orderbook for keepers/bots (`?chainId=5042\|8453&makerAsset=&takerAsset=&limit=&cursor=`). Remains readable even if new order creation is paused. Orders with a stop loss only with `&include=stop`. |
 | `/api/limit-orders/:orderHash/sync` | `POST` | Request an immediate on-chain state refresh after a fill or cancellation transaction. |
-| `/api/limit-orders/cancel-calldata` | `GET` | Build ready-to-sign `cancelOrder` or `increaseEpoch(0)` calldata for the chain's Limit Order Protocol. |
-| `/api/limit-orders/status` | `GET` | Active feature status, live on-chain `AchFeeTakerV2` fees, configured minimums (`$1` default), fat-finger cap, and deployed contract addresses. |
+| `/api/limit-orders/cancel-calldata` | `GET` | Build ready-to-sign `cancelOrder`, `cancelOrders` (a buy and what waits for it) or `increaseEpoch(0)` calldata for the chain's Limit Order Protocol. |
+| `/api/limit-orders/status` | `GET` | Active feature status, live on-chain `AchFeeTakerV2` fees, configured minimums (`$1` default), fat-finger cap, and deployed contract addresses. `tpSl` lists, per chain, the coins with a stop loss, their discount and Chainlink's price now. |
 
 ---
 
@@ -411,7 +412,80 @@ Any external searcher or solver can poll AchSwap's public orderbook and fill ord
 | Role | Address | Capabilities | Cannot do |
 | --- | --- | --- | --- |
 | **Safe Owner (`Ownable2Step`)** | `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` | `pause()` / `unpause()` on `AchLimitOrderProtocol` (Arc) and `AchLimitFiller`; `addKeeper` / `removeKeeper` / `setOperator` / `rescueTokens` on `AchLimitFiller`; `approveFeeIncrease` (starts 48h cooldown, max `0.50%`), `releaseFeeIncrease`, `decreaseFee`, `cancelFeeIncrease`, and `setFeeProposer` on `AchFeeTakerV2`. | Move maker funds, alter signed prices, raise fee above `0.50%` or bypass the 48h increase cooldown, block maker cancellations, add new swap targets to `AchLimitFiller`, or `renounceOwnership()`. |
+| **Safe Owner on `AchStopPrice`** | `0x0dbd33291b0bc85e75465d0d7F261b4cF758BCf0` | Add a pair (`addPair`). | Change or remove a pair, change a signed order, pause the contract, move funds, or renounce ownership. |
 | **Deployer / Operator (EOA)** | `0x5820cdcEE868F395eB26fA9b00123f4b7530DC11` | 1-tx emergency `pause()` or `removeKeeper()` on `AchLimitFiller`; lower `AchFeeTakerV2` fee immediately (`decreaseFee` / `requestFeeChange`, down to `0%`), submit a fee increase request (`requestFeeChange`), cancel a pending request, or release an already Safe-approved increase after 48h. | Approve a fee increase unlock (Safe-only), raise fee above `0.50%`, `addKeeper()`, `unpause()`, `rescueTokens()`, or touch `AchLimitOrderProtocol`. |
 | **Admin Panel (`/admin`)** | Live runtime settings | Toggle `arcLimitOrders`, `baseLimitOrders`, `limitReferenceKeeper`; tune `limitOrderMinUsdArc` / `limitOrderMinUsdBase` (`$1` default), `limitOrderFatFingerMaxBps` (`500 bp`), `limitOrderMaxOpenPerWallet` (`20`), `limitOrderFallbackDelayMs` (`2000 ms`), and `limitKeeperMaxDailyFailedGasUsd` (`$10`). | Stop public keepers from filling already-signed valid orders on chain (decentralized settlement remains open). |
+
+---
+
+## 6. Take profit and stop loss
+
+`AchStopPrice` (`0x000000000db0F062aC0C35c13FFE7556D84a9a6a` on both chains) is an amount getter behind `AchFeeTakerV2`. One signed order holds both prices and one remaining balance, so only one of them can sell any part of it. Makers approve nothing new. Orders without a stop loss do not use it.
+
+At every fill it compares Chainlink's price of the coin, divided by Chainlink's price of USDC, with the signed trigger:
+
+| Chainlink's price | The maker receives, after the protocol fee |
+| --- | --- |
+| At or below the trigger | That price less the signed discount (0–3%), and never less than the signed floor |
+| Above the trigger, or no usable price | The signed take-profit amount. Without a take profit the fill reverts with `NotActive` |
+
+- **`order.takingAmount` is the floor, not the price.** It is the least the order may ever bring. The trigger and the take profit are in the extension.
+- **The floor has a lower limit.** The contract refuses an order whose floor is under half of its worth at the trigger, whatever a price feed answers.
+- **All rounding is in the maker's favour,** so splitting a fill never pays less.
+- **Nothing records that a price was crossed.** If the price recovers before a fill, the stop loss is off again.
+- **No usable price** means: a failed or short answer, a price that is zero, negative, too old or from the future, a USDC price of $1.05 or more, or on Base the first hour after the sequencer came back.
+
+### Terms in the extension
+
+Both amount slots (2 and 3) hold `AchFeeTakerV2 (20 bytes) ‖ fee data (7) ‖ AchStopPrice (20) ‖ terms (33)`:
+
+| Bytes | Field |
+| --- | --- |
+| 1 | Version, `0x01` |
+| 2 | Pair id, see the tables below |
+| 14 | Trigger: USDC for one coin × 10^18 |
+| 14 | Take profit: net USDC base units for the whole order, `0` for none |
+| 2 | Discount in basis points, `300` at most |
+
+### Filling one
+
+1. Read the book with `include=stop`. Orders with a stop loss carry `kind` (`tp_sl` or `stop`) and a `stop` object with `trigger`, `takeProfit`, `discountBps` and `floor`.
+2. Ask the contract for the price of your fill: `preview(order, amount, terms)` on `AchStopPrice` gives what the maker must receive and which price applies. `AchFeeTakerV2.getTakingAmount(...)` gives what you pay, fee included.
+3. Name the amount you **sell for the maker** (bit `255` of `takerTraits` = `1`). Naming the amount to pay reverts with `SellAmountOnly`.
+4. Set the threshold in `takerTraits`: the price can move between your quote and your transaction.
+
+### An order that waits for a buy
+
+The sale attached to a buy carries the protocol's own condition `eq(2^256 - 1, rawRemainingInvalidatorForOrder(maker, buyOrderHash))`, so it cannot fill before the buy has filled completely. On chain a cancelled buy leaves the same mark as a filled one. Two rules follow:
+
+- Cancel both in one transaction, with `cancelOrders` or `increaseEpoch(0)`. AchSwap always does.
+- AchSwap keeps the signature of a waiting order to itself, and lists the order only once the buy has really filled.
+
+### Pairs
+
+The list is part of the contract. The Safe can add a pair, and nobody can change or remove one, so an order that is signed keeps its price source. New orders may use the pairs that are switched on: read `tpSl` from `/api/limit-orders/status`. Every pair sells for USDC.
+
+**Base Mainnet (`8453`)**
+
+| Id | Coin | Token | Chainlink feed | Oldest price accepted | Usual discount |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | WETH | [`0x4200000000000000000000000000000000000006`](https://basescan.org/address/0x4200000000000000000000000000000000000006) | ETH/USD [`0x50015f8b17fb2C290Dde41fDc246ed0dcEE93a8b`](https://basescan.org/address/0x50015f8b17fb2C290Dde41fDc246ed0dcEE93a8b) | 1,800 s | 50 bps |
+| 2 | cbBTC | [`0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf`](https://basescan.org/address/0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf) | cbBTC/USD [`0x07DA0E54543a844a80ABE69c8A12F22B3aA59f9D`](https://basescan.org/address/0x07DA0E54543a844a80ABE69c8A12F22B3aA59f9D) | 1,800 s | 75 bps |
+| 3 | WBTC | [`0x0555E30da8f98308EdB960aa94C0Db47230d2B9c`](https://basescan.org/address/0x0555E30da8f98308EdB960aa94C0Db47230d2B9c) | WBTC/USD [`0xCCADC697c55bbB68dc5bCdf8d3CBe83CdD4E071E`](https://basescan.org/address/0xCCADC697c55bbB68dc5bCdf8d3CBe83CdD4E071E) | 1,800 s | 50 bps |
+| 4 | cbETH | [`0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22`](https://basescan.org/address/0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22) | cbETH/USD [`0xd7818272B9e248357d13057AAb0B417aF31E817d`](https://basescan.org/address/0xd7818272B9e248357d13057AAb0B417aF31E817d) | 1,800 s | 50 bps |
+| 5 | tBTC | [`0x236aa50979D5f3De3Bd1Eeb40E81137F22ab794b`](https://basescan.org/address/0x236aa50979D5f3De3Bd1Eeb40E81137F22ab794b) | tBTC/USD [`0x6D75BFB5A5885f841b132198C9f0bE8c872057BF`](https://basescan.org/address/0x6D75BFB5A5885f841b132198C9f0bE8c872057BF) | 90,000 s | 100 bps |
+| 6 | AERO | [`0x3f5bF3EdAc59d650D8fDf9657a71F2f904A3a4Ee`](https://basescan.org/address/0x3f5bF3EdAc59d650D8fDf9657a71F2f904A3a4Ee) | AERO/USD [`0x4EC5970fC728C5f65ba413992CD5fF6FD70fcfF0`](https://basescan.org/address/0x4EC5970fC728C5f65ba413992CD5fF6FD70fcfF0) | 90,000 s | 100 bps |
+| 7 | MORPHO | [`0xBAa5CC21fd487B8Fcc2F632f3F4E8D37262a0842`](https://basescan.org/address/0xBAa5CC21fd487B8Fcc2F632f3F4E8D37262a0842) | MORPHO/USD [`0xe95e258bb6615d47515Fc849f8542dA651f12bF6`](https://basescan.org/address/0xe95e258bb6615d47515Fc849f8542dA651f12bF6) | 90,000 s | 100 bps |
+| 8 | VIRTUAL | [`0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b`](https://basescan.org/address/0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b) | VIRTUAL/USD [`0xEaf310161c9eF7c813A14f8FEF6Fb271434019F7`](https://basescan.org/address/0xEaf310161c9eF7c813A14f8FEF6Fb271434019F7) | 90,000 s | 100 bps |
+| 9 | AAVE | [`0x63706e401c06ac8513145b7687A14804d17f814b`](https://basescan.org/address/0x63706e401c06ac8513145b7687A14804d17f814b) | AAVE/USD [`0x3d6774EF702A10b20FCa8Ed40FC022f7E4938e07`](https://basescan.org/address/0x3d6774EF702A10b20FCa8Ed40FC022f7E4938e07) | 90,000 s | 100 bps |
+| 10 | LINK | [`0x88Fb150BDc53A65fe94Dea0c9BA0a6dAf8C6e196`](https://basescan.org/address/0x88Fb150BDc53A65fe94Dea0c9BA0a6dAf8C6e196) | LINK/USD [`0x17CAb8FE31E32f08326e5E27412894e49B0f9D65`](https://basescan.org/address/0x17CAb8FE31E32f08326e5E27412894e49B0f9D65) | 90,000 s | 100 bps |
+| 11 | PAXG | [`0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef`](https://basescan.org/address/0xe904AEA5E1b110c9174728fA2efFc8aeD19E98Ef) | PAXG/USD [`0xd49c546D32D5472a7F7704EC183128512a1B2fcb`](https://basescan.org/address/0xd49c546D32D5472a7F7704EC183128512a1B2fcb) | 90,000 s | 100 bps |
+
+**Arc Mainnet (`5042`)**
+
+| Id | Coin | Token | Chainlink feed | Oldest price accepted | Usual discount |
+| ---: | --- | --- | --- | ---: | ---: |
+| 1 | cirBTC | [`0x171A4217b86A807A64eB94757Db6849fb4bDbAA0`](https://arc.etherscan.io/address/0x171A4217b86A807A64eB94757Db6849fb4bDbAA0) | BTC/USD [`0xa109B535C70C8Be9995be64Bb6751AcDB27e03De`](https://arc.etherscan.io/address/0xa109B535C70C8Be9995be64Bb6751AcDB27e03De) | 90,000 s | 50 bps |
+| 2 | WETH | [`0x128cC466B61f542da60c70e3aA11c10e19B84EDB`](https://arc.etherscan.io/address/0x128cC466B61f542da60c70e3aA11c10e19B84EDB) | ETH/USD [`0x50FCDD99D6762D1C170DC6A9111db944AEE6D364`](https://arc.etherscan.io/address/0x50FCDD99D6762D1C170DC6A9111db944AEE6D364) | 90,000 s | 100 bps |
 
 See also [Limit orders user guide](/achswap/limit-orders), [Contract addresses](/technical/contract-addresses), [Fees](/technical/fee-structure), and [Security](/technical/security).
