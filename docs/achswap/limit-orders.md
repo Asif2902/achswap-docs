@@ -75,7 +75,7 @@ A **take profit** sells your coin when its price has gone up to your target. A *
 
 ### When you sell a coin
 
-Your limit price is your take profit. Switch on **Take profit / Stop loss** below the price and enter a stop loss. Whichever price is reached first sells, and the other one ends with it. **Stop loss only** leaves out the take profit.
+Your limit order sells at your limit price or better. Switch on **Stop loss** below it and enter a lower price: if the market falls to it first, the order sells there instead. Whichever price is reached first sells, and the other one ends with it.
 
 ### When you buy a coin
 
@@ -85,7 +85,7 @@ If only part of the buy has filled, nothing sells that part until the rest has f
 
 ### For coins you already have
 
-Click your address at the top, then **Take profit / Stop loss**. Choose a coin and the prices to sell it at. ETH is first turned into WETH, for a small gas fee. These are the same orders: they also show under **Limit**.
+Open the **TP/SL** tab beside **Swap** and **Limit**, on a computer, on a phone or in AchSwap Pro. Choose a coin you hold, then a take profit, a stop loss, or both. ETH is first turned into WETH, for a small gas fee. These are limit orders too: they also show under **Limit**.
 
 ### Changing or removing it
 
@@ -95,9 +95,10 @@ Press **Edit** on an open order to add, change or remove either one. Cancelling 
 
 - **Which price it follows.** A stop loss follows Chainlink's price, not the chart. A short dip on the chart alone does not sell.
 - **What you get.** Chainlink's price less a small discount (see the table), which pays whoever fills your order. You see the amount before you sign.
-- **It is not a promise.** In a very fast fall it can sell a few percent lower. Below your lowest price it waits. That is 15% under the stop loss, unless you change it.
+- **It is not a promise.** In a very fast fall it can sell a few percent lower. Below your lowest price it waits. That is 5% under the stop loss, unless you change it under **Advanced**.
 - **When it pauses.** If Chainlink's price is missing or too old, or Base restarted less than an hour ago, stop losses wait. Take profits go on.
-- **What your wallet shows.** When you sign an order with a stop loss, your wallet shows the least you can receive, not the price.
+- **What your wallet shows.** When you sign an order with a stop loss, your wallet shows the least you can receive, not the price. Some wallets warn when that is 10% or more under the price now.
+- **Why the receiver is not your address.** The receiver of every limit order is AchSwap's [fee contract](/technical/contract-addresses#limit-orders-arc), which pays you in the same transaction. Rabby, for example, marks any receiver as a danger that is not your own address. Check that it is `0x00000000c937a3d8ae5260F563C043f336612407`.
 - **It is public.** Once an order is open, anyone can see its stop loss.
 
 ### Supported coins {#supported-coins}
